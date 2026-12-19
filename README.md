@@ -4,6 +4,10 @@ A baseball variant compressed into one continuous 27-out half-inning per side. C
 
 It's not written in the rules anywhere, but assume every pitcher in this sport either throws sidearm or is a submariner.
 
+One rule I borrowed from Finnish baseball lets you get a hit and keep batting. Say there's a runner on third and you have one strike. You hit a single that scores the runner. You can take first or [stay at the plate](o27/engine/stay.py) and face the next pitch with two strikes. You get credit for the hit either way.
+
+That choice changes the scorekeeping. The [engine](o27/engine/pa.py) has to record the hit, the run and the new count while the same batter's turn is still open.
+
 This repository contains the rules, the simulation engine, the stats methodology, and the web UI for browsing simulated O27 seasons. A live build runs at [hybrid-baseball.fly.dev](https://hybrid-baseball.fly.dev).
 
 > **New here?** There's a lot. Start with the [**user guide**](docs/user-guide.md) — it gets you from "what is this" to "I know what I'm looking at" in a few minutes, then points you at everything else.
