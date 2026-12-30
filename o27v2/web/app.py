@@ -4468,6 +4468,23 @@ def game_detail(game_id: int):
     except Exception:
         luck_ledger = None
 
+    # Runs by three out group, from the scoring log. Runs the log does not
+    # place in outs 1 to 27 (super innings) go in an Extra column.
+    groups = {"away": [0] * 9, "home": [0] * 9, "away_extra": 0, "home_extra": 0, "extra": False}
+    if game["played"]:
+        pv = ph = 0
+        for ev in db.fetchall(
+            "SELECT outs_before, visitors_score, home_score FROM game_scoring_events "
+            "WHERE game_id = ? ORDER BY seq", (game_id,)):
+            i = (ev["outs_before"] or 0) // 3
+            dv, dh = (ev["visitors_score"] or 0) - pv, (ev["home_score"] or 0) - ph
+            pv, ph = ev["visitors_score"] or 0, ev["home_score"] or 0
+            if i < 9:
+                groups["away"][i] += max(dv, 0); groups["home"][i] += max(dh, 0)
+        groups["away_extra"] = (game["away_score"] or 0) - sum(groups["away"])
+        groups["home_extra"] = (game["home_score"] or 0) - sum(groups["home"])
+        groups["extra"] = bool(groups["away_extra"] or groups["home_extra"])
+
     return _serve(
         "game.html",
         game=game,
@@ -4498,6 +4515,7 @@ def game_detail(game_id: int):
         scoring_events=scoring_events,
         rrr_summary=rrr_summary,
         luck_ledger=luck_ledger,
+        groups=groups,
         prev_game_id=(prev_game["id"] if prev_game else None),
         next_game_id=(next_game["id"] if next_game else None),
     )

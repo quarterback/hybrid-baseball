@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Box Score — {{ game.away_abbrev }} @ {{ game.home_abbrev }}{% endblock %}
+{% import "_si.html" as si %}
+{% block title %}{{ game.away_name }} {{ game.away_score if game.played else '' }} at {{ game.home_name }} {{ game.home_score if game.played else '' }}{% endblock %}
 {% block content %}
-
 {# ------------------------------------------------------------------
    Task #58 box-score template.
 
@@ -38,238 +38,90 @@
   {%- if pct > 100 -%}100{%- else -%}{{ '%.0f'|format(pct) }}{%- endif -%}%
 {%- endmacro %}
 
-{# Batting table macro.
-     consolidated=True adds PAVG/OBP/SLG/OPS columns (only meaningful on the
-     per-game game-totals row, where the aggregator has been run). #}
-{% macro batting_table(rows, totals, phase, denom_outs, consolidated=False) %}
-<div class="table-responsive">
-<table class="table table-sm dense-table mb-0">
-  <thead><tr>
-    <th>Player</th><th>Pos</th>
-    <th class="num">PA</th><th class="num">AB</th>
-    <th class="num">R</th>
-    <th class="num">H</th><th class="num">2B</th><th class="num">3B</th><th class="num">HR</th>
-    <th class="num">RBI</th><th class="num">BB</th><th class="num">K</th>
-    <th class="num">HBP</th><th class="num">SB</th><th class="num">CS</th><th class="num">FO</th>
-    <th class="num" title="Outs recorded — times this batter was retired">OR</th>
-    <th class="num" title="Putouts">PO</th>
-    <th class="num" title="Errors">E</th>
-    <th class="num" title="Sacrifice bunts">SH</th>
-    {% if consolidated %}
-    <th class="num">PAVG</th><th class="num">OBP</th><th class="num">SLG</th><th class="num">OPS</th>
-    {% endif %}
-  </tr></thead>
+
+{% macro bat(rows, totals, name, tid, abbrev) %}
+<table class="si-t si-z">
+  <thead><tr><th class="si-h" scope="col">{{ si.club(tid, abbrev, name) }}</th><th scope="col" style="width:48px"></th>
+    {% for h in ('AB','R','H') %}<th class="si-n" scope="col">{{ h }}</th>{% endfor %}<th class="si-n si-o3" scope="col">2B</th><th class="si-n si-o3" scope="col">3B</th>
+    {% for h in ('HR','RBI','BB','K') %}<th class="si-n" scope="col">{{ h }}</th>{% endfor %}<th class="si-n si-o3" scope="col">SB</th><th class="si-n si-w si-o2" scope="col">PAVG</th></tr></thead>
   <tbody>
   {% for b in rows %}
-  <tr>
-    <td>{% if b.player_country %}<span class="player-flag" title="{{ b.player_country }}">{{ b.player_country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=b.player_id) }}">{{ b.player_name }}</a>{% if b.player_bats %} <span class="text-secondary small" title="Bats {{ b.player_bats }}">({{ b.player_bats }})</span>{% endif %}</td>
-    <td class="text-secondary">{{ b.position }}</td>
-    <td class="num">{{ b.pa }}</td><td class="num">{{ b.ab }}</td>
-    <td class="num">{{ b.runs }}</td>
-    <td class="num fw-bold">{{ b.hits }}</td>
-    <td class="num">{{ b.doubles }}</td><td class="num">{{ b.triples }}</td><td class="num">{{ b.hr }}</td>
-    <td class="num">{{ b.rbi }}</td>
-    <td class="num">{{ b.bb }}</td><td class="num">{{ b.k }}</td>
-    <td class="num">{{ b.hbp or 0 }}</td>
-    <td class="num">{{ b.sb or 0 }}</td>
-    <td class="num">{{ b.cs or 0 }}</td>
-    <td class="num">{{ b.fo or 0 }}</td>
-    <td class="num">{{ b.outs_recorded or 0 }}</td>
-    <td class="num">{{ b.po or 0 }}</td>
-    <td class="num">{{ b.e or 0 }}</td>
-    <td class="num">{{ b.sh or 0 }}</td>
-    {% if consolidated %}
-    <td class="num fw-bold">{{ '%.3f'|format(b.pavg or 0) }}</td>
-    <td class="num">{{ '%.3f'|format(b.obp or 0) }}</td>
-    <td class="num">{{ '%.3f'|format(b.slg or 0) }}</td>
-    <td class="num fw-bold">{{ '%.3f'|format(b.ops or 0) }}</td>
-    {% endif %}
-  </tr>
-  {% else %}
-  <tr><td colspan="{{ 24 if consolidated else 20 }}" class="text-secondary text-center">No batters in this phase.</td></tr>
+    <tr><td><a href="{{ url_for('player_detail', player_id=b.player_id) }}">{{ b.player_name }}</a></td><td class="si-m">{{ b.position }}</td>
+      <td class="si-n">{{ b.ab }}</td><td class="si-n">{{ b.runs }}</td><td class="si-n">{{ b.hits }}</td><td class="si-n si-o3">{{ b.doubles }}</td><td class="si-n si-o3">{{ b.triples }}</td>
+      <td class="si-n">{{ b.hr }}</td><td class="si-n">{{ b.rbi }}</td><td class="si-n">{{ b.bb }}</td><td class="si-n">{{ b.k }}</td><td class="si-n si-o3">{{ b.sb }}</td>
+      <td class="si-n si-w si-o2">{{ b.pavg | pct3 if b.pa else '' }}</td></tr>
   {% endfor %}
-  {% if rows %}
-  <tr class="fw-bold" style="background:#1f2937">
-    <td colspan="2">Totals</td>
-    <td class="num">{{ totals.pa }}</td>
-    <td class="num">{{ totals.ab }}</td>
-    <td class="num">{{ totals.runs }}</td>
-    <td class="num">{{ totals.hits }}</td>
-    <td class="num">{{ totals.doubles }}</td>
-    <td class="num">{{ totals.triples }}</td>
-    <td class="num">{{ totals.hr }}</td>
-    <td class="num">{{ totals.rbi }}</td>
-    <td class="num">{{ totals.bb }}</td>
-    <td class="num">{{ totals.k }}</td>
-    <td class="num">{{ totals.hbp or 0 }}</td>
-    <td class="num">{{ totals.sb or 0 }}</td>
-    <td class="num">{{ totals.cs or 0 }}</td>
-    <td class="num">{{ totals.fo or 0 }}</td>
-    <td class="num">{{ totals.outs_recorded }}</td>
-    <td class="num">{{ totals.po or 0 }}</td>
-    <td class="num">{{ totals.e or 0 }}</td>
-    <td class="num">{{ totals.sh or 0 }}</td>
-    {% if consolidated %}
-    {# Team rate stats: AVG = totals.hits / totals.pa, etc. #}
-    {% set tot_pa = totals.pa or 0 %}
-    {% set tot_ab = totals.ab or 0 %}
-    {% set tot_h  = totals.hits or 0 %}
-    {% set tot_singles = tot_h - (totals.doubles or 0) - (totals.triples or 0) - (totals.hr or 0) %}
-    {% set tot_tb = tot_singles + 2*(totals.doubles or 0) + 3*(totals.triples or 0) + 4*(totals.hr or 0) %}
-    {% set t_pavg = (tot_h / tot_pa) if tot_pa else 0 %}
-    {% set t_obp  = ((tot_h + (totals.bb or 0) + (totals.hbp or 0)) / tot_pa) if tot_pa else 0 %}
-    {% set t_slg  = (tot_tb / tot_pa) if tot_pa else 0 %}
-    <td class="num">{{ '%.3f'|format(t_pavg) }}</td>
-    <td class="num">{{ '%.3f'|format(t_obp) }}</td>
-    <td class="num">{{ '%.3f'|format(t_slg) }}</td>
-    <td class="num">{{ '%.3f'|format(t_obp + t_slg) }}</td>
-    {% endif %}
-  </tr>
-  {% endif %}
+    <tr class="si-b"><td>Totals</td><td></td><td class="si-n">{{ totals.ab }}</td><td class="si-n">{{ totals.runs }}</td><td class="si-n">{{ totals.hits }}</td><td class="si-n si-o3">{{ totals.doubles }}</td><td class="si-n si-o3">{{ totals.triples }}</td>
+      <td class="si-n">{{ totals.hr }}</td><td class="si-n">{{ totals.rbi }}</td><td class="si-n">{{ totals.bb }}</td><td class="si-n">{{ totals.k }}</td><td class="si-n si-o3">{{ totals.sb }}</td><td class="si-o2"></td></tr>
   </tbody>
 </table>
-</div>
 {% endmacro %}
-
-{% macro pitching_table(rows, totals, denom_outs, consolidated=False) %}
-{# Box score row (locked spec): G | GSc | OUT | BF | P | OS% | H | R | ER | BB | K | HR | FO #}
-<div class="table-responsive">
-<table class="table table-sm dense-table mb-0">
-  <thead><tr>
-    <th>Pitcher</th>
-    <th class="num" title="Games — 1 per row in box score; sums in Totals">G</th>
-    <th class="num" title="Per-appearance Game Score (50 = league avg)">GSc</th>
-    <th class="num">OUT</th><th class="num">BF</th>
-    <th class="num" title="Pitches thrown">P</th>
-    <th class="num" title="Outs share — % of a 27-out half">OS%</th>
-    <th class="num">H</th><th class="num">R</th><th class="num">ER</th>
-    <th class="num">BB</th><th class="num">K</th><th class="num">HR</th>
-    <th class="num" title="Foul-outs induced (3-foul rule)">FO</th>
-    <th class="num" title="Inherited runners / inherited-scored">IR</th>
-  </tr></thead>
+{% macro pit(rows, name) %}
+<table class="si-t si-z">
+  <thead><tr><th class="si-h" scope="col">{{ name }} pitching</th><th class="si-n si-w" scope="col">Outs</th><th class="si-n si-o3" scope="col">BF</th>
+    {% for h in ('H','R','ER','BB','K') %}<th class="si-n" scope="col">{{ h }}</th>{% endfor %}<th class="si-n si-o3" scope="col">HR</th><th class="si-n si-w si-o2" scope="col">Pitches</th></tr></thead>
   <tbody>
   {% for p in rows %}
-  <tr>
-    <td>{% if p.player_country %}<span class="player-flag" title="{{ p.player_country }}">{{ p.player_country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.player_id) }}">{{ p.player_name }}</a>{% if p.player_throws %} <span class="text-secondary small" title="Throws {{ p.player_throws }}">({{ p.player_throws }}HP)</span>{% endif %}</td>
-    <td class="num">1</td>
-    <td class="num fw-bold">{{ '%.0f'|format(p.gsc_avg or 0) }}</td>
-    <td class="num">{{ p.outs_recorded }}</td>
-    <td class="num">{{ p.batters_faced }}</td>
-    <td class="num">{{ p.pitches or 0 }}</td>
-    <td class="num text-secondary">{{ os_pct(p.outs_recorded or 0, denom_outs) }}</td>
-    <td class="num">{{ p.hits_allowed }}</td>
-    <td class="num">{{ p.runs_allowed }}</td>
-    <td class="num">{{ p.er if p.er is not none else p.runs_allowed }}</td>
-    <td class="num">{{ p.bb }}</td>
-    <td class="num fw-bold">{{ p.k }}</td>
-    <td class="num">{{ p.hr_allowed or 0 }}</td>
-    <td class="num">{{ p.fo_induced or 0 }}</td>
-    <td class="num">{% if p.ir_inherited %}{{ p.ir_inherited }}-{{ p.ir_scored or 0 }}{% else %}—{% endif %}</td>
-  </tr>
-  {% else %}
-  <tr><td colspan="15" class="text-secondary text-center">No pitchers in this phase.</td></tr>
+    <tr><td><a href="{{ url_for('player_detail', player_id=p.player_id) }}">{{ p.player_name }}</a></td><td class="si-n si-w">{{ p.outs_recorded }}</td><td class="si-n si-o3">{{ p.batters_faced }}</td>
+      <td class="si-n">{{ p.hits_allowed }}</td><td class="si-n">{{ p.runs_allowed }}</td><td class="si-n">{{ p.er }}</td><td class="si-n">{{ p.bb }}</td><td class="si-n">{{ p.k }}</td><td class="si-n si-o3">{{ p.hr_allowed }}</td><td class="si-n si-w si-o2">{{ p.pitches }}</td></tr>
   {% endfor %}
-  {% if rows %}
-  <tr class="fw-bold" style="background:var(--bg-alt)">
-    <td>Totals</td>
-    <td class="num">{{ rows|length }}</td>
-    <td class="num">{{ '%.0f'|format(totals.gsc_avg or 0) }}</td>
-    <td class="num">{{ totals.outs_recorded }}</td>
-    <td class="num">{{ totals.batters_faced }}</td>
-    <td class="num">{{ totals.pitches or 0 }}</td>
-    <td class="num text-secondary">{{ os_pct(totals.outs_recorded, denom_outs) }}</td>
-    <td class="num">{{ totals.hits_allowed }}</td>
-    <td class="num">{{ totals.runs_allowed }}</td>
-    <td class="num">{{ totals.er }}</td>
-    <td class="num">{{ totals.bb }}</td>
-    <td class="num">{{ totals.k }}</td>
-    <td class="num">{{ totals.hr_allowed or 0 }}</td>
-    <td class="num">{{ totals.fo_induced or 0 }}</td>
-    <td class="num">{% if totals.ir_inherited %}{{ totals.ir_inherited }}-{{ totals.ir_scored or 0 }}{% else %}—{% endif %}</td>
-  </tr>
-  {% endif %}
   </tbody>
 </table>
-</div>
 {% endmacro %}
 
-<nav aria-label="breadcrumb" class="mb-2 d-flex justify-content-between align-items-center">
-  <ol class="breadcrumb small mb-0">
-    <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Scores</a></li>
-    <li class="breadcrumb-item"><a href="{{ url_for('schedule', status='played') }}">Schedule</a></li>
-    <li class="breadcrumb-item active">Game #{{ game.id }}</li>
-  </ol>
-  <div class="d-flex gap-2 align-items-center flex-wrap">
-    <button class="copy-md btn btn-sm btn-outline-secondary"
-            data-md-url="{{ url_for('game_detail_export', game_id=game.id) }}"
-            title="Copy box score as markdown — for forums, GitHub, or LLMs">Copy as MD</button>
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ url_for('game_detail', game_id=game.id, format='json') }}">JSON</a>
+<div class="si-grid">
+  <div class="si-head">
+    <a class="si-b" href="{{ url_for('schedule', date=game.game_date) }}" style="display:inline-flex;align-items:center;gap:2px"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75"><path d="m15 5-7 7 7 7"/></svg>Results for {{ game.game_date | longdate }}</a>
     {% if game.played %}
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ url_for('game_pbp', game_id=game.id) }}"
-       title="Full text play-by-play for this game">Play-by-Play</a>
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ url_for('game_scorecard', game_id=game.id) }}"
-       title="Visual per-PA scorecard for this game">Scorecard</a>
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ url_for('audio.player', game_id=game.id) }}"
-       title="Two-host audio recap of this game">🎧 Game Recap</a>
-    {% endif %}
-    <div class="btn-group btn-group-sm">
-      {% if prev_game_id %}<a href="{{ url_for('game_detail', game_id=prev_game_id) }}" class="btn btn-outline-secondary">&larr; Prev</a>
-      {% else %}<span class="btn btn-outline-secondary disabled">&larr; Prev</span>{% endif %}
-      {% if next_game_id %}<a href="{{ url_for('game_detail', game_id=next_game_id) }}" class="btn btn-outline-secondary">Next &rarr;</a>
-      {% else %}<span class="btn btn-outline-secondary disabled">Next &rarr;</span>{% endif %}
+    <div class="si-seg si-end" role="group" aria-label="Report">
+      <button type="button" data-view="box" aria-pressed="true">Box score</button>
+      {% if scoring_events %}<button type="button" data-view="scoring" aria-pressed="false">Scoring</button>{% endif %}
+      {% if away_bips or home_bips %}<button type="button" data-view="balls" aria-pressed="false">Batted balls</button>{% endif %}
+      {% if luck_ledger %}<button type="button" data-view="luck" aria-pressed="false">Luck</button>{% endif %}
+      <button type="button" data-view="text" aria-pressed="false">Text</button>
     </div>
+    {% endif %}
   </div>
-</nav>
+  <h1 class="si-vh">{{ game.away_name }} at {{ game.home_name }}, {{ game.game_date | longdate }}</h1>
+  <nav class="si-c12 si-links" aria-label="This game">
+    {% if game.played %}
+    <a href="{{ url_for('game_pbp', game_id=game.id) }}">Play log</a>
+    <a href="{{ url_for('game_scorecard', game_id=game.id) }}">Scorecard</a>
+    <a href="{{ url_for('audio.player', game_id=game.id) }}">Audio recap</a>
+    {% endif %}
+    <button class="copy-md si-lkb" data-md-url="{{ url_for('game_detail_export', game_id=game.id) }}">Copy as Markdown</button>
+    <a href="{{ url_for('game_detail', game_id=game.id, format='json') }}">JSON</a>
+    {% if prev_game_id %}<a href="{{ url_for('game_detail', game_id=prev_game_id) }}">Previous game</a>{% endif %}
+    {% if next_game_id %}<a href="{{ url_for('game_detail', game_id=next_game_id) }}">Next game</a>{% endif %}
+  </nav>
 
 {% if not game.played %}
-<div class="alert alert-warning">This game has not been played yet.</div>
+  <p class="si-c12">{{ si.club(game.away_team_id, game.away_abbrev, game.away_name) }} at {{ si.club(game.home_team_id, game.home_abbrev, game.home_name) }} has not been played. <a class="si-lk" href="{{ url_for('schedule', date=game.game_date) }}">Open the day to sim it</a></p>
 {% else %}
+  <div class="si-c12 si-grid" data-pane="box">
+    <section class="si-c8">
+      <table class="si-t si-ls">
+        <thead><tr><th scope="col">Outs</th>{% for i in range(9) %}<th class="si-n si-w si-o3" scope="col">{{ i * 3 + 1 }}–{{ i * 3 + 3 }}</th>{% endfor %}{% if groups.extra %}<th class="si-n si-w si-o3" scope="col">Extra</th>{% endif %}<th class="si-n si-w" scope="col">R</th><th class="si-n" scope="col">H</th></tr></thead>
+        <tbody>
+        {% for side, tid, abbrev, name, score, hits in (('away', game.away_team_id, game.away_abbrev, game.away_name, game.away_score, away_batting_total.hits), ('home', game.home_team_id, game.home_abbrev, game.home_name, game.home_score, home_batting_total.hits)) %}
+          <tr><td style="font-size:16px"{% if game.winner_id == tid %} class="si-b"{% endif %}>{{ si.club(tid, abbrev, name) }}</td>
+            {% for r in groups[side] %}<td class="si-n si-w si-o3">{{ r }}</td>{% endfor %}{% if groups.extra %}<td class="si-n si-w si-o3">{{ groups[side ~ '_extra'] }}</td>{% endif %}
+            <td class="si-n si-w"><b class="si-fig">{{ score }}</b></td><td class="si-n">{{ hits }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <section class="si-c4 si-fs" style="align-content:center">
+      {% call si.field('Date') %}{{ game.game_date | longdate }}{% endcall %}
+      {% call si.field('Park') %}{{ game.home_park_name or game.home_name }}{% endcall %}
+      {% if weather_label %}{% call si.field('Weather') %}{{ weather_label }}{% endcall %}{% endif %}
+      {% if game.super_inning %}{% call si.field('Super innings') %}{{ game.super_inning }} extra {{ 'round' if game.super_inning == 1 else 'rounds' }}{% endcall %}{% endif %}
+    </section>
+    <section class="si-c6 si-stack">{{ bat(away_batting_consolidated, away_batting_total, game.away_name, game.away_team_id, game.away_abbrev) }}{{ pit(away_pitching_consolidated, game.away_name) }}</section>
+    <section class="si-c6 si-stack">{{ bat(home_batting_consolidated, home_batting_total, game.home_name, game.home_team_id, game.home_abbrev) }}{{ pit(home_pitching_consolidated, game.home_name) }}</section>
+  </div>
 
-{# ───────────────────────────────────────────────────────────────────
-   Newspaper-style box score. Single <pre> block, monospace plaintext,
-   dot leaders, no internal grid lines. The reference target is a 1990s
-   newspaper box score — the value is in the typography, not the data
-   structure. All section headers, line score, batting/pitching tables,
-   annotations, and game notes are baked into ONE string by the Python
-   renderer in o27v2/web/box_score.py.
-   ─────────────────────────────────────────────────────────────────── #}
-{%- set _box_style = "font-family:'Courier New',Consolas,Menlo,monospace;
-            font-size:13px; line-height:1.35; white-space:pre;
-            color:var(--fg, inherit); background:transparent;
-            padding:1rem; margin:0; overflow-x:auto;" %}
-{% if cricket_card_text %}
-<div class="btn-group btn-group-sm mb-2" role="group" aria-label="Scorecard view">
-  <button type="button" class="btn btn-outline-secondary active" id="view-box-btn"
-          onclick="o27ShowScore('box')">Box score</button>
-  <button type="button" class="btn btn-outline-secondary" id="view-cricket-btn"
-          onclick="o27ShowScore('cricket')" title="The same game in the cricket idiom: out = wicket, total bases = a batter's innings, pitcher figures = outs–runs">Cricket card</button>
-</div>
-{% endif %}
-<pre id="view-box" style="{{ _box_style }}">{{ box_score_text }}</pre>
-{% if cricket_card_text %}
-<pre id="view-cricket" style="{{ _box_style }} display:none;">{{ cricket_card_text }}</pre>
-<script>
-function o27ShowScore(which){
-  var box=document.getElementById('view-box'), cr=document.getElementById('view-cricket');
-  if(!cr) return;
-  var cricket = which==='cricket';
-  box.style.display = cricket ? 'none':'block';
-  cr.style.display  = cricket ? 'block':'none';
-  var bb=document.getElementById('view-box-btn'), cb=document.getElementById('view-cricket-btn');
-  if(bb) bb.classList.toggle('active', !cricket);
-  if(cb) cb.classList.toggle('active', cricket);
-}
-</script>
-{% endif %}
-
-{# ───── Scoring Events (pesäpallo-style log) ─────
-   One row per run that crossed the plate: batter, runner, runner's
-   starting base, and the score after this run.
-   ────────────────────────────────────────────────────────────── #}
+  <div class="si-c12" data-pane="scoring" hidden>
 {% if scoring_events %}
 {%- set _BASE_LABEL = {0: '1B', 1: '2B', 2: '3B', 3: 'HR', 4: '—'} %}
 {%- set _HALF_LABEL = {'top': 'T', 'bottom': 'B', 'super_top': 'ST', 'super_bottom': 'SB'} %}
@@ -330,7 +182,9 @@ function o27ShowScore(which){
 </div>
 {% endif %}
 
-{# ───── Spray Chart (batted-ball physics hybrid layer) ───── #}
+
+  </div>
+  <div class="si-c12" data-pane="balls" hidden>
 {% if away_bips or home_bips %}
 {# Color palette — outcomes. Tuned for dark backgrounds. #}
 {%- set _HIT_COLOR = {
@@ -486,7 +340,9 @@ function o27ShowScore(which){
 </div>
 {% endif %}
 
-{# ───── Luck Ledger (estimated-vs-actual bases / deserve-to-win) ───── #}
+
+  </div>
+  <div class="si-c12" data-pane="luck" hidden>
 {% if luck_ledger %}
 {% macro luck_side(s) -%}
 <div class="dense p-2" style="flex:1 1 0;min-width:320px">
@@ -556,5 +412,34 @@ function o27ShowScore(which){
 </div>
 {% endif %}
 
+  </div>
+  <div class="si-c12" data-pane="text" hidden>
+{%- set _box_style = "font-family:'Courier New',Consolas,Menlo,monospace;
+            font-size:13px; line-height:1.35; white-space:pre;
+            color:var(--fg, inherit); background:transparent;
+            padding:1rem; margin:0; overflow-x:auto;" %}
+
+    {% if cricket_card_text %}
+    <div class="si-seg" role="group" aria-label="Card" style="margin-bottom:8px">
+      <button type="button" id="view-box-btn" aria-pressed="true" onclick="o27ShowScore('box')">Box score</button>
+      <button type="button" id="view-cricket-btn" aria-pressed="false" onclick="o27ShowScore('cricket')">Cricket card</button>
+    </div>
+    {% endif %}
+    <pre id="view-box" style="{{ _box_style }}">{{ box_score_text }}</pre>
+    {% if cricket_card_text %}
+    <pre id="view-cricket" style="{{ _box_style }} display:none;">{{ cricket_card_text }}</pre>
+    <script>
+    function o27ShowScore(which){
+      var cricket = which === 'cricket';
+      document.getElementById('view-box').style.display = cricket ? 'none' : 'block';
+      document.getElementById('view-cricket').style.display = cricket ? 'block' : 'none';
+      document.getElementById('view-box-btn').setAttribute('aria-pressed', cricket ? 'false' : 'true');
+      document.getElementById('view-cricket-btn').setAttribute('aria-pressed', cricket ? 'true' : 'false');
+    }
+    </script>
+    {% endif %}
+  </div>
 {% endif %}
+</div>
+{{ si.view_switch('box') }}
 {% endblock %}
