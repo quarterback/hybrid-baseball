@@ -1,5 +1,7 @@
 # AAR — UI research pass and design direction for the interface rebuild
 
+> The decisions on the shell, front page, rendering stack and Watch mode below were replaced the same day. See `aar-ui-section-structure.md`.
+
 ## Context
 The interface has not been redesigned since the May 2026 retheme. The retheme changed tokens and grouped the nav; the templates, Bootstrap base, card wrappers, three type systems, boot overlay and sponsored banner stayed. The live site at fly.dev is retired; the product now ships as the desktop build (`desktop/launcher.py`, pywebview, PyInstaller) with a phone build planned. The decision for the rebuild is a simulation that is watched and read, with no field view, no 3D and no in game management.
 
@@ -19,7 +21,7 @@ Documents only. No application code changed.
 - Text is sentence case throughout: no uppercase labels, no label above a heading, no caption under one, no instruction sentences on screens, no fact shown twice on a screen.
 
 ## Validation
-The screen mockups were built from a league seeded and simmed from this repo on December 30, 2026 (30 teams, two weeks played), including game 61's actual play by play from `game_pbp`, the Twins' April schedule from `games`, and the leaders and standings from the home page. The research document's claims about each game come from the sources listed in `docs/reference/README.md`.
+The screen mockups were built from a league seeded and simmed from this repo on December 30, 2026 (30 teams, 61 games played through April 5), including game 61's actual play by play from `game_pbp`, the Twins' April schedule from `games`, and the leaders and standings from the home page. The research document's claims about each game come from the sources listed in `docs/reference/README.md`.
 
 ## Not done
 - No templates, routes or static assets changed. The current app is unchanged.

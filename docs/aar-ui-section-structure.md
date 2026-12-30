@@ -1,0 +1,32 @@
+# AAR — Section structure for the interface rebuild
+
+## Context
+The first direction put games, standings, leaders, results and a recap on one screen. That made each screen dense and gave the user no clear place to look for a given fact. The app is only simulated, so the screens serve reading and lookup.
+
+## What was found
+- The Leaders page is 13,169 pixels tall in a 1440 pixel wide window and stacks 21 groups of tables. Engine settings is 15,021 pixels tall and Transactions is 8,399.
+- CapSpace opens as a separate page without the league menu.
+- Saves, sim and league pages are spread across six menus.
+
+## What changed
+Documents only. No application code changed.
+- `docs/design-direction.md` was rewritten around sections, with each menu page and its route assigned to one section.
+- Fourteen screens were drawn from a real save and are linked from `docs/reference/README.md`.
+
+## Decisions recorded
+- Home holds standings and top players.
+- Results live in Scores, one day at a time.
+- One report shows at a time inside a section.
+- CapSpace opens as a panel beside the current page.
+- Watch mode, the sidebar, the status bar and the three column ledger are out.
+- Flask and Jinja stay, with Basecoat in place of Bootstrap. This replaces the React client, because the desktop package then needs no second build.
+
+## Validation
+Names, scores, standings, player lines, injuries and betting prices in the mockups come from the save and the running app. The stake and balance in the bet slip are examples. The mockups were checked at 1440 by 900 and 390 by 844 for overflow.
+
+## Not done
+- No templates, routes or static files changed.
+- Basecoat has not been tried in the desktop build.
+- Clash Display and Satoshi files are not in the design system.
+- History, CapSpace contests, the auction, youth, college and World Cup pages have a place in the menu and are not drawn.
+- The design system's component previews still include the sidebar and ledger row from the first direction.

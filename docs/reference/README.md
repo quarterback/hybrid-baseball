@@ -6,11 +6,11 @@ What is in this folder, where each item came from, and what it is for. Read `doc
 
 | File | What it is | Source |
 | --- | --- | --- |
-| `../design-direction.md` | The directive for the UI rebuild: governing idea, shell, signature graphic, screen by screen specification, what is removed, done criteria. | Written December 2026 from the research below, the Front Page Sports screenshots, the original May 2026 UI brief in `attached_assets/`, and the Super Innings design system. |
+| `../design-direction.md` | The directive for the UI rebuild: rules, the menu with every existing page placed in it, each screen, CapSpace, build choices, order of work, done criteria. | Written December 2026 from an inventory of the app's routes, sports league sites, information heavy games, and the research below. |
 | `sim-ui-research.md` | Research pass on compact baseball sim interfaces from 1984 to 1998: Full Count Baseball, MicroLeague Baseball, Earl Weaver Baseball, Pursue the Pennant and Diamond Mind, Strat-O-Matic Computer Baseball, APBA Baseball for Windows, HardBall III, Tony La Russa Baseball 3, Front Page Sports Baseball Pro, Baseball Mogul. Twelve devices with their modern form, the failures to avoid, and the changes they force. | Period manuals (MicroLeague 1984 DOS manual), Computer Gaming World reviews (1985 Full Count, 1993 Strat-O-Matic), the SABR Baseball Gaming and Tuatara Software retro review series including the Tom Tippett interview, GameSpot's 1997 Baseball Mogul review, MobyGames, and the screenshots in this folder. |
 | `super-innings-compact-brief.md` | A second brief from a separate agent that ran its own research pass: one screen for daily scores and box score, a one table Today, a three phase line score by out ranges, keyboard and focus behavior, acceptance tests against its own prototype league. | Written by another agent in December 2026 and supplied by the repo owner. Cites the Earl Weaver Baseball manual, the Tony La Russa Baseball II manual, the Tuatara Software Front Page Sports review, and Microsoft's interface principles and list and detail guidance. Its prototype HTML is not in the repo. |
 
-The two briefs differ on the rendering stack (Jinja templates kept, or a client rendering from JSON), the shell (sidebar or top strip with a menu), the Today layout (three column ledger or one table), the sim command's name, and whether a Watch mode with timed reveals exists. `design-direction.md` records the decision on each once it is made.
+The two briefs differed on the shell, the front page, the sim command and Watch mode. `design-direction.md` records the outcome: a two row top menu, a Home page of standings and top players, Sim day, and no Watch mode.
 
 ## Earlier material already in the repo
 
@@ -27,7 +27,7 @@ The two briefs differ on the rendering stack (Jinja templates kept, or a client 
 | Artifact | What it holds |
 | --- | --- |
 | Super Innings design system, https://claude.ai/artifact/22tPSGyq4WJDjhmZiyeDPV | Tokens (two themes, type scale, spacing, radius, grid, icon sizes, control sizes), the brand book, previews for SimBar, LedgerRow, Arc, StatTable, SideNav, LastFive. Font files for Clash Display and Satoshi still need to be added to its `fonts/` from Fontshare. |
-| Super Innings screens, https://claude.ai/artifact/3BeaQdpQUHWqy6cXPQpMsq | Five screens built on the tokens and the Front Page Sports structure: Today, Game, Team schedule, League office (association), Today on a phone. Built from real output of a league simmed from this repo on December 30, 2026. |
+| Super Innings screens, https://claude.ai/artifact/3BeaQdpQUHWqy6cXPQpMsq | Fourteen screens: Home, Scores, Scores with CapSpace open, Game, Standings, Stats, Players, Player, Teams, Team overview, Team schedule, League transactions, Settings, and Home on a phone. Built from a league simmed from this repo. |
 
 ## Screenshots
 

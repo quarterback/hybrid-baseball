@@ -23,6 +23,13 @@ them: the spine that the AARs hang off.
 
 ## The arc
 
+### Interface rebuild — section structure (2026-12-30)
+
+- **One section per kind of question.** The direction document now assigns every
+  page to a section, keeps Home to standings and top players, and opens CapSpace
+  beside the current page.
+  [AAR](aar-ui-section-structure.md) · [Direction](design-direction.md)
+
 ### Interface rebuild — research and direction (2026-12-30)
 
 - **Research and direction for the UI rebuild.** The interface had not been
