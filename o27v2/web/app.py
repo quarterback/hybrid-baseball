@@ -4521,6 +4521,71 @@ def game_detail(game_id: int):
     )
 
 
+_PBP_PITCH = {"BALL": "B", "CALLED STRIKE": "C", "SWINGING STRIKE": "S", "FOUL": "F"}
+
+
+def _parse_pbp(text: str | None) -> list[dict]:
+    """Turn the stored play log text into halves of plate appearances for the
+    Play log table. Each plate appearance carries the outs and bases when it
+    began, the pitch sequence as letters, and what happened in sentences.
+    The box score the engine appends after GAME OVER is left out; the Game
+    page shows it. Returns [] when nothing parses, and the page then shows
+    the stored text as written."""
+    import re
+    halves: list[dict] = []
+    half = pa = None
+    for raw in (text or "").split("\n"):
+        line = raw.rstrip()
+        bare = line.strip()
+        if not bare or set(bare) <= set("─=-"):
+            continue
+        if bare.startswith("GAME OVER") or bare == "LINE SCORE":
+            break
+        m = re.match(r"--- Now batting: (.+?) ---$", bare)
+        if m:
+            if half is None:
+                half = {"title": "Play log", "pas": [], "summary": ""}
+                halves.append(half)
+            pa = {"batter": m.group(1), "outs": None, "bases": "", "pitches": [], "events": []}
+            half["pas"].append(pa)
+            continue
+        m = re.match(r"\[(\d+) outs? \| [^|]* \| ([^\]]*)\] (.+)$", bare)
+        if m and pa is not None:
+            if pa["outs"] is None:
+                pa["outs"] = int(m.group(1))
+                pa["bases"] = "" if m.group(2).strip() == "empty" else m.group(2).strip()
+            ev = m.group(3).strip()
+            if ev in _PBP_PITCH:
+                pa["pitches"].append(_PBP_PITCH[ev])
+            else:
+                pa["last"] = ev.capitalize()
+            continue
+        if line.startswith("  ") and pa is not None:
+            if "Count:" in bare:
+                continue
+            # The engine shouts some phrases (PITCHING CHANGE, WALK). Sentence case them.
+            pa["events"].append(re.sub(r"[A-Z][A-Z]+(?: [A-Z][A-Z]+)*", lambda w: w.group(0).capitalize(), bare.rstrip(".")))
+            continue
+        m = re.match(r"(?:TOP|BOTTOM) HALF \| (.+)$", bare)
+        if m or (not line.startswith((" ", "[")) and "|" not in bare and "—" not in bare and len(bare) < 60 and bare.isupper() and bare != "HALFTIME"):
+            half = {"title": (m.group(1).capitalize() if m else bare.capitalize()), "pas": [], "summary": ""}
+            if m:
+                half["title"] = m.group(1)[0].upper() + m.group(1)[1:]
+            halves.append(half)
+            pa = None
+            continue
+        if bare.startswith("End of") and half is not None:
+            half["summary"] = re.sub(r"\((s)\)", r"\1", bare.split("—", 1)[-1].split("|")[0].strip())
+            continue
+    for h in halves:
+        for x in h["pas"]:
+            if not x["events"] and x.get("last"):
+                x["events"].append(x["last"])
+            if x["outs"] is None:
+                x["outs"] = ""
+    return [h for h in halves if h["pas"]]
+
+
 @app.route("/game/<int:game_id>/pbp")
 def game_pbp(game_id: int):
     """Read-only full text play-by-play for a completed game. The blob is
@@ -4543,6 +4608,7 @@ def game_pbp(game_id: int):
         "pbp.html",
         game=game,
         pbp_text=(row["pbp_text"] if row else None),
+        halves=_parse_pbp(row["pbp_text"] if row else None),
     )
 
 

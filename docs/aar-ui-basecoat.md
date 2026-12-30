@@ -37,3 +37,9 @@ A script mapped each class inside every `class` attribute and added the Basecoat
 ## Known gaps
 - New league and New universe keep their own page specific styles, including boxed option cards.
 - The play log and scorecard pages are long by nature and were left as they are.
+
+## Follow up: play log and scorecard
+- **Play log** (`pbp.html`, `_parse_pbp()` in `app.py`): the stored text is parsed into one table per half, with a row for each plate appearance: outs and runners when it began, the batter, the pitch sequence as letters, and what happened. A switch moves between the halves and the stored text. The table scrolls inside the page under its header row. The page went from 10,016px tall to 934px at 1440px wide. The box score the engine appends to the text is left out, because the Game page shows it. If the text does not parse, the page shows it as stored.
+- **Scorecard** (`game_scorecard.html`): one team's card at a time, sized to fit the window, with a switch between the two. The page went from 2,360px tall to 954px.
+- The scorecard drawing itself comes from `o27/render/svg_scorecard.py` and was not changed, so it keeps its cream background.
+- The parser replaces the "Known gaps" line above about these two pages.
