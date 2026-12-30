@@ -3244,16 +3244,18 @@ def _aggregate_pitcher_rows(
 # and a caching SW would serve stale standings/box scores. Installability +
 # standalone display is the win; offline caching would be a footgun here.
 
+# The Superinnings mark: a white S between two seams on the red tile. The S is
+# the wordmark typeface (PP Formula Extended Bold) drawn as an outline, because
+# a browser will not load a web font for a tab icon. The desktop app icons in
+# desktop/ are made from the same drawing.
 _APP_ICON_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
-    '<rect width="512" height="512" rx="96" fill="#0a3a73"/>'
-    '<circle cx="256" cy="256" r="150" fill="#f4efe2"/>'
-    '<path d="M150 165a150 150 0 0 0 0 182" stroke="#b3162e" stroke-width="9" '
-    'fill="none" stroke-linecap="round" stroke-dasharray="3 16"/>'
-    '<path d="M362 165a150 150 0 0 1 0 182" stroke="#b3162e" stroke-width="9" '
-    'fill="none" stroke-linecap="round" stroke-dasharray="3 16"/>'
-    '<text x="256" y="300" text-anchor="middle" font-family="Inter,Arial,sans-serif" '
-    'font-size="150" font-weight="800" fill="#0a3a73" letter-spacing="-6">O27</text>'
+    '<rect width="512" height="512" rx="102" fill="#b0413e"/>'
+    '<path d="M84 110a260 260 0 0 0 0 292" stroke="#f3f6f0" stroke-width="12" '
+    'fill="none" stroke-linecap="round" stroke-dasharray="2 24"/>'
+    '<path d="M428 110a260 260 0 0 1 0 292" stroke="#f3f6f0" stroke-width="12" '
+    'fill="none" stroke-linecap="round" stroke-dasharray="2 24"/>'
+    '<path d="M158.2 288V285.5H194.5V288Q194.5 311.5 210.4 322.1Q226.2 332.8 261.5 332.8Q290.5 332.8 304.1 325.4Q317.8 318 317.8 302Q317.8 291.8 313 285.9Q308.2 280 298.5 276.6Q288.8 273.2 270.5 270.2L224.2 262.5Q196.8 258 181.2 244.8Q165.8 231.5 165.8 207.5Q165.8 178.5 188.5 163.5Q211.2 148.5 254.8 148.5Q300.5 148.5 324 165.4Q347.5 182.2 347.5 214.2V216.8H311.5V214.2Q311.5 196.2 298.2 187.8Q285 179.2 255.2 179.2Q202 179.2 202 206.2Q202 218.2 213 224.9Q224 231.5 245 234.8L292 242.2Q322.8 246.8 338.2 260Q353.8 273.2 353.8 299.5Q353.8 322.2 344.1 336.2Q334.5 350.2 314 356.9Q293.5 363.5 260.5 363.5Q208.5 363.5 183.4 344.4Q158.2 325.2 158.2 288Z" fill="#ffffff"/>'
     '</svg>'
 )
 
