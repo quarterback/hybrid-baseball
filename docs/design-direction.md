@@ -76,13 +76,32 @@ The CapSpace button opens a panel at the right of whatever page is showing. On S
 - Keep Flask and Jinja. The desktop build stays a single Python package.
 - Use Basecoat for components. It provides shadcn styled components without React and has a prebuilt stylesheet and Jinja templates. Vendor its files as Bootstrap is vendored now. Replace Bootstrap screen by screen.
 - Map the Super Innings tokens onto the Basecoat theme variables once. No inline colors in templates.
-- Type is PP Neue Montreal (Book, Medium, Semibold) for all text and PP Formula Extended Bold for the wordmark, scores and figures that stand alone. The files are in the tennis-team-manager repo under `app/web/static/fonts`; copy them into `o27v2/web/static/fonts`.
+- Type follows the type system below. No other sizes or weights.
 - The look is light: white ground, `#f3f6f0` for raised areas and hover, ash `#b6c8a9` for the current menu item and home games, mauve `#b0413e` for the sim command and selected prices, ink `#141a12`. Controls have a 10px radius. Table rows are separated by a faint line and spacing. Each club shows as a small square in its color.
 - Icons are Lucide.
 - Grid: 12 columns, 24px gutters, 40px margins.
 - Sentence case everywhere. No label above a heading and no caption under one.
 
-### Order of work
+### Type system
+
+PP Neue Montreal carries all text and figures. It is the only family in the font archive with four weights and equal width digits (the `tnum` feature), which tables need. PP Formula Extended Bold is the wordmark only; its digits are 0.93 em wide, about twice a text digit. Sizes are fixed in product screens and do not scale with the window. Set `font-variant-numeric: tabular-nums` on the app root.
+
+| Style | Size / line | Weight | Used for |
+| --- | --- | --- | --- |
+| Display | 32 / 40 | 600 | Page titles |
+| Title | 20 / 28 | 600 | Section and table titles |
+| Body | 16 / 24 | 400 | Team names in score lists, fields, sentences |
+| Body strong | 16 / 24 | 600 | The winning side, links to a team |
+| Table | 14 / 20 | 400 | Table cells, menus, buttons (buttons at 600) |
+| Label | 12 / 16 | 500 | Column heads, records, dates |
+| Score | 24 / 32 | 800 | Runs in a list of games |
+| Score large | 32 / 40 | 800 | Game totals |
+| Figure | 48 / 52 | 800 | Season figures on a player page |
+| Wordmark | 16 | PP Formula Extended Bold | The app name |
+
+Font files are in the tennis-team-manager repo under `app/web/static/fonts`; copy the four PP Neue Montreal weights (Book, Medium, Semibold, Extrabold) and PP Formula Extended Bold into `o27v2/web/static/fonts`. Nothing is set below 12px. Desktop table rows are 32 to 38px tall; on touch screens 40px.
+
+## Order of work
 
 1. The two row menu around the existing pages, with every page in the map reachable.
 2. Home and Scores.

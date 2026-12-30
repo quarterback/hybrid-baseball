@@ -33,3 +33,6 @@ Names, scores, standings, player lines, injuries and betting prices in the mocku
 
 ## Follow up: light look and typefaces
 The mockups were restyled the same day to a light look with the PP typefaces already used in the owner's other tools. `design-direction.md` carries the typefaces, palette, radius and table treatment under Build. No application code changed. The font files are not yet in this repo.
+
+## Follow up: type system
+The first restyle used fourteen type sizes chosen screen by screen. They were replaced with ten named styles on seven sizes (12, 14, 16, 20, 24, 32, 48). Every font in the archive was measured for digit widths, the tabular figures feature, x height and available weights; PP Neue Montreal was the only family that met all four. The table is in `design-direction.md` under Type system.
