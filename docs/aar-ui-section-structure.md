@@ -39,3 +39,18 @@ The first restyle used fourteen type sizes chosen screen by screen. They were re
 
 ## Follow up: density and the merged specifications
 Row lines and menu borders were removed and tables were set to the width of their content, because full width tables put related figures far apart. The mockups were then redrawn to follow `information-architecture.md` and `navigation-behavior.md`: the menu is Home, Standings, Results, Players, Teams, Stats and More; Home shows one batting list and one pitching list with a category selector; betting opens as a slip for one game. One difference remains: the mockups label the command Sim day with no count of games left, where the navigation specification asks for a count.
+
+## Follow up: responsive grid
+The previous mockups used fixed pixel widths and tables sized to their content, which left the right side of every page empty at desktop widths and made the pages unusable on a phone. All fourteen pages were rebuilt on one 12 column grid that fills the window, with breakpoints at 1024px and 768px. The grid, the span of each module on each page and the density rules are in `design-direction.md` under Grid.
+
+What changed in the mockups:
+- Home, Standings, Teams, Team overview, Game and Team schedule now place two or three modules side by side.
+- Tables gained columns to use their width: run difference on Home; home, away, last five and streak on Standings; the leading hitter of each team on Results; ratings on Players.
+- The type system went from ten styles to eight. The 32px and 48px sizes were removed and the page title is 24px.
+- The phone layout comes from the same templates. Results has a phone board alongside Home.
+
+Checks: each page was rendered at 1440, 1280, 1024, 768 and 390px. No page scrolls sideways at any of those widths and no table cell is clipped at 1440px. At 1440 by 900 every page fits without vertical scrolling.
+
+Not addressed:
+- Home, Player and Team overview are shorter than a 900px window because the save holds five days of games. The lower part of those pages is empty until a season has more data.
+- No application code changed. The grid exists only in the mockups.

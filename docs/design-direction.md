@@ -85,23 +85,51 @@ The CapSpace button opens a panel at the right of whatever page is showing. On S
 - Sentence case everywhere. No label above a heading and no caption under one.
 
 ### Type system
-
-PP Neue Montreal carries all text and figures. It is the only family in the font archive with four weights and equal width digits (the `tnum` feature), which tables need. PP Formula Extended Bold is the wordmark only; its digits are 0.93 em wide, about twice a text digit. Sizes are fixed in product screens and do not scale with the window. Set `font-variant-numeric: tabular-nums` on the app root.
+One family carries all text and figures: PP Neue Montreal in Book, Medium, Semibold and Extrabold. PP Formula Extended Bold is used for the app name only. Figures use equal width digits everywhere. Sizes are fixed at every window width.
 
 | Style | Size / line | Weight | Used for |
 | --- | --- | --- | --- |
-| Display | 32 / 40 | 600 | Page titles |
-| Title | 20 / 28 | 600 | Section and table titles |
-| Body | 16 / 24 | 400 | Team names in score lists, fields, sentences |
-| Body strong | 16 / 24 | 600 | The winning side, links to a team |
-| Table | 14 / 20 | 400 | Table cells, menus, buttons (buttons at 600) |
-| Label | 12 / 16 | 500 | Column heads, records, dates |
-| Score | 24 / 32 | 800 | Runs in a list of games |
-| Score large | 32 / 40 | 800 | Game totals |
-| Figure | 48 / 52 | 800 | Season figures on a player page |
-| Wordmark | 16 | PP Formula Extended Bold | The app name |
+| Page title | 24 / 32 | Semibold | Page titles |
+| Section title | 16 / 24 | Semibold | Table and section titles |
+| Text | 14 / 20 | Book | Table cells, menus, fields |
+| Text strong | 14 / 20 | Semibold | Winners, player links, buttons |
+| Label | 12 / 16 | Medium | Column heads, records, field labels |
+| Score | 20 / 28 | Extrabold | Runs in a list of games |
+| Figure | 24 / 28 | Extrabold | Game totals and records |
+| Wordmark | 15 | PP Formula Extended Bold | The app name |
 
-Font files are in the tennis-team-manager repo under `app/web/static/fonts`; copy the four PP Neue Montreal weights (Book, Medium, Semibold, Extrabold) and PP Formula Extended Bold into `o27v2/web/static/fonts`. Nothing is set below 12px. Desktop table rows are 32 to 38px tall; on touch screens 40px.
+The font files are in `quarterback/tennis-team-manager` under `app/web/static/fonts/`.
+
+## Grid
+Every page sits on one grid of 12 equal columns with a 24px gutter and a 24px page margin. The grid fills the window at every width. Each module on a page is given a number of columns, and a table fills its module.
+
+| Window width | Columns | Margin | What changes |
+| --- | --- | --- | --- |
+| 1024px and wider | 12 | 24px | Modules sit side by side in spans of 2, 4, 6, 8, 10 or 12 |
+| 768 to 1023px | 12 | 24px | Thirds become halves, wider modules take the full row, secondary table columns are hidden |
+| Under 768px | 1 | 16px | Modules stack, the menu moves to a bar at the bottom, table rows grow to 40px, the bet slip opens from the bottom |
+
+Page layouts on the grid:
+
+| Page | Modules and spans |
+| --- | --- |
+| Home | American League standings 4, National League standings 4, batting and pitching lists 4 |
+| Standings | One league per half, 6 and 6, with home, away, last five and streak |
+| Results | Games in columns at least 400px wide: three across at 1440px, two at 1024px, one on a phone |
+| Game | Line score 8, game facts 4, one batting table per team 6 and 6 |
+| Stats leaders | Group menu 2, table 10 |
+| Players, Transactions, Settings | One table across 12 |
+| Player | Season line and game log 8, ratings 4 |
+| Teams | One league per half, 6 and 6 |
+| Team overview | Recent and coming games 4, batting 4, pitching 4 |
+| Team schedule | Two months, 6 and 6 |
+
+Rules that keep the pages full without stretching them:
+- When a table has room to spare, it gains columns a reader would look for next (run difference, home and away records, the best hitter in a game). Three short columns are never spread across a wide module.
+- Columns that are dropped at narrower widths are marked in the template, least important first.
+- Table rows are 28px on desktop, with a tint on alternate rows of tables longer than about eight rows.
+- The top bar is 48px and the section menu 32px. The first row of data starts within 110px of the top of the window.
+- Nothing scrolls sideways at 1440, 1280, 1024, 768 or 390px.
 
 ## Order of work
 
