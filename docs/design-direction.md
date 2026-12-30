@@ -113,18 +113,19 @@ Page layouts on the grid:
 
 | Page | Modules and spans |
 | --- | --- |
-| Home | American League standings 4, National League standings 4, batting and pitching lists 4 |
+| Home | American League standings 4, National League standings 4, batting and pitching lists 4. Second row: most runs a game 4, fewest runs allowed a game 4, longest streaks 4 |
 | Standings | One league per half, 6 and 6, with home, away, last five and streak |
-| Results | Games in columns at least 400px wide: three across at 1440px, two at 1024px, one on a phone |
-| Game | Line score 8, game facts 4, one batting table per team 6 and 6 |
+| Results | Games in columns at least 400px wide: three across at 1440px, two at 1024px, one on a phone. Below them: best batting lines of the day 6, best pitching lines 6 |
+| Game | Line score 8, game facts 4, then one half per team with its batting table above its pitching table |
 | Stats leaders | Group menu 2, table 10 |
 | Players, Transactions, Settings | One table across 12 |
-| Player | Season line and game log 8, ratings 4 |
+| Player | Season line and game log 8, ratings 4. Second row: league rank 4, hitters on the same team 8 |
 | Teams | One league per half, 6 and 6 |
-| Team overview | Recent and coming games 4, batting 4, pitching 4 |
+| Team overview | Recent and coming games 4, batting 4, pitching 4. Second row: division standings 4, league rank 4, injuries and moves 4 |
 | Team schedule | Two months, 6 and 6 |
 
 Rules that keep the pages full without stretching them:
+- When a page ends well above the bottom of the window, it gains a second row of modules. Each added module draws on the same section as the page it sits on: team tables on Home, the day's best lines on Results, rank and teammates on Player, division and rank on Team overview.
 - When a table has room to spare, it gains columns a reader would look for next (run difference, home and away records, the best hitter in a game). Three short columns are never spread across a wide module.
 - Columns that are dropped at narrower widths are marked in the template, least important first.
 - Table rows are 28px on desktop, with a tint on alternate rows of tables longer than about eight rows.

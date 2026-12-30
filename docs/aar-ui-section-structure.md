@@ -54,3 +54,13 @@ Checks: each page was rendered at 1440, 1280, 1024, 768 and 390px. No page scrol
 Not addressed:
 - Home, Player and Team overview are shorter than a 900px window because the save holds five days of games. The lower part of those pages is empty until a season has more data.
 - No application code changed. The grid exists only in the mockups.
+
+## Follow up: modules on short pages
+Home, Results, Game, Player and Team overview ended well above the bottom of a 900px window. Each gained modules from its own section so the space holds data:
+- Home: most runs a game, fewest runs allowed a game, longest streaks.
+- Results: the day's best batting lines and best pitching lines.
+- Game: each team's pitching table under its batting table. The report switch now reads Box score, Scoring, Play log, Scorecard, which differs from `information-architecture.md`, where batting and pitching are separate reports.
+- Player: league rank in seven categories and the hitters on the same team.
+- Team overview: division standings, league rank in five categories, recent injuries and moves.
+
+Home now shows more than the standings and two lists named in `information-architecture.md`. Teams and Settings still end short of the window.
