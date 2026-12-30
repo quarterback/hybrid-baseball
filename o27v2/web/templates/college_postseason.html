@@ -2,37 +2,37 @@
 {% block title %}College Postseason{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">College Postseason</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">College Postseason</h1>
+    <div class="text-muted-foreground text-xs">
       64 → 16 regional double-elim winners → 8 super-regional best-of-3 winners → 8-team CWS in Omaha.
     </div>
   </div>
   {% if season %}
-    <a href="{{ url_for('college_view', season=season) }}" class="btn btn-sm btn-outline-secondary">
+    <a href="{{ url_for('college_view', season=season) }}" class="btn" data-variant="outline" data-size="sm">
       ← Standings
     </a>
   {% endif %}
 </div>
 
 {% if not season %}
-  <div class="text-secondary">No season seeded.</div>
+  <div class="text-muted-foreground">No season seeded.</div>
 {% elif not regional_brackets and not super_regional_brackets and not cws_brackets %}
-  <div class="panel" style="padding:16px">
-    <div class="text-secondary">Postseason hasn't run yet — finish the regular season then click
+  <div class="si-block" style="padding:16px">
+    <div class="text-muted-foreground">Postseason hasn't run yet — finish the regular season then click
        <em>Run postseason</em> on the standings page.</div>
   </div>
 {% else %}
 
 {# ---- Champion headline ---- #}
 {% if cws_brackets and cws_brackets[0].winner %}
-<div class="panel mb-4" style="padding:18px 20px;border-left:4px solid var(--accent)">
-  <div class="text-secondary text-uppercase small">National Champion</div>
+<div class="si-block mb-6" style="padding:18px 20px;border-left:4px solid var(--accent)">
+  <div class="text-muted-foreground text-xs">National Champion</div>
   <div style="font-size:1.6rem;font-weight:700;color:var(--text)">
     {{ cws_brackets[0].winner.name }}
   </div>
-  <div class="text-secondary small">
+  <div class="text-muted-foreground text-xs">
     {{ cws_brackets[0].winner.abbrev }} ·
     {{ cws_brackets[0].winner.wins }}-{{ cws_brackets[0].winner.losses }} in Omaha
   </div>
@@ -40,63 +40,59 @@
 {% endif %}
 
 {# ---- Tab nav ---- #}
-<ul class="nav nav-tabs mb-3" role="tablist">
-  <li class="nav-item" role="presentation">
-    <button class="nav-link {% if cws_brackets %}active{% endif %}" data-bs-toggle="tab"
-            data-bs-target="#tab-cws" type="button" role="tab">
+<div class="tabs">
+<nav role="tablist" aria-orientation="horizontal">
+  
+    <button type="button" role="tab" id="tab-cws-tab" aria-controls="tab-cws" aria-selected="{% if cws_brackets %}true{% else %}false{% endif %}">
       College World Series
     </button>
-  </li>
-  <li class="nav-item" role="presentation">
-    <button class="nav-link {% if super_regional_brackets and not cws_brackets %}active{% endif %}"
-            data-bs-toggle="tab" data-bs-target="#tab-sr" type="button" role="tab">
+  
+  
+    <button type="button" role="tab" id="tab-sr-tab" aria-controls="tab-sr" aria-selected="{% if super_regional_brackets and not cws_brackets %}true{% else %}false{% endif %}">
       Super Regionals
-      <span class="badge bg-secondary ms-1">{{ super_regional_brackets|length }}</span>
+      <span class="badge ms-1" data-variant="secondary">{{ super_regional_brackets|length }}</span>
     </button>
-  </li>
-  <li class="nav-item" role="presentation">
-    <button class="nav-link {% if regional_brackets and not super_regional_brackets and not cws_brackets %}active{% endif %}"
-            data-bs-toggle="tab" data-bs-target="#tab-regional" type="button" role="tab">
+  
+  
+    <button type="button" role="tab" id="tab-regional-tab" aria-controls="tab-regional" aria-selected="{% if regional_brackets and not super_regional_brackets and not cws_brackets %}true{% else %}false{% endif %}">
       Regionals
-      <span class="badge bg-secondary ms-1">{{ regional_brackets|length }}</span>
+      <span class="badge ms-1" data-variant="secondary">{{ regional_brackets|length }}</span>
     </button>
-  </li>
-</ul>
-
-<div class="tab-content">
+  
+</nav>
 
   {# ============================================================ #}
   {#                   COLLEGE WORLD SERIES                       #}
   {# ============================================================ #}
-  <div class="tab-pane fade {% if cws_brackets %}show active{% endif %}" id="tab-cws" role="tabpanel">
+  <div role="tabpanel" id="tab-cws" aria-labelledby="tab-cws-tab" tabindex="0"{% if not (cws_brackets) %} hidden{% endif %}>
     {% if not cws_brackets %}
-      <div class="text-secondary">CWS hasn't fired yet.</div>
+      <div class="text-muted-foreground">CWS hasn't fired yet.</div>
     {% else %}
       {% for b in cws_brackets %}
-        <div class="panel mb-3">
-          <div class="panel-title">
+        <div class="si-block mb-4">
+          <div class="si-title">
             <strong>Omaha — 8-team double-elim</strong>
             {% if b.winner %}
-              <span class="ms-2 text-secondary small">
+              <span class="ms-2 text-muted-foreground text-xs">
                 · Champion: <strong style="color:var(--accent)">{{ b.winner.abbrev }}</strong>
               </span>
             {% endif %}
           </div>
-          <div class="panel-body">
-            <div class="row g-3">
-              <div class="col-md-5">
-                <strong class="small text-secondary text-uppercase">Standings</strong>
-                <table class="table table-sm dense-table mb-0 mt-1" style="font-size:.85rem">
-                  <thead><tr><th>Team</th><th class="text-end">W-L</th></tr></thead>
+          <div>
+            <div class="grid grid-cols-12 gap-4">
+              <div class="col-span-12 md:col-span-5">
+                <strong class="text-xs text-muted-foreground">Standings</strong>
+                <table class="table si-dense mb-0 mt-1" style="font-size:.85rem">
+                  <thead><tr><th>Team</th><th class="text-right">W-L</th></tr></thead>
                   <tbody>
                     {% for t in b.standings %}
                     <tr {% if loop.index0 == 0 %}style="background:rgba(255,193,7,.10)"{% endif %}>
                       <td>
                         {% if loop.index0 == 0 %}🏆 {% endif %}
-                        <span class="team-abbrev">{{ t.abbrev }}</span>
-                        <span class="text-secondary small ms-1">{{ t.name }}</span>
+                        <span class="si-b">{{ t.abbrev }}</span>
+                        <span class="text-muted-foreground text-xs ms-1">{{ t.name }}</span>
                       </td>
-                      <td class="text-end" style="font-family:monospace">
+                      <td class="text-right" style="font-family:monospace">
                         {{ t.wins }}-{{ t.losses }}
                       </td>
                     </tr>
@@ -104,22 +100,22 @@
                   </tbody>
                 </table>
               </div>
-              <div class="col-md-7">
-                <strong class="small text-secondary text-uppercase">Game log</strong>
-                <table class="table table-sm dense-table mb-0 mt-1" style="font-size:.83rem">
+              <div class="col-span-12 md:col-span-7">
+                <strong class="text-xs text-muted-foreground">Game log</strong>
+                <table class="table si-dense mb-0 mt-1" style="font-size:.83rem">
                   <thead>
-                    <tr><th>#</th><th>Matchup</th><th class="text-end">Score</th></tr>
+                    <tr><th>#</th><th>Matchup</th><th class="text-right">Score</th></tr>
                   </thead>
                   <tbody>
                     {% for g in b.games %}
                     <tr>
-                      <td class="text-secondary">{{ g.game_no }}</td>
+                      <td class="text-muted-foreground">{{ g.game_no }}</td>
                       <td>
                         <span {% if g.home_won %}style="font-weight:600"{% endif %}>{{ g.home_short }}</span>
-                        <span class="text-secondary">vs</span>
+                        <span class="text-muted-foreground">vs</span>
                         <span {% if not g.home_won %}style="font-weight:600"{% endif %}>{{ g.away_short }}</span>
                       </td>
-                      <td class="text-end" style="font-family:monospace">
+                      <td class="text-right" style="font-family:monospace">
                         {{ g.home_score }}-{{ g.away_score }}
                       </td>
                     </tr>
@@ -137,33 +133,33 @@
   {# ============================================================ #}
   {#                      SUPER REGIONALS                         #}
   {# ============================================================ #}
-  <div class="tab-pane fade {% if super_regional_brackets and not cws_brackets %}show active{% endif %}" id="tab-sr" role="tabpanel">
+  <div role="tabpanel" id="tab-sr" aria-labelledby="tab-sr-tab" tabindex="0"{% if not (super_regional_brackets and not cws_brackets) %} hidden{% endif %}>
     {% if not super_regional_brackets %}
-      <div class="text-secondary">Super Regionals haven't fired yet.</div>
+      <div class="text-muted-foreground">Super Regionals haven't fired yet.</div>
     {% else %}
-    <div class="row g-3">
+    <div class="grid grid-cols-12 gap-4">
       {% for b in super_regional_brackets %}
-      <div class="col-md-6 col-lg-4">
-        <div class="panel" style="padding:12px 14px;height:100%">
-          <div class="d-flex justify-content-between align-items-baseline mb-2">
-            <strong class="small">Super Regional #{{ b.idx + 1 }}</strong>
-            <span class="text-secondary small">best-of-3</span>
+      <div class="col-span-12 md:col-span-6 lg:col-span-4">
+        <div class="si-block" style="padding:12px 14px;height:100%">
+          <div class="flex justify-between items-baseline mb-2">
+            <strong class="text-xs">Super Regional #{{ b.idx + 1 }}</strong>
+            <span class="text-muted-foreground text-xs">best-of-3</span>
           </div>
           {% for t in b.standings %}
-            <div class="d-flex justify-content-between align-items-center"
+            <div class="flex justify-between items-center"
                  style="padding:3px 0;{% if loop.index0 == 0 %}border-left:3px solid var(--accent);padding-left:6px;font-weight:600{% else %}padding-left:9px{% endif %}">
               <span>
                 {% if loop.index0 == 0 %}✓ {% endif %}
-                <span class="team-abbrev">{{ t.abbrev }}</span>
-                <span class="text-secondary small ms-1">{{ t.name }}</span>
+                <span class="si-b">{{ t.abbrev }}</span>
+                <span class="text-muted-foreground text-xs ms-1">{{ t.name }}</span>
               </span>
-              <span class="text-secondary small" style="font-family:monospace">
+              <span class="text-muted-foreground text-xs" style="font-family:monospace">
                 {{ t.wins }}-{{ t.losses }}
               </span>
             </div>
           {% endfor %}
           <hr class="my-2" style="opacity:.3">
-          <div class="small text-secondary">
+          <div class="text-xs text-muted-foreground">
             {% for g in b.games %}
               G{{ g.game_no }}: {{ g.home_short }} {{ g.home_score }}-{{ g.away_score }} {{ g.away_short }}
               {% if not loop.last %} · {% endif %}
@@ -179,43 +175,43 @@
   {# ============================================================ #}
   {#                         REGIONALS                            #}
   {# ============================================================ #}
-  <div class="tab-pane fade {% if regional_brackets and not super_regional_brackets and not cws_brackets %}show active{% endif %}" id="tab-regional" role="tabpanel">
+  <div role="tabpanel" id="tab-regional" aria-labelledby="tab-regional-tab" tabindex="0"{% if not (regional_brackets and not super_regional_brackets and not cws_brackets) %} hidden{% endif %}>
     {% if not regional_brackets %}
-      <div class="text-secondary">No regional games found.</div>
+      <div class="text-muted-foreground">No regional games found.</div>
     {% else %}
-    <div class="row g-3">
+    <div class="grid grid-cols-12 gap-4">
       {% for b in regional_brackets %}
-      <div class="col-md-6 col-lg-4 col-xl-3">
-        <div class="panel" style="padding:12px 14px;height:100%">
-          <div class="d-flex justify-content-between align-items-baseline mb-2">
-            <strong class="small">Regional #{{ b.idx + 1 }}</strong>
-            <span class="text-secondary small">4-team double-elim</span>
+      <div class="col-span-12 md:col-span-6 lg:col-span-3">
+        <div class="si-block" style="padding:12px 14px;height:100%">
+          <div class="flex justify-between items-baseline mb-2">
+            <strong class="text-xs">Regional #{{ b.idx + 1 }}</strong>
+            <span class="text-muted-foreground text-xs">4-team double-elim</span>
           </div>
           {% for t in b.standings %}
-            <div class="d-flex justify-content-between align-items-center"
+            <div class="flex justify-between items-center"
                  style="padding:3px 0;{% if loop.index0 == 0 %}border-left:3px solid var(--accent);padding-left:6px;font-weight:600{% else %}padding-left:9px{% endif %}">
               <span>
                 {% if loop.index0 == 0 %}✓ {% endif %}
-                <span class="team-abbrev">{{ t.abbrev }}</span>
+                <span class="si-b">{{ t.abbrev }}</span>
               </span>
-              <span class="text-secondary small" style="font-family:monospace">
+              <span class="text-muted-foreground text-xs" style="font-family:monospace">
                 {{ t.wins }}-{{ t.losses }}
               </span>
             </div>
           {% endfor %}
           <hr class="my-2" style="opacity:.3">
           <details>
-            <summary class="text-secondary small" style="cursor:pointer">
+            <summary class="text-muted-foreground text-xs" style="cursor:pointer">
               {{ b.games|length }} games
             </summary>
-            <table class="table table-sm dense-table mt-2 mb-0" style="font-size:.78rem">
+            <table class="table si-dense mt-2 mb-0" style="font-size:.78rem">
               <tbody>
                 {% for g in b.games %}
                 <tr>
-                  <td class="text-secondary">{{ g.game_no }}</td>
+                  <td class="text-muted-foreground">{{ g.game_no }}</td>
                   <td>
                     <span {% if g.home_won %}style="font-weight:600"{% endif %}>{{ g.home_short }}</span>
-                    <span class="text-secondary">{{ g.home_score }}-{{ g.away_score }}</span>
+                    <span class="text-muted-foreground">{{ g.home_score }}-{{ g.away_score }}</span>
                     <span {% if not g.home_won %}style="font-weight:600"{% endif %}>{{ g.away_short }}</span>
                   </td>
                 </tr>

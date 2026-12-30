@@ -3,18 +3,18 @@
 {% block title %}Results
 <dialog class="si-slip" id="bet-slip" aria-labelledby="slip-title">
   <form method="dialog" class="si-stack" style="gap:10px">
-    <div class="si-head"><h2 id="slip-title"></h2><button class="si-bn si-ic si-end" value="cancel" aria-label="Close bet slip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="si-head"><h2 id="slip-title"></h2><button class="btn si-end" data-variant="ghost" data-size="icon" value="cancel" aria-label="Close bet slip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="si-seg" role="group" aria-label="Market" style="justify-self:start">
       <button type="button" data-market="ml" aria-pressed="true">Winner</button>
       <button type="button" data-market="total" aria-pressed="false">Total runs</button>
     </div>
     <div class="si-pick" role="group" aria-label="Selection"><button type="button" data-side="a" aria-pressed="true"></button><button type="button" data-side="b" aria-pressed="false"></button></div>
-    <label class="si-row">Stake<input class="si-in" id="slip-stake" inputmode="numeric" value="50" style="width:96px;text-align:right;font-weight:600"></label>
+    <label class="si-row">Stake<input class="input" id="slip-stake" inputmode="numeric" value="50" style="width:96px;text-align:right;font-weight:600"></label>
     <div class="si-row"><span id="slip-pays-label">Pays</span><b id="slip-pays"></b></div>
     <div class="si-row"><span>Balance</span><b id="slip-balance"></b></div>
     <p id="slip-msg" class="si-m" role="status" style="margin:0" hidden></p>
-    <button type="button" class="si-bn si-go" id="slip-place" style="height:40px;justify-content:center">Place bet</button>
-    <button class="si-bn" value="cancel" style="height:40px;justify-content:center">Cancel</button>
+    <button type="button" class="btn" data-variant="primary" id="slip-place" style="height:40px;justify-content:center">Place bet</button>
+    <button class="btn" data-variant="outline" value="cancel" style="height:40px;justify-content:center">Cancel</button>
     <a href="/fantasy/" class="si-lk">Open CapSpace</a>
   </form>
 </dialog>
@@ -92,28 +92,28 @@
     <form method="get" class="si-end" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       {% if view_date %}<input type="hidden" name="date" value="{{ view_date }}">{% endif %}
       {% if lg %}<input type="hidden" name="league" value="{{ lg }}">{% endif %}
-      <select name="team" class="si-in" aria-label="Team" onchange="this.form.submit()">
+      <select name="team" class="select" aria-label="Team" onchange="this.form.submit()">
         <option value="">All teams</option>
         {% for t in teams %}<option value="{{ t.id }}"{% if selected_team and selected_team.id == t.id %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
       </select>
-      <select name="status" class="si-in" aria-label="Games" onchange="this.form.submit()">
+      <select name="status" class="select" aria-label="Games" onchange="this.form.submit()">
         <option value="all"{% if status == 'all' %} selected{% endif %}>All games</option>
         <option value="played"{% if status == 'played' %} selected{% endif %}>Final</option>
         <option value="unplayed"{% if status == 'unplayed' %} selected{% endif %}>Not played</option>
       </select>
-      <input type="date" id="dn-date" class="si-in" value="{{ view_date or '' }}" aria-label="Go to a date" {% if date_lo %}min="{{ date_lo }}"{% endif %} {% if date_hi %}max="{{ date_hi }}"{% endif %}>
+      <input type="date" id="dn-date" class="input" value="{{ view_date or '' }}" aria-label="Go to a date" {% if date_lo %}min="{{ date_lo }}"{% endif %} {% if date_hi %}max="{{ date_hi }}"{% endif %}>
     </form>
   </div>
 
   <nav class="si-c12 si-days" aria-label="Days">
-    <a class="si-bn si-ic{% if not prev_week %} si-off{% endif %}" {% if prev_week %}href="{{ url_for('schedule', date=prev_week, league=lg, team=tm, status=st) }}"{% endif %} aria-label="Earlier days"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+    <a class="btn si-ic{% if not prev_week %} si-off{% endif %}" data-variant="outline" {% if prev_week %}href="{{ url_for('schedule', date=prev_week, league=lg, team=tm, status=st) }}"{% endif %} aria-label="Earlier days"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
     {% for c in strip %}
     <a class="si-day day-pill{% if c.is_selected %} on selected{% endif %}{% if c.count == 0 %} si-none{% endif %}" href="{{ url_for('schedule', date=c.date, league=lg, team=tm, status=st) }}"{% if c.is_selected %} aria-current="date"{% endif %}>
       <span>{{ c.dow | capitalize }} {{ c.date | longdate }}</span><span class="si-cnt">{% if c.count %}{{ c.count }} {{ 'game' if c.count == 1 else 'games' }}{% else %}No games{% endif %}{% if c.is_current %}, sim day{% endif %}</span>
     </a>
     {% endfor %}
-    <a class="si-bn si-ic{% if not next_week %} si-off{% endif %}" {% if next_week %}href="{{ url_for('schedule', date=next_week, league=lg, team=tm, status=st) }}"{% endif %} aria-label="Later days"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
-    {% if current_date and current_date != view_date %}<a class="si-bn" href="{{ url_for('schedule', date=current_date, league=lg, team=tm, status=st) }}">Go to sim day</a>{% endif %}
+    <a class="btn si-ic{% if not next_week %} si-off{% endif %}" data-variant="outline" {% if next_week %}href="{{ url_for('schedule', date=next_week, league=lg, team=tm, status=st) }}"{% endif %} aria-label="Later days"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+    {% if current_date and current_date != view_date %}<a class="btn" data-variant="outline" href="{{ url_for('schedule', date=current_date, league=lg, team=tm, status=st) }}">Go to sim day</a>{% endif %}
   </nav>
 
   {% if games %}
@@ -139,8 +139,8 @@
         {%- endif -%}
       </span>
       {% if g.played %}<a href="{{ url_for('game_detail', game_id=g.id) }}" class="si-score{{ '' if won else ' si-lo' }}"{% if loop.first %} aria-label="Box score, {{ g.away_name }} {{ g.away_score }}, {{ g.home_name }} {{ g.home_score }}"{% endif %}>{{ g[side ~ '_score'] }}</a>
-      {% elif loop.first %}<button class="si-bn si-sm sim-one-btn" data-game-id="{{ g.id }}">Sim game</button>
-      {% else %}<button class="si-bn si-sm si-bet" data-bet="{{ g.id }}" hidden>Bet on this game</button>{% endif %}
+      {% elif loop.first %}<button class="btn sim-one-btn" data-variant="outline" data-size="sm" data-game-id="{{ g.id }}">Sim game</button>
+      {% else %}<button class="btn si-bet" data-variant="link" data-size="sm" data-bet="{{ g.id }}" hidden>Bet on this game</button>{% endif %}
       {% endfor %}
     </div>
     {% endfor %}
@@ -148,12 +148,12 @@
 
   {% if day_bat %}
   <section class="si-c6">
-    <table class="si-t"><thead><tr><th class="si-h" scope="col">Best batting lines</th><th scope="col" class="si-o3">Team</th><th class="si-n" scope="col">AB</th><th class="si-n" scope="col">R</th><th class="si-n" scope="col">H</th><th class="si-n" scope="col">HR</th><th class="si-n" scope="col">RBI</th></tr></thead><tbody>
+    <table class="table"><thead><tr><th class="si-h" scope="col">Best batting lines</th><th scope="col" class="si-o3">Team</th><th class="si-n" scope="col">AB</th><th class="si-n" scope="col">R</th><th class="si-n" scope="col">H</th><th class="si-n" scope="col">HR</th><th class="si-n" scope="col">RBI</th></tr></thead><tbody>
     {% for r in day_bat %}<tr><td><a class="si-b" href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.name }}</a></td><td class="si-o3">{{ si.club(r.team_id, r.abbrev, r.team_name) }}</td><td class="si-n">{{ r.ab }}</td><td class="si-n">{{ r.runs }}</td><td class="si-n">{{ r.hits }}</td><td class="si-n">{{ r.hr }}</td><td class="si-n">{{ r.rbi }}</td></tr>{% endfor %}
     </tbody></table>
   </section>
   <section class="si-c6">
-    <table class="si-t"><thead><tr><th class="si-h" scope="col">Best pitching lines</th><th scope="col" class="si-o3">Team</th><th class="si-n si-w" scope="col">Outs</th><th class="si-n" scope="col">H</th><th class="si-n" scope="col">R</th><th class="si-n" scope="col">BB</th><th class="si-n" scope="col">K</th></tr></thead><tbody>
+    <table class="table"><thead><tr><th class="si-h" scope="col">Best pitching lines</th><th scope="col" class="si-o3">Team</th><th class="si-n si-w" scope="col">Outs</th><th class="si-n" scope="col">H</th><th class="si-n" scope="col">R</th><th class="si-n" scope="col">BB</th><th class="si-n" scope="col">K</th></tr></thead><tbody>
     {% for r in day_pit %}<tr><td><a class="si-b" href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.name }}</a></td><td class="si-o3">{{ si.club(r.team_id, r.abbrev, r.team_name) }}</td><td class="si-n si-w">{{ r.outs }}</td><td class="si-n">{{ r.h }}</td><td class="si-n">{{ r.r }}</td><td class="si-n">{{ r.bb }}</td><td class="si-n">{{ r.k }}</td></tr>{% endfor %}
     </tbody></table>
   </section>
@@ -207,18 +207,18 @@ document.querySelectorAll('.sim-one-btn').forEach(btn => {
 
 <dialog class="si-slip" id="bet-slip" aria-labelledby="slip-title">
   <form method="dialog" class="si-stack" style="gap:10px">
-    <div class="si-head"><h2 id="slip-title"></h2><button class="si-bn si-ic si-end" value="cancel" aria-label="Close bet slip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="si-head"><h2 id="slip-title"></h2><button class="btn si-end" data-variant="ghost" data-size="icon" value="cancel" aria-label="Close bet slip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="si-seg" role="group" aria-label="Market" style="justify-self:start">
       <button type="button" data-market="ml" aria-pressed="true">Winner</button>
       <button type="button" data-market="total" aria-pressed="false">Total runs</button>
     </div>
     <div class="si-pick" role="group" aria-label="Selection"><button type="button" data-side="a" aria-pressed="true"></button><button type="button" data-side="b" aria-pressed="false"></button></div>
-    <label class="si-row">Stake<input class="si-in" id="slip-stake" inputmode="numeric" value="50" style="width:96px;text-align:right;font-weight:600"></label>
+    <label class="si-row">Stake<input class="input" id="slip-stake" inputmode="numeric" value="50" style="width:96px;text-align:right;font-weight:600"></label>
     <div class="si-row"><span id="slip-pays-label">Pays</span><b id="slip-pays"></b></div>
     <div class="si-row"><span>Balance</span><b id="slip-balance"></b></div>
     <p id="slip-msg" class="si-m" role="status" style="margin:0" hidden></p>
-    <button type="button" class="si-bn si-go" id="slip-place" style="height:40px;justify-content:center">Place bet</button>
-    <button class="si-bn" value="cancel" style="height:40px;justify-content:center">Cancel</button>
+    <button type="button" class="btn" data-variant="primary" id="slip-place" style="height:40px;justify-content:center">Place bet</button>
+    <button class="btn" data-variant="outline" value="cancel" style="height:40px;justify-content:center">Cancel</button>
     <a href="/fantasy/" class="si-lk">Open CapSpace</a>
   </form>
 </dialog>

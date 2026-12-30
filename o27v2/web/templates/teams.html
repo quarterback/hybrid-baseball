@@ -5,7 +5,7 @@
 <h1 class="si-vh">Teams</h1>
 <div class="si-leagues">
   {% for league_name, league_teams in teams | groupby('league') %}
-  <table class="si-t si-z">
+  <table class="table si-dense">
     <thead><tr>
       <th class="si-h" scope="col">{{ league_name or 'Teams' }}</th>
       <th scope="col" class="si-o3">Division</th>

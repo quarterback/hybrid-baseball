@@ -2,10 +2,10 @@
 {% block title %}Financials — Currency Board{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Financials</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Financials</h1>
+    <div class="text-muted-foreground text-xs">
       Two in-game fictional currencies — <strong>guilder (ƒ)</strong> and
       <strong>zora (₳)</strong> — alongside every real-world currency the
       game references. Real FX pulled live from
@@ -13,13 +13,13 @@
       update cadence).
     </div>
   </div>
-  <form method="post" class="d-flex gap-2 align-items-center">
+  <form method="post" class="flex gap-2 items-center">
     <input type="hidden" name="action" value="refresh">
-    <div class="text-secondary small">
+    <div class="text-muted-foreground text-xs">
       {% if snap and snap.error %}
-        <span class="text-warning">⚠ {{ snap.error }}</span>
+        <span class="si-warn">⚠ {{ snap.error }}</span>
       {% elif snap and snap.stale %}
-        <span class="text-warning">⚠ serving stale cache</span>
+        <span class="si-warn">⚠ serving stale cache</span>
       {% else %}
         As of: <strong>{{ as_of }}</strong>
         {% if fetched_age_sec is not none %}
@@ -27,26 +27,26 @@
         {% endif %}
       {% endif %}
     </div>
-    <button class="btn btn-sm btn-outline-secondary" type="submit">Refresh now</button>
+    <button class="btn" data-variant="outline" data-size="sm" type="submit">Refresh now</button>
   </form>
 </div>
 
 {# ----------------------- At-a-glance cards ----------------------- #}
-<div class="row g-3 mb-4">
+<div class="grid grid-cols-12 gap-4 mb-6">
   {% for row in cross %}
-  <div class="col-md-3 col-6">
-    <div class="panel panel-body h-100">
-      <div class="d-flex justify-content-between align-items-baseline">
+  <div class="col-span-6 md:col-span-3">
+    <div class="si-block h-full">
+      <div class="flex justify-between items-baseline">
         <h5 class="mb-1">
           <span style="font-size:1.3em;font-weight:700">{{ row.sym }}</span>
           {{ row.label }}
         </h5>
         {% if row.label in ('Guilder','Zora') %}
-          <span class="badge bg-info text-dark">fictional</span>
+          <span class="badge text-foreground" data-variant="secondary">fictional</span>
         {% endif %}
       </div>
-      <div class="text-secondary small mb-1">1 {{ row.label }} buys:</div>
-      <ul class="list-unstyled small mb-0">
+      <div class="text-muted-foreground text-xs mb-1">1 {{ row.label }} buys:</div>
+      <ul class="list-none text-xs mb-0">
         {% for cell in row.cells %}
           {% set head = cross[loop.index0] %}
           {% if head.label != row.label %}
@@ -60,69 +60,69 @@
 </div>
 
 {# ----------------------- Zora basket (live) ----------------------- #}
-<div class="panel mb-4">
-  <div class="panel-title d-flex justify-content-between align-items-center">
+<div class="si-block mb-6">
+  <div class="si-title flex justify-between items-center">
     <div>
       <strong>Zora basket</strong> — live computation
-      <span class="text-secondary small ms-2">
+      <span class="text-muted-foreground text-xs ms-2">
         Baseline 1 {{ zora_symbol }} = ${{ "%.2f"|format(zora_panel.baseline_rate) }} ·
         clamp [${{ "%.2f"|format(zora_panel.floor) }}, ${{ "%.2f"|format(zora_panel.ceil) }}]
       </span>
     </div>
     <div>
-      <span class="badge bg-secondary">Norwegian-model float</span>
+      <span class="badge" data-variant="secondary">Norwegian-model float</span>
     </div>
   </div>
-  <div class="panel-body">
-    <table class="table table-sm dense-table mb-3" style="font-size:.85rem">
+  <div>
+    <table class="table si-dense mb-4" style="font-size:.85rem">
       <thead>
         <tr>
           <th>Code</th>
-          <th class="text-end">Weight</th>
-          <th class="text-end">Baseline /USD</th>
-          <th class="text-end">Current /USD</th>
-          <th class="text-end">Index</th>
-          <th class="text-end">Contribution</th>
+          <th class="text-right">Weight</th>
+          <th class="text-right">Baseline /USD</th>
+          <th class="text-right">Current /USD</th>
+          <th class="text-right">Index</th>
+          <th class="text-right">Contribution</th>
         </tr>
       </thead>
       <tbody>
       {% for c in zora_panel.components %}
         <tr>
           <td><strong>{{ c.code }}</strong></td>
-          <td class="text-end">{{ "%.0f%%"|format(c.weight * 100) }}</td>
-          <td class="text-end">{{ "%.4f"|format(c.baseline) }}</td>
-          <td class="text-end">{{ "%.4f"|format(c.current) }}</td>
-          <td class="text-end">
-            <span class="{% if c.index > 1.0 %}text-success{% elif c.index < 1.0 %}text-danger{% endif %}">
+          <td class="text-right">{{ "%.0f%%"|format(c.weight * 100) }}</td>
+          <td class="text-right">{{ "%.4f"|format(c.baseline) }}</td>
+          <td class="text-right">{{ "%.4f"|format(c.current) }}</td>
+          <td class="text-right">
+            <span class="{% if c.index > 1.0 %}si-win{% elif c.index < 1.0 %}si-loss{% endif %}">
               {{ "%.4f"|format(c.index) }}
             </span>
           </td>
-          <td class="text-end">{{ "%.4f"|format(c.contrib) }}</td>
+          <td class="text-right">{{ "%.4f"|format(c.contrib) }}</td>
         </tr>
       {% endfor %}
-        <tr class="border-top">
-          <td colspan="5" class="text-end"><strong>Basket multiplier:</strong></td>
-          <td class="text-end"><strong>{{ "%.4f"|format(zora_panel.multiplier) }}</strong></td>
+        <tr class="border-t">
+          <td colspan="5" class="text-right"><strong>Basket multiplier:</strong></td>
+          <td class="text-right"><strong>{{ "%.4f"|format(zora_panel.multiplier) }}</strong></td>
         </tr>
         <tr>
-          <td colspan="5" class="text-end">
+          <td colspan="5" class="text-right">
             ${{ "%.2f"|format(zora_panel.baseline_rate) }} × {{ "%.4f"|format(zora_panel.multiplier) }} = ${{ "%.4f"|format(zora_panel.raw_rate) }}
-            {% if zora_panel.clamped %}<span class="text-warning">→ clamped</span>{% endif %}
+            {% if zora_panel.clamped %}<span class="si-warn">→ clamped</span>{% endif %}
           </td>
-          <td class="text-end">
+          <td class="text-right">
             <strong style="font-size:1.1em">${{ "%.4f"|format(zora_panel.rate) }} / {{ zora_symbol }}</strong>
           </td>
         </tr>
       </tbody>
     </table>
-    <div class="row small">
-      <div class="col-md-6">
-        <div class="text-secondary mb-1"><strong>Excluded by design:</strong></div>
+    <div class="grid grid-cols-12 gap-4 text-xs">
+      <div class="col-span-12 md:col-span-6">
+        <div class="text-muted-foreground mb-1"><strong>Excluded by design:</strong></div>
         <div>🇷🇺 <strong>Russian ruble (RUB)</strong> — being the stable alternative
             to ruble instability is the whole haven-currency value proposition.</div>
       </div>
-      <div class="col-md-6">
-        <div class="text-secondary mb-1"><strong>Reserve war chest (backs the float):</strong></div>
+      <div class="col-span-12 md:col-span-6">
+        <div class="text-muted-foreground mb-1"><strong>Reserve war chest (backs the float):</strong></div>
         <div>{{ zora_panel.reserve | join(' · ') }} (XAU = gold; not quoted by FX feed)</div>
       </div>
     </div>
@@ -130,41 +130,41 @@
 </div>
 
 {# ----------------------- Guilder basket (informational) ----------------------- #}
-<div class="panel mb-4">
-  <div class="panel-title d-flex justify-content-between align-items-center">
+<div class="si-block mb-6">
+  <div class="si-title flex justify-between items-center">
     <div>
       <strong>Guilder basket</strong> — informational only
-      <span class="text-secondary small ms-2">
+      <span class="text-muted-foreground text-xs ms-2">
         Anchor: <strong>{{ guilder_panel.anchor }}</strong> (fixed; the basket
         is the worldbuilding source of truth, not the live rate-setter).
       </span>
     </div>
     <div>
-      <span class="badge bg-secondary">Caribbean-Pacific</span>
+      <span class="badge" data-variant="secondary">Caribbean-Pacific</span>
     </div>
   </div>
-  <div class="panel-body">
-    <table class="table table-sm dense-table mb-3" style="font-size:.85rem">
+  <div>
+    <table class="table si-dense mb-4" style="font-size:.85rem">
       <thead>
         <tr>
           <th>Code</th>
-          <th class="text-end">Weight</th>
-          <th class="text-end">Nominal /USD (config)</th>
-          <th class="text-end">Live /USD</th>
-          <th class="text-end">Drift</th>
+          <th class="text-right">Weight</th>
+          <th class="text-right">Nominal /USD (config)</th>
+          <th class="text-right">Live /USD</th>
+          <th class="text-right">Drift</th>
         </tr>
       </thead>
       <tbody>
       {% for c in guilder_panel.components %}
         <tr>
           <td><strong>{{ c.code }}</strong></td>
-          <td class="text-end">{{ "%.0f%%"|format(c.weight * 100) }}</td>
-          <td class="text-end">{{ "%.4f"|format(c.nominal) if c.nominal is not none else '—' }}</td>
-          <td class="text-end">{{ "%.4f"|format(c.live) if c.live is not none else '—' }}</td>
-          <td class="text-end">
+          <td class="text-right">{{ "%.0f%%"|format(c.weight * 100) }}</td>
+          <td class="text-right">{{ "%.4f"|format(c.nominal) if c.nominal is not none else '—' }}</td>
+          <td class="text-right">{{ "%.4f"|format(c.live) if c.live is not none else '—' }}</td>
+          <td class="text-right">
             {% if c.live and c.nominal %}
               {% set drift = (c.live / c.nominal - 1) * 100 %}
-              <span class="{% if drift > 5 %}text-danger{% elif drift < -5 %}text-success{% endif %}">
+              <span class="{% if drift > 5 %}si-loss{% elif drift < -5 %}si-win{% endif %}">
                 {{ "%+.1f%%"|format(drift) }}
               </span>
             {% else %}—{% endif %}
@@ -173,7 +173,7 @@
       {% endfor %}
       </tbody>
     </table>
-    <div class="text-secondary small">
+    <div class="text-muted-foreground text-xs">
       Synthetic basket-implied rate (if we re-anchored the guilder each load):
       <strong>${{ "%.6f"|format(guilder_panel.synthetic) }} USD per ƒ</strong>.
       The live anchor is held constant at {{ guilder_panel.anchor }} regardless.
@@ -182,15 +182,15 @@
 </div>
 
 {# ----------------------- Cross-rate matrix ----------------------- #}
-<div class="panel mb-4">
-  <div class="panel-title"><strong>Cross-rates</strong> — pairwise conversion of the four headline currencies</div>
-  <div class="panel-body">
-    <table class="table table-sm dense-table mb-0" style="font-size:.85rem">
+<div class="si-block mb-6">
+  <div class="si-title"><strong>Cross-rates</strong> — pairwise conversion of the four headline currencies</div>
+  <div>
+    <table class="table si-dense mb-0" style="font-size:.85rem">
       <thead>
         <tr>
           <th>1 of ↓</th>
           {% for col in cross %}
-            <th class="text-end">{{ col.sym }} {{ col.label }}</th>
+            <th class="text-right">{{ col.sym }} {{ col.label }}</th>
           {% endfor %}
         </tr>
       </thead>
@@ -200,7 +200,7 @@
         <tr>
           <td><strong>{{ row.sym }} {{ row.label }}</strong></td>
           {% for cell in row.cells %}
-            <td class="text-end{% if loop.index0 == row_idx %} text-secondary{% endif %}">
+            <td class="text-right{% if loop.index0 == row_idx %} text-muted-foreground{% endif %}">
               {% if loop.index0 == row_idx %}1.0000{% elif cell < 0.01 %}{{ "%.6f"|format(cell) }}{% else %}{{ "%.4f"|format(cell) }}{% endif %}
             </td>
           {% endfor %}
@@ -212,18 +212,18 @@
 </div>
 
 {# ----------------------- All tracked real-world currencies ----------------------- #}
-<div class="panel mb-4">
-  <div class="panel-title">
+<div class="si-block mb-6">
+  <div class="si-title">
     <strong>All tracked currencies</strong>
-    <span class="text-secondary small ms-2">Units per $1 USD · {{ fx_rows | length }} currencies</span>
+    <span class="text-muted-foreground text-xs ms-2">Units per $1 USD · {{ fx_rows | length }} currencies</span>
   </div>
-  <div class="panel-body">
-    <table class="table table-sm dense-table mb-0" style="font-size:.85rem">
+  <div>
+    <table class="table si-dense mb-0" style="font-size:.85rem">
       <thead>
         <tr>
           <th>Code</th>
           <th>Name</th>
-          <th class="text-end">Rate / USD</th>
+          <th class="text-right">Rate / USD</th>
           <th>Role</th>
         </tr>
       </thead>
@@ -232,23 +232,23 @@
         <tr>
           <td><strong>{{ r.code }}</strong></td>
           <td>{{ r.name }}</td>
-          <td class="text-end">
+          <td class="text-right">
             {% if r.rate is not none %}
               {{ "%.4f"|format(r.rate) if r.rate < 100 else "%.2f"|format(r.rate) }}
-            {% else %}<span class="text-secondary">—</span>{% endif %}
+            {% else %}<span class="text-muted-foreground">—</span>{% endif %}
           </td>
           <td>
             {% if r.in_zora_basket %}
-              <span class="badge bg-success">zora basket</span>
+              <span class="badge" data-variant="secondary">zora basket</span>
             {% endif %}
             {% if r.in_guilder_basket %}
-              <span class="badge bg-info text-dark">guilder basket</span>
+              <span class="badge text-foreground" data-variant="secondary">guilder basket</span>
             {% endif %}
             {% if r.in_reserve %}
-              <span class="badge bg-secondary">zora reserve</span>
+              <span class="badge" data-variant="secondary">zora reserve</span>
             {% endif %}
             {% if r.excluded_ruble %}
-              <span class="badge bg-danger">excluded by zora policy</span>
+              <span class="badge" data-variant="destructive">excluded by zora policy</span>
             {% endif %}
           </td>
         </tr>
@@ -258,7 +258,7 @@
   </div>
 </div>
 
-<div class="text-secondary small mb-4">
+<div class="text-muted-foreground text-xs mb-6">
   Provider: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">{{ snap.provider if snap else 'open.er-api.com' }}</a>
   · Cached in-process for 60 minutes · Click <em>Refresh now</em> to force a new fetch.
 </div>

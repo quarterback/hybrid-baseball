@@ -2,20 +2,20 @@
 {% block title %}Players{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
     <h1>Players</h1>
-    <div class="text-secondary small">{{ total }} player{{ '' if total == 1 else 's' }} matching · page {{ page }} / {{ pages }}</div>
+    <div class="text-muted-foreground text-xs">{{ total }} player{{ '' if total == 1 else 's' }} matching · page {{ page }} / {{ pages }}</div>
   </div>
-  <div class="d-flex gap-2">
-    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('players', kind=kind, team=selected_team_id, pos=selected_pos, q=q, format='json') }}">JSON</a>
+  <div class="flex gap-2">
+    <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('players', kind=kind, team=selected_team_id, pos=selected_pos, q=q, format='json') }}">JSON</a>
   </div>
 </div>
 
-<form method="get" class="filter-bar d-flex flex-wrap gap-2 align-items-end">
+<form method="get" class="si-filters flex flex-wrap gap-2 items-end">
   <div>
-    <label class="form-label" for="f-kind">View</label>
-    <select id="f-kind" name="kind" class="form-select form-select-sm">
+    <label class="label" for="f-kind">View</label>
+    <select id="f-kind" name="kind" class="select">
       <option value="batters"  {% if kind == 'batters'  %}selected{% endif %}>Batters · stats</option>
       <option value="pitchers" {% if kind == 'pitchers' %}selected{% endif %}>Pitchers · stats</option>
       <option value="both"     {% if kind == 'both'     %}selected{% endif %}>Both · stats</option>
@@ -23,8 +23,8 @@
     </select>
   </div>
   <div>
-    <label class="form-label small text-secondary mb-1">Team</label>
-    <select name="team" class="form-select form-select-sm">
+    <label class="label text-xs text-muted-foreground mb-1">Team</label>
+    <select name="team" class="select">
       <option value="">All</option>
       {% for t in all_teams %}
       <option value="{{ t.id }}" {% if selected_team_id == t.id %}selected{% endif %}>{{ t.abbrev }} — {{ t.name }}</option>
@@ -32,8 +32,8 @@
     </select>
   </div>
   <div>
-    <label class="form-label small text-secondary mb-1">Position</label>
-    <select name="pos" class="form-select form-select-sm">
+    <label class="label text-xs text-muted-foreground mb-1">Position</label>
+    <select name="pos" class="select">
       <option value="">All</option>
       {% for p in all_positions %}
       <option value="{{ p }}" {% if selected_pos == p %}selected{% endif %}>{{ p }}</option>
@@ -41,12 +41,12 @@
     </select>
   </div>
   <div>
-    <label class="form-label small text-secondary mb-1">Search name</label>
-    <input type="text" name="q" value="{{ q or '' }}" class="form-control form-control-sm" placeholder="e.g. Smith">
+    <label class="label text-xs text-muted-foreground mb-1">Search name</label>
+    <input type="text" name="q" value="{{ q or '' }}" class="input" placeholder="e.g. Smith">
   </div>
   <div class="ms-auto">
-    <button class="btn btn-primary btn-sm">Apply</button>
-    <a href="{{ url_for('players') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    <button class="btn" data-variant="primary" data-size="sm">Apply</button>
+    <a href="{{ url_for('players') }}" class="btn" data-variant="outline" data-size="sm">Reset</a>
   </div>
 
   {% if rating_filter_specs %}
@@ -54,15 +54,15 @@
     <summary class="si-b" style="cursor:pointer;margin-bottom:8px">Filter by rating{% if rating_filters %}, {{ rating_filters|length }} set{% endif %} <span class="si-m" style="font-weight:400">Scout scale 20 to 80, where 50 is the league average</span>
       {% if rating_filters %}<a href="{{ url_for('players', kind=kind, team=selected_team_id, pos=selected_pos, q=q) }}" class="si-lk" style="margin-left:12px">Clear ratings</a>{% endif %}
     </summary>
-    <div class="row g-2">
+    <div class="grid grid-cols-12 gap-4">
       {% for col, label, scope in rating_filter_specs %}
-      <div class="col-lg-2 col-md-3 col-sm-4 col-6">
-        <label class="form-label" for="f-{{ col }}" style="font-size:.7rem">
+      <div class="col-span-6 md:col-span-4 lg:col-span-2">
+        <label class="label" for="f-{{ col }}" style="font-size:.7rem">
           {{ label }}
         </label>
         <input id="f-{{ col }}" type="number" name="min_{{ col }}"
                value="{{ rating_filters.get(col, '') }}"
-               class="form-control form-control-sm"
+               class="input"
                min="20" max="80" step="1" placeholder="—"
                title="{{ label }}{% if scope %} ({{ scope }}-only attribute){% endif %} · 20-80 scout scale">
       </div>
@@ -73,121 +73,121 @@
 </form>
 
 {% if kind in ('batters', 'both') %}
-<div class="dense mb-3">
-  <div class="panel-title">Batting</div>
+<div class="si-block mb-4">
+  <div class="si-title">Batting</div>
   {% if batters %}
-  <table class="table table-sm dense-table sortable mb-0">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
       <th>Name</th><th>Tm</th><th>Pos</th>
-      <th class="num">Age</th>
-      <th class="num" title="Power rating (0-100): bias contact toward hard, more HR weight">Pwr</th>
-      <th class="num" title="Contact rating (0-100): lower whiff rate, more bat on ball">Con</th>
-      <th class="num" title="Eye rating (0-100): plate discipline, more walks taken, fewer called Ks">Eye</th>
-      <th class="num">GP</th><th class="num">PA</th><th class="num">AB</th>
-      <th class="num">H</th><th class="num">2B</th><th class="num">3B</th><th class="num">HR</th>
-      <th class="num">RBI</th><th class="num">R</th><th class="num">BB</th><th class="num">SO</th>
-      <th class="num">AVG</th><th class="num">OBP</th><th class="num">SLG</th><th class="num">OPS</th>
+      <th class="si-num">Age</th>
+      <th class="si-num" title="Power rating (0-100): bias contact toward hard, more HR weight">Pwr</th>
+      <th class="si-num" title="Contact rating (0-100): lower whiff rate, more bat on ball">Con</th>
+      <th class="si-num" title="Eye rating (0-100): plate discipline, more walks taken, fewer called Ks">Eye</th>
+      <th class="si-num">GP</th><th class="si-num">PA</th><th class="si-num">AB</th>
+      <th class="si-num">H</th><th class="si-num">2B</th><th class="si-num">3B</th><th class="si-num">HR</th>
+      <th class="si-num">RBI</th><th class="si-num">R</th><th class="si-num">BB</th><th class="si-num">SO</th>
+      <th class="si-num">AVG</th><th class="si-num">OBP</th><th class="si-num">SLG</th><th class="si-num">OPS</th>
     </tr></thead>
     <tbody>
     {% for p in batters %}
     <tr>
       <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.is_joker %} <span class="si-badge">JKR</span>{% endif %}</td>
-      <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="team-abbrev">{{ p.team_abbrev }}</a></td>
-      <td class="text-secondary">{{ p.position }}</td>
-      <td class="num text-secondary">{{ p.age }}</td>
-      <td class="num">{{ p.power or 0 }}</td>
-      <td class="num">{{ p.contact or 0 }}</td>
-      <td class="num">{{ p.eye or 0 }}</td>
-      <td class="num">{{ p.gp or 0 }}</td><td class="num">{{ p.pa or 0 }}</td><td class="num">{{ p.ab or 0 }}</td>
-      <td class="num fw-bold">{{ p.h or 0 }}</td><td class="num">{{ p.d2 or 0 }}</td><td class="num">{{ p.d3 or 0 }}</td><td class="num">{{ p.hr or 0 }}</td>
-      <td class="num">{{ p.rbi or 0 }}</td><td class="num">{{ p.r or 0 }}</td><td class="num">{{ p.bb or 0 }}</td><td class="num">{{ p.k or 0 }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(p.avg) }}">{{ '%.3f'|format(p.avg) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.obp) }}">{{ '%.3f'|format(p.obp) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.slg) }}">{{ '%.3f'|format(p.slg) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(p.ops) }}">{{ '%.3f'|format(p.ops) }}</td>
+      <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="si-b">{{ p.team_abbrev }}</a></td>
+      <td class="text-muted-foreground">{{ p.position }}</td>
+      <td class="si-num text-muted-foreground">{{ p.age }}</td>
+      <td class="si-num">{{ p.power or 0 }}</td>
+      <td class="si-num">{{ p.contact or 0 }}</td>
+      <td class="si-num">{{ p.eye or 0 }}</td>
+      <td class="si-num">{{ p.gp or 0 }}</td><td class="si-num">{{ p.pa or 0 }}</td><td class="si-num">{{ p.ab or 0 }}</td>
+      <td class="si-num font-semibold">{{ p.h or 0 }}</td><td class="si-num">{{ p.d2 or 0 }}</td><td class="si-num">{{ p.d3 or 0 }}</td><td class="si-num">{{ p.hr or 0 }}</td>
+      <td class="si-num">{{ p.rbi or 0 }}</td><td class="si-num">{{ p.r or 0 }}</td><td class="si-num">{{ p.bb or 0 }}</td><td class="si-num">{{ p.k or 0 }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(p.avg) }}">{{ '%.3f'|format(p.avg) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.obp) }}">{{ '%.3f'|format(p.obp) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.slg) }}">{{ '%.3f'|format(p.slg) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(p.ops) }}">{{ '%.3f'|format(p.ops) }}</td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <div class="p-3 text-center text-secondary small">No batters match this filter.</div>
+  <div class="p-4 text-center text-muted-foreground text-xs">No batters match this filter.</div>
   {% endif %}
 </div>
 {% endif %}
 
 {% if kind in ('pitchers', 'both') %}
-<div class="dense mb-3">
-  <div class="panel-title">Pitching</div>
+<div class="si-block mb-4">
+  <div class="si-title">Pitching</div>
   {% if pitchers %}
-  <table class="table table-sm dense-table sortable mb-0">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
       <th>Name</th><th>Tm</th>
-      <th class="num">Age</th>
-      <th class="num" title="Stuff (pitcher_skill, 0-100): swing-and-miss / contact dominance">Stf</th>
-      <th class="num" title="Command (0-100): control — lower walk rate, fewer balls">Cmd</th>
-      <th class="num" title="Movement (0-100): bias contact toward weak / ground-out">Mov</th>
-      <th class="num" title="Stamina (0-100): how long the arm endures before fatigue degrades stuff">Sta</th>
-      <th class="num">G</th><th class="num">GS</th><th class="num">W</th><th class="num">L</th>
-      <th class="num">Outs</th>
-      <th class="num" title="Expected Runs Allowed — non-negative linear weights, anchored to league RA/27">xRA</th>
-      <th class="num" title="(K + foul-outs) / BF">K%</th>
-      <th class="num">BB%</th>
-      <th class="num" title="Outs Share Plus (100 = league avg)">OS+</th>
+      <th class="si-num">Age</th>
+      <th class="si-num" title="Stuff (pitcher_skill, 0-100): swing-and-miss / contact dominance">Stf</th>
+      <th class="si-num" title="Command (0-100): control — lower walk rate, fewer balls">Cmd</th>
+      <th class="si-num" title="Movement (0-100): bias contact toward weak / ground-out">Mov</th>
+      <th class="si-num" title="Stamina (0-100): how long the arm endures before fatigue degrades stuff">Sta</th>
+      <th class="si-num">G</th><th class="si-num">GS</th><th class="si-num">W</th><th class="si-num">L</th>
+      <th class="si-num">Outs</th>
+      <th class="si-num" title="Expected Runs Allowed — non-negative linear weights, anchored to league RA/27">xRA</th>
+      <th class="si-num" title="(K + foul-outs) / BF">K%</th>
+      <th class="si-num">BB%</th>
+      <th class="si-num" title="Outs Share Plus (100 = league avg)">OS+</th>
     </tr></thead>
     <tbody>
     {% for p in pitchers %}
     <tr>
       <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a></td>
-      <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="team-abbrev">{{ p.team_abbrev }}</a></td>
-      <td class="num text-secondary">{{ p.age }}</td>
-      <td class="num">{{ p.pitcher_skill or 0 }}</td>
-      <td class="num">{{ p.command or 0 }}</td>
-      <td class="num">{{ p.movement or 0 }}</td>
-      <td class="num">{{ p.stamina or 0 }}</td>
-      <td class="num">{{ p.gp or p.g or 0 }}</td>
-      <td class="num">{{ p.gs or 0 }}</td>
-      <td class="num">{{ p.w or 0 }}</td>
-      <td class="num">{{ p.l or 0 }}</td>
-      <td class="num">{{ p.outs or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(p.xra or 0) }}">{{ '%.2f'|format(p.xra or 0) }}</td>
-      <td class="num">{{ '%.1f'|format((p.k_pct or 0) * 100) }}%</td>
-      <td class="num">{{ '%.1f'|format((p.bb_pct or 0) * 100) }}%</td>
-      <td class="num">{{ (p.os_plus or 100)|round|int }}</td>
+      <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="si-b">{{ p.team_abbrev }}</a></td>
+      <td class="si-num text-muted-foreground">{{ p.age }}</td>
+      <td class="si-num">{{ p.pitcher_skill or 0 }}</td>
+      <td class="si-num">{{ p.command or 0 }}</td>
+      <td class="si-num">{{ p.movement or 0 }}</td>
+      <td class="si-num">{{ p.stamina or 0 }}</td>
+      <td class="si-num">{{ p.gp or p.g or 0 }}</td>
+      <td class="si-num">{{ p.gs or 0 }}</td>
+      <td class="si-num">{{ p.w or 0 }}</td>
+      <td class="si-num">{{ p.l or 0 }}</td>
+      <td class="si-num">{{ p.outs or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(p.xra or 0) }}">{{ '%.2f'|format(p.xra or 0) }}</td>
+      <td class="si-num">{{ '%.1f'|format((p.k_pct or 0) * 100) }}%</td>
+      <td class="si-num">{{ '%.1f'|format((p.bb_pct or 0) * 100) }}%</td>
+      <td class="si-num">{{ (p.os_plus or 100)|round|int }}</td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <div class="p-3 text-center text-secondary small">No pitchers match this filter.</div>
+  <div class="p-4 text-center text-muted-foreground text-xs">No pitchers match this filter.</div>
   {% endif %}
 </div>
 {% endif %}
 
 {% if kind == 'ratings' %}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>Ratings · scout grades</span>
-    <span class="ms-auto sub">{{ ratings_rows|length if ratings_rows else 0 }} rows on this page · click headers to sort</span>
+    <span class="ms-auto si-m">{{ ratings_rows|length if ratings_rows else 0 }} rows on this page · click headers to sort</span>
   </div>
   {% if ratings_rows %}
-  <div class="table-responsive">
-  <table class="table dense-table sortable mb-0">
+  <div class="table-container">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
-      <th>Name</th><th>Tm</th><th>Pos</th><th class="num">Age</th>
+      <th>Name</th><th>Tm</th><th>Pos</th><th class="si-num">Age</th>
       <th title="Whole-player overall on a 6-diamond scale. Baby bottles show projected upside for prospects (age ≤ 26).">Overall</th>
-      <th class="num">Power</th>
-      <th class="num">Contact</th>
-      <th class="num">Eye</th>
-      <th class="num">Speed</th>
-      <th class="num" title="Stuff (whiffs / swinging strikes)">Stuff</th>
-      <th class="num">Command</th>
-      <th class="num">Move</th>
-      <th class="num">Stamina</th>
-      <th class="num" title="Position-aware defense overall">Def Ovr</th>
-      <th class="num">Arm</th>
-      <th class="num" title="Defensive sub-rating: infield">Def-IF</th>
-      <th class="num" title="Defensive sub-rating: outfield">Def-OF</th>
-      <th class="num" title="Defensive sub-rating: catcher">Def-C</th>
+      <th class="si-num">Power</th>
+      <th class="si-num">Contact</th>
+      <th class="si-num">Eye</th>
+      <th class="si-num">Speed</th>
+      <th class="si-num" title="Stuff (whiffs / swinging strikes)">Stuff</th>
+      <th class="si-num">Command</th>
+      <th class="si-num">Move</th>
+      <th class="si-num">Stamina</th>
+      <th class="si-num" title="Position-aware defense overall">Def Ovr</th>
+      <th class="si-num">Arm</th>
+      <th class="si-num" title="Defensive sub-rating: infield">Def-IF</th>
+      <th class="si-num" title="Defensive sub-rating: outfield">Def-OF</th>
+      <th class="si-num" title="Defensive sub-rating: catcher">Def-C</th>
       <th>Archetype</th>
     </tr></thead>
     <tbody>
@@ -196,57 +196,57 @@
     {% set d_ovr = defense_overall(p) %}
     <tr>
       <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.is_joker %} <span class="si-badge">JKR</span>{% endif %}</td>
-      <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="team-abbrev">{{ p.team_abbrev }}</a></td>
-      <td class="text-secondary">{{ p.position }}</td>
-      <td class="num text-secondary">{{ p.age }}</td>
+      <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="si-b">{{ p.team_abbrev }}</a></td>
+      <td class="text-muted-foreground">{{ p.position }}</td>
+      <td class="si-num text-muted-foreground">{{ p.age }}</td>
       <td data-sort-value="{{ p_ovr }}">{{ overall_chip(p) }}</td>
-      <td class="num{% if p.power and p.power >= 70 %} fw-bold{% endif %}">{{ p.power if p.power is not none else '—' }}</td>
-      <td class="num{% if p.contact and p.contact >= 70 %} fw-bold{% endif %}">{{ p.contact if p.contact is not none else '—' }}</td>
-      <td class="num{% if p.eye and p.eye >= 70 %} fw-bold{% endif %}">{{ p.eye if p.eye is not none else '—' }}</td>
-      <td class="num{% if p.speed and p.speed >= 70 %} fw-bold{% endif %}">{{ p.speed if p.speed is not none else '—' }}</td>
-      <td class="num{% if p.pitcher_skill and p.pitcher_skill >= 70 %} fw-bold{% endif %}">{{ p.pitcher_skill if p.pitcher_skill is not none else '—' }}</td>
-      <td class="num{% if p.command and p.command >= 70 %} fw-bold{% endif %}">{{ p.command if p.command is not none else '—' }}</td>
-      <td class="num{% if p.movement and p.movement >= 70 %} fw-bold{% endif %}">{{ p.movement if p.movement is not none else '—' }}</td>
-      <td class="num{% if p.stamina and p.stamina >= 70 %} fw-bold{% endif %}">{{ p.stamina if p.stamina is not none else '—' }}</td>
-      <td class="num{% if d_ovr >= 70 %} fw-bold{% endif %}">{{ d_ovr }}</td>
-      <td class="num{% if p.arm and p.arm >= 70 %} fw-bold{% endif %}">{{ p.arm if p.arm is not none else '—' }}</td>
-      <td class="num">{{ p.defense_infield if p.defense_infield is not none else '—' }}</td>
-      <td class="num">{{ p.defense_outfield if p.defense_outfield is not none else '—' }}</td>
-      <td class="num">{{ p.defense_catcher if p.defense_catcher is not none else '—' }}</td>
-      <td class="text-secondary small">{{ p.archetype or '—' }}</td>
+      <td class="si-num{% if p.power and p.power >= 70 %} font-semibold{% endif %}">{{ p.power if p.power is not none else '—' }}</td>
+      <td class="si-num{% if p.contact and p.contact >= 70 %} font-semibold{% endif %}">{{ p.contact if p.contact is not none else '—' }}</td>
+      <td class="si-num{% if p.eye and p.eye >= 70 %} font-semibold{% endif %}">{{ p.eye if p.eye is not none else '—' }}</td>
+      <td class="si-num{% if p.speed and p.speed >= 70 %} font-semibold{% endif %}">{{ p.speed if p.speed is not none else '—' }}</td>
+      <td class="si-num{% if p.pitcher_skill and p.pitcher_skill >= 70 %} font-semibold{% endif %}">{{ p.pitcher_skill if p.pitcher_skill is not none else '—' }}</td>
+      <td class="si-num{% if p.command and p.command >= 70 %} font-semibold{% endif %}">{{ p.command if p.command is not none else '—' }}</td>
+      <td class="si-num{% if p.movement and p.movement >= 70 %} font-semibold{% endif %}">{{ p.movement if p.movement is not none else '—' }}</td>
+      <td class="si-num{% if p.stamina and p.stamina >= 70 %} font-semibold{% endif %}">{{ p.stamina if p.stamina is not none else '—' }}</td>
+      <td class="si-num{% if d_ovr >= 70 %} font-semibold{% endif %}">{{ d_ovr }}</td>
+      <td class="si-num{% if p.arm and p.arm >= 70 %} font-semibold{% endif %}">{{ p.arm if p.arm is not none else '—' }}</td>
+      <td class="si-num">{{ p.defense_infield if p.defense_infield is not none else '—' }}</td>
+      <td class="si-num">{{ p.defense_outfield if p.defense_outfield is not none else '—' }}</td>
+      <td class="si-num">{{ p.defense_catcher if p.defense_catcher is not none else '—' }}</td>
+      <td class="text-muted-foreground text-xs">{{ p.archetype or '—' }}</td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  <p class="text-secondary small mt-2 px-2 pb-2 mb-0">
+  <p class="text-muted-foreground text-xs mt-2 px-2 pb-2 mb-0">
     Bolded values are 70+ (top of league). Use the rating filters above to surface specific archetypes:
     e.g. <code>min_pitcher_skill=70&amp;min_stamina=65</code> finds workhorse aces;
     <code>min_speed=70&amp;min_defense=65</code> finds defense-first center fielders.
     Filters compose with team / position / name search.
   </p>
   {% else %}
-  <div class="panel-body text-center text-secondary small">No players match this filter.</div>
+  <div class="text-center text-muted-foreground text-xs">No players match this filter.</div>
   {% endif %}
 </div>
 {% endif %}
 
 {% if pages > 1 %}
-<nav class="d-flex justify-content-center mt-3">
-  <ul class="pagination pagination-sm mb-0">
+<nav class="flex justify-center mt-4">
+  <ul class="si-pages mb-0">
     {% set qs = request.args.to_dict() %}
     {% macro plink(p, label) -%}
       {% set _ = qs.update({'page': p}) %}
-      <li class="page-item {% if p == page %}active{% endif %}">
-        <a class="page-link" href="?{{ qs|urlencode }}">{{ label }}</a>
+      <li class="{% if p == page %}active{% endif %}">
+        <a class="si-page" href="?{{ qs|urlencode }}">{{ label }}</a>
       </li>
     {%- endmacro %}
     {% if page > 1 %}{{ plink(page-1, '‹') }}{% endif %}
     {% set start = [1, page - 3]|max %}
     {% set end = [pages, page + 3]|min %}
-    {% if start > 1 %}{{ plink(1, '1') }}{% if start > 2 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}{% endif %}
+    {% if start > 1 %}{{ plink(1, '1') }}{% if start > 2 %}<li class="disabled"><span class="si-page">…</span></li>{% endif %}{% endif %}
     {% for p in range(start, end + 1) %}{{ plink(p, p) }}{% endfor %}
-    {% if end < pages %}{% if end < pages - 1 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}{{ plink(pages, pages) }}{% endif %}
+    {% if end < pages %}{% if end < pages - 1 %}<li class="disabled"><span class="si-page">…</span></li>{% endif %}{{ plink(pages, pages) }}{% endif %}
     {% if page < pages %}{{ plink(page+1, '›') }}{% endif %}
   </ul>
 </nav>

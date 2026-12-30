@@ -10,53 +10,53 @@
   .pct { font-variant-numeric:tabular-nums; color:var(--bs-secondary-color,#9aa); }
 </style>
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Prospect Index <span class="text-secondary fs-5">{{ season }}</span></h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Prospect Index <span class="text-muted-foreground text-xl">{{ season }}</span></h1>
+    <div class="text-muted-foreground text-xs">
       College tools + potential + production · Prospect Score rewards youth ·
       {{ n_total }} {{ 'pitchers' if ptype == 'pit' else 'hitters' }}
     </div>
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <div class="btn-group btn-group-sm">
-      <a class="btn btn-outline-secondary {{ 'active' if ptype != 'pit' }}"
+  <div class="flex flex-wrap gap-2">
+    <div class="button-group">
+      <a class="btn {{ 'active' if ptype != 'pit' }}" data-variant="outline"
          href="{{ url_for('college_prospects', type='bat', season=season) }}">Hitters</a>
-      <a class="btn btn-outline-secondary {{ 'active' if ptype == 'pit' }}"
+      <a class="btn {{ 'active' if ptype == 'pit' }}" data-variant="outline"
          href="{{ url_for('college_prospects', type='pit', season=season) }}">Pitchers</a>
     </div>
-    <a class="btn btn-sm btn-outline-secondary"
+    <a class="btn" data-variant="outline" data-size="sm"
        href="{{ url_for('college_prospects', type=ptype, season=season, format='json') }}">JSON</a>
   </div>
 </div>
 
 {% if not rows %}
-  <div class="alert alert-secondary">No college prospects for this season — seed and sim the college tier first.</div>
+  <div class="alert">No college prospects for this season — seed and sim the college tier first.</div>
 {% else %}
-<div class="table-responsive">
-  <table class="table table-sm table-hover align-middle">
+<div class="table-container">
+  <table class="table align-middle">
     <thead>
       <tr>
         <th>#</th><th>PS</th><th>Player</th><th>Pos</th><th>Yr</th><th>Program</th>
-        {% for m in metrics %}<th class="text-end">{{ m[1] }}</th>{% endfor %}
+        {% for m in metrics %}<th class="text-right">{{ m[1] }}</th>{% endfor %}
       </tr>
     </thead>
     <tbody>
       {% for r in rows %}
       {% set hue = (240 - (r.ps_score * 2.4))|round|int %}
       <tr>
-        <td class="text-secondary">{{ rank_offset + loop.index }}</td>
+        <td class="text-muted-foreground">{{ rank_offset + loop.index }}</td>
         <td><a href="{{ url_for('college_prospect_player', player_id=r.id) }}"
-               class="ps-bubble text-decoration-none" style="background:hsl({{ hue }},65%,48%)">{{ r.ps_score }}</a></td>
+               class="ps-bubble no-underline" style="background:hsl({{ hue }},65%,48%)">{{ r.ps_score }}</a></td>
         <td><a href="{{ url_for('college_player_view', player_id=r.id) }}">{{ r.name }}</a></td>
-        <td class="text-secondary">{{ r.position }}</td>
-        <td class="text-secondary">{{ r.college_year }}</td>
-        <td class="text-secondary small">{{ r.program_abbrev or r.program_name }}</td>
+        <td class="text-muted-foreground">{{ r.position }}</td>
+        <td class="text-muted-foreground">{{ r.college_year }}</td>
+        <td class="text-muted-foreground text-xs">{{ r.program_abbrev or r.program_name }}</td>
         {% for m in metrics %}
-          <td class="text-end">
+          <td class="text-right">
             {{ r[m[0]] if r[m[0]] is not none else '—' }}
             {% if r.get(m[0] ~ '_pctile') is not none %}
-              <span class="pct small">({{ r[m[0] ~ '_pctile']|round|int }})</span>
+              <span class="pct text-xs">({{ r[m[0] ~ '_pctile']|round|int }})</span>
             {% endif %}
           </td>
         {% endfor %}
@@ -66,7 +66,7 @@
   </table>
 </div>
 {{ pager('college_prospects', pager_args, page, page_count) }}
-<div class="text-secondary small mt-2">
+<div class="text-muted-foreground text-xs mt-2">
   Each cell shows the grade/stat with its league percentile in parentheses.
   Prospect Score = mean of key-tool percentiles + a youth bonus (younger class
   year ranks higher at equal grades). Red = elite.

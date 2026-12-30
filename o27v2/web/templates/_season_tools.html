@@ -2,19 +2,19 @@
    Home page. The script is in _season_tools_js.html. #}
 <div class="si-head" style="margin-top:8px">
   <h2>Season</h2>
-  <button id="btn-new-season" type="button" class="si-bn">Start a new season</button>
-  <button id="btn-multi-season" type="button" class="si-bn">Run a multi season test</button>
-  <a class="si-bn" href="{{ url_for('seasons_index') }}">Season history</a>
+  <button id="btn-new-season" type="button" class="btn" data-variant="outline">Start a new season</button>
+  <button id="btn-multi-season" type="button" class="btn" data-variant="outline">Run a multi season test</button>
+  <a class="btn" data-variant="outline" href="{{ url_for('seasons_index') }}">Season history</a>
 </div>
 <div id="ns-panel" class="action-card" style="display:none">
   <div class="head">
     <span>Start a New Season</span>
     <button type="button" class="close-btn" id="ns-close" aria-label="Close">&times;</button>
   </div>
-  <div class="row g-3 align-items-end">
-    <div class="col-auto">
-      <label class="form-label" for="ns-config">League size</label>
-      <select id="ns-config" class="form-select form-select-sm">
+  <div class="flex flex-wrap gap-4 items-end items-end">
+    <div>
+      <label class="label" for="ns-config">League size</label>
+      <select id="ns-config" class="select">
         <option value="8teams">8 teams</option>
         <option value="12teams">12 teams</option>
         <option value="16teams">16 teams</option>
@@ -23,24 +23,24 @@
         <option value="36teams">36 teams</option>
       </select>
     </div>
-    <div class="col-auto">
-      <label class="form-label" for="ns-seed">RNG seed</label>
-      <div class="d-flex gap-1">
-        <input type="number" id="ns-seed" value="42" min="0" class="form-control form-control-sm" style="width:110px">
-        <button type="button" id="ns-seed-randomize" class="btn btn-sm btn-outline-secondary"
+    <div>
+      <label class="label" for="ns-seed">RNG seed</label>
+      <div class="flex gap-1">
+        <input type="number" id="ns-seed" value="42" min="0" class="input" style="width:110px">
+        <button type="button" id="ns-seed-randomize" class="btn" data-variant="outline" data-size="sm"
                 title="Pick a random seed">🎲</button>
       </div>
     </div>
-    <div class="col-auto pb-1">
-      <div class="form-check">
-        <input class="form-check-input" type="checkbox" id="ns-archive" checked>
-        <label class="form-check-label small" for="ns-archive" style="text-transform:none;letter-spacing:0">Archive current league first</label>
+    <div class="pb-1">
+      <div class="flex items-center gap-2">
+        <input type="checkbox" id="ns-archive" checked>
+        <label class="label text-xs" for="ns-archive" style="text-transform:none;letter-spacing:0">Archive current league first</label>
       </div>
     </div>
-    <div class="col-auto">
-      <button id="ns-go" type="button" class="btn btn-sm btn-warning">Reset &amp; Reseed</button>
+    <div>
+      <button id="ns-go" type="button" class="btn" data-variant="outline" data-size="sm">Reset &amp; Reseed</button>
     </div>
-    <div class="col text-secondary small" style="line-height:1.4">
+    <div class="grow basis-0 min-w-0 text-muted-foreground text-xs" style="line-height:1.4">
       Drops the current database and reseeds a fresh league + schedule from your chosen config and seed.
     </div>
   </div>
@@ -51,51 +51,51 @@
     <span>Multi-Season Test Run</span>
     <button type="button" class="close-btn" id="ms-close" aria-label="Close">&times;</button>
   </div>
-  <div class="row g-3 align-items-end">
-    <div class="col-auto">
-      <label class="form-label" for="ms-n">Seasons</label>
-      <input type="number" id="ms-n" value="3" min="1" max="10" class="form-control form-control-sm" style="width:80px">
+  <div class="flex flex-wrap gap-4 items-end items-end">
+    <div>
+      <label class="label" for="ms-n">Seasons</label>
+      <input type="number" id="ms-n" value="3" min="1" max="10" class="input" style="width:80px">
     </div>
-    <div class="col-auto">
-      <label class="form-label" for="ms-seed">Base seed</label>
-      <div class="d-flex gap-1">
-        <input type="number" id="ms-seed" value="42" min="0" class="form-control form-control-sm" style="width:110px">
-        <button type="button" id="ms-seed-randomize" class="btn btn-sm btn-outline-secondary"
+    <div>
+      <label class="label" for="ms-seed">Base seed</label>
+      <div class="flex gap-1">
+        <input type="number" id="ms-seed" value="42" min="0" class="input" style="width:110px">
+        <button type="button" id="ms-seed-randomize" class="btn" data-variant="outline" data-size="sm"
                 title="Pick a random base seed">🎲</button>
       </div>
     </div>
-    <div class="col-auto">
-      <label class="form-label" for="ms-config">Config</label>
-      <select id="ms-config" class="form-select form-select-sm">
+    <div>
+      <label class="label" for="ms-config">Config</label>
+      <select id="ms-config" class="select">
         {% for c in league_configs %}
         <option value="{{ c.id }}"{% if c.id == '30teams' %} selected{% endif %}>{{ c.label }}</option>
         {% endfor %}
       </select>
     </div>
-    <div class="col-auto">
-      <div class="form-check" style="margin-bottom:.35rem">
-        <input class="form-check-input" type="checkbox" id="ms-fast" checked>
-        <label class="form-check-label small" for="ms-fast"
+    <div>
+      <div class="flex items-center gap-2" style="margin-bottom:.35rem">
+        <input type="checkbox" id="ms-fast" checked>
+        <label class="label text-xs" for="ms-fast"
                title="Skip per-game play-by-play logs. Standings, leaders and stats are unaffected — only the discarded narrative is skipped, so the run finishes faster.">
           Fast sim
         </label>
       </div>
-      <button id="ms-start" type="button" class="btn btn-sm btn-primary">Run Now</button>
+      <button id="ms-start" type="button" class="btn" data-variant="primary" data-size="sm">Run Now</button>
     </div>
-    <div class="col text-secondary small" style="line-height:1.4">
+    <div class="grow basis-0 min-w-0 text-muted-foreground text-xs" style="line-height:1.4">
       1–10 seasons. Each: drop DB → reseed (seed = base + n) → simulate → archive standings &amp; leaders → run invariant suite. Background job; redirects to Season History when done.
       <em>Fast sim</em> skips play-by-play logs (no effect on standings/leaders).
     </div>
   </div>
-  <div id="ms-status" class="mt-3 pt-3" style="display:none;border-top:1px solid var(--border-soft)">
-    <div class="d-flex justify-content-between small mb-1">
-      <span id="ms-phase" class="text-secondary">Starting…</span>
-      <span id="ms-count" class="text-secondary"></span>
+  <div id="ms-status" class="mt-4 pt-4" style="display:none;border-top:1px solid var(--border-soft)">
+    <div class="flex justify-between text-xs mb-1">
+      <span id="ms-phase" class="text-muted-foreground">Starting…</span>
+      <span id="ms-count" class="text-muted-foreground"></span>
     </div>
-    <div class="progress mb-2" style="height:12px">
-      <div id="ms-bar" class="progress-bar" role="progressbar" style="width:0%;background:var(--link)"></div>
+    <div class="si-progress mb-2" style="height:12px">
+      <div id="ms-bar" class="si-progress-bar" role="progressbar" style="width:0%;background:var(--link)"></div>
     </div>
-    <div id="ms-detail" class="small text-secondary mb-2"></div>
+    <div id="ms-detail" class="text-xs text-muted-foreground mb-2"></div>
     <div id="ms-results"></div>
   </div>
 </div>

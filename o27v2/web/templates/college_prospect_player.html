@@ -22,27 +22,27 @@
   }
 </style>
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">{{ player.name }}
-      <span class="text-secondary fs-5">Prospect Index · {{ player.position }} · Yr {{ player.college_year }}</span></h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">{{ player.name }}
+      <span class="text-muted-foreground text-xl">Prospect Index · {{ player.position }} · Yr {{ player.college_year }}</span></h1>
+    <div class="text-muted-foreground text-xs">
       <a href="{{ url_for('college_player_view', player_id=player.id) }}">{{ player.program_name }}</a>
       · {{ player.season }} · rank #{{ rank }} of {{ n_total }}
       {{ 'pitchers' if is_pitcher else 'hitters' }}
     </div>
   </div>
-  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('college_prospects', type='pit' if is_pitcher else 'bat', season=player.season) }}">All prospects</a>
+  <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('college_prospects', type='pit' if is_pitcher else 'bat', season=player.season) }}">All prospects</a>
 </div>
 
-<div class="card mb-3" style="max-width:760px">
-  <div class="card-body d-flex align-items-center gap-3">
+<div class="si-block mb-4" style="max-width:760px">
+  <div class="flex items-center gap-4">
     {% set hue = (240 - (player.ps_score * 2.4))|round|int %}
     <div style="width:64px;height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;
                 color:#fff;font-weight:800;font-size:1.3rem;background:hsl({{ hue }},65%,48%)">{{ player.ps_score }}</div>
     <div>
-      <div class="text-secondary small text-uppercase">Prospect Score</div>
-      <div class="text-secondary small" style="max-width:520px">
+      <div class="text-muted-foreground text-xs">Prospect Score</div>
+      <div class="text-muted-foreground text-xs" style="max-width:520px">
         Mean of key-tool percentiles + a youth bonus (younger class year ranks
         higher at equal grades). Red = elite.
       </div>
@@ -65,7 +65,7 @@
   {% endfor %}
 </div>
 
-<div class="text-secondary small mt-3" style="max-width:760px">
+<div class="text-muted-foreground text-xs mt-4" style="max-width:760px">
   Grades are on the 20–80 scouting scale; production (OPS / K%) is this season's
   college line. Ceiling bars use the player's potential grades — the fog of
   scouting means these are estimates, not certainties.

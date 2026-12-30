@@ -2,29 +2,29 @@
 {% block title %}Help &amp; Quick Start{% endblock %}
 {% block content %}
 
-<div class="mb-3">
-  <h2 class="mb-1">ℹ️ Welcome to O27 Baseball</h2>
-  <div class="text-secondary small">
+<div class="mb-4">
+  <h1 class="mb-1">ℹ️ Welcome to O27 Baseball</h1>
+  <div class="text-muted-foreground text-xs">
     A 60-second orientation, then a map of the menus. New here? You're in the right place.
   </div>
 </div>
 
 {# Jump nav #}
-<div class="panel panel-body mb-3">
-  <div class="d-flex flex-wrap gap-2">
-    <a class="btn btn-sm btn-outline-secondary" href="#what">What this is</a>
-    <a class="btn btn-sm btn-outline-secondary" href="#sport">The sport in 90s</a>
-    <a class="btn btn-sm btn-outline-secondary" href="#reading">Reading the stats</a>
-    <a class="btn btn-sm btn-outline-secondary" href="#tour">Where to click</a>
-    <a class="btn btn-sm btn-outline-secondary" href="#tune">Make it your own</a>
-    <a class="btn btn-sm btn-outline-secondary" href="#deeper">Go deeper</a>
+<div class="si-block mb-4">
+  <div class="flex flex-wrap gap-2">
+    <a class="btn" data-variant="outline" data-size="sm" href="#what">What this is</a>
+    <a class="btn" data-variant="outline" data-size="sm" href="#sport">The sport in 90s</a>
+    <a class="btn" data-variant="outline" data-size="sm" href="#reading">Reading the stats</a>
+    <a class="btn" data-variant="outline" data-size="sm" href="#tour">Where to click</a>
+    <a class="btn" data-variant="outline" data-size="sm" href="#tune">Make it your own</a>
+    <a class="btn" data-variant="outline" data-size="sm" href="#deeper">Go deeper</a>
   </div>
 </div>
 
-<div class="row g-3">
-<div class="col-lg-8">
+<div class="grid grid-cols-12 gap-4">
+<div class="col-span-12 lg:col-span-8">
 
-<div class="panel panel-body mb-3" id="what">
+<div class="si-block mb-4" id="what">
   <h4 class="mt-0">What this is</h4>
   <p class="mb-2"><strong>O27 Baseball is a fictional sport — and a full simulation of it.</strong>
   It's baseball with one structural change: each side bats until it records
@@ -41,7 +41,7 @@
   </ul>
 </div>
 
-<div class="panel panel-body mb-3" id="sport">
+<div class="si-block mb-4" id="sport">
   <h4 class="mt-0">The sport in 90 seconds</h4>
   <ol class="mb-0">
     <li><strong>27 outs, one inning.</strong> One long arc per side instead of nine.
@@ -61,12 +61,12 @@
   </ol>
 </div>
 
-<div class="panel panel-body mb-3" id="reading">
+<div class="si-block mb-4" id="reading">
   <h4 class="mt-0">Reading a box score &amp; a stat line</h4>
   <p class="mb-2">Pitching is measured in <strong>outs</strong>, not innings — there
   aren't any. The unfamiliar columns are deliberate:</p>
-  <div class="panel mb-2">
-    <table class="table dense-table mb-0">
+  <div class="si-block mb-2">
+    <table class="table si-dense mb-0">
       <thead><tr><th style="width:7rem">Stat</th><th>What it is</th></tr></thead>
       <tbody>
         <tr><td><strong>PAVG</strong></td><td>hits per <em>plate appearance</em>, 0–1 — reads like old batting average</td></tr>
@@ -82,9 +82,9 @@
   <a href="{{ url_for('glossary') }}">Glossary</a> defines every abbreviation.</p>
 </div>
 
-<div class="panel panel-body mb-3" id="tour">
+<div class="si-block mb-4" id="tour">
   <h4 class="mt-0">Where to click</h4>
-  <p class="mb-2 text-secondary small">The top menu groups everything. Here's what
+  <p class="mb-2 text-muted-foreground text-xs">The top menu groups everything. Here's what
   each group is for — links open the real pages.</p>
 
   <p class="mb-1"><strong>Games</strong> — your home base.
@@ -127,7 +127,7 @@
   (Today / Week / Month / Season).</p>
 </div>
 
-<div class="panel panel-body mb-3" id="tune">
+<div class="si-block mb-4" id="tune">
   <h4 class="mt-0">Make it your own</h4>
   <p class="mb-0"><a href="{{ url_for('engine_settings') }}">Engine Settings</a> lets
   you change the constants the engine reads live — contact, fatigue, parks, weather —
@@ -139,11 +139,11 @@
 </div>
 
 </div>
-<div class="col-lg-4">
+<div class="col-span-12 lg:col-span-4">
 
-<div class="panel panel-body mb-3" id="deeper">
+<div class="si-block mb-4" id="deeper">
   <h4 class="mt-0">Go deeper</h4>
-  <ul class="mb-0 small">
+  <ul class="mb-0 text-xs">
     <li><a href="https://github.com/quarterback/hybrid-baseball/blob/main/docs/user-guide.md"
         target="_blank" rel="noopener">Full user guide</a> — the long version of this page.</li>
     <li><a href="https://github.com/quarterback/hybrid-baseball/blob/main/README.md#the-rules"
@@ -157,9 +157,9 @@
   </ul>
 </div>
 
-<div class="panel panel-body mb-3">
+<div class="si-block mb-4">
   <h4 class="mt-0">First time? Try this</h4>
-  <ol class="mb-0 small">
+  <ol class="mb-0 text-xs">
     <li>Open <a href="{{ url_for('index') }}">Scores</a> and click a final.</li>
     <li>Read the box score — note pitching is in <em>outs</em>.</li>
     <li>Hit <a href="{{ url_for('standings') }}">Standings</a>, then a

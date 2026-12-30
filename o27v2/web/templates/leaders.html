@@ -2,20 +2,20 @@
 {% block title %}Leaders{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Leaders</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Leaders</h1>
+    <div class="text-muted-foreground text-xs">
       Season-to-date · {{ games_played }} game{{ '' if games_played == 1 else 's' }} played
       {% if games_played %}
         · batting min {{ min_pa }} PA · pitching min {{ min_outs }} outs
       {% endif %}
     </div>
   </div>
-  <div class="d-flex gap-2 align-items-center flex-wrap">
+  <div class="flex gap-2 items-center flex-wrap">
     {% if leagues %}
     <form method="get" class="mb-0">
-      <select name="league" class="form-select form-select-sm" style="width:auto"
+      <select name="league" class="select" style="width:auto"
               title="Each league is its own statistical environment"
               onchange="this.form.submit()">
         {% for lg in leagues %}
@@ -25,28 +25,28 @@
       {% if scale == 'xo' %}<input type="hidden" name="scale" value="xo">{% endif %}
     </form>
     {% endif %}
-    <div class="btn-group btn-group-sm" role="group" aria-label="Stat scale">
+    <div class="button-group" role="group" aria-label="Stat scale">
       <a href="{{ url_for('leaders', league=selected_league) }}"
-         class="btn {% if scale != 'xo' %}btn-secondary{% else %}btn-outline-secondary{% endif %}"
+         class="btn" data-variant="{% if scale != 'xo' %}secondary{% else %}outline{% endif %}"{% if scale != 'xo' %} aria-current="true"{% endif %}
          title="Native O27 scale (default)">Native</a>
       <a href="{{ url_for('leaders', scale='xo', league=selected_league) }}"
-         class="btn {% if scale == 'xo' %}btn-secondary{% else %}btn-outline-secondary{% endif %}"
+         class="btn" data-variant="{% if scale == 'xo' %}secondary{% else %}outline{% endif %}"{% if scale == 'xo' %} aria-current="true"{% endif %}
          title="Crossover (XO): z-anchored to MLB mean and spread. Same player order as Native; only the numbers translate.">XO Crossover</a>
     </div>
-    <button class="copy-md btn btn-sm btn-outline-secondary"
+    <button class="copy-md btn" data-variant="outline" data-size="sm"
             data-md-url="{{ url_for('leaders_export') }}"
             title="Copy leaders as markdown">Copy as MD</button>
-    <a class="btn btn-sm btn-outline-secondary"
+    <a class="btn" data-variant="outline" data-size="sm"
        href="{{ url_for('leaders', format='json') }}">JSON</a>
-    <a href="{{ url_for('stats_browse') }}" class="btn btn-sm btn-outline-secondary">Full sortable tables →</a>
+    <a href="{{ url_for('stats_browse') }}" class="btn" data-variant="outline" data-size="sm">Full sortable tables →</a>
   </div>
 </div>
 
 {% if scale == 'xo' %}
-<div class="panel panel-body mb-3" style="background:rgba(13,110,253,0.08); border-color:rgba(13,110,253,0.4)">
-  <div class="d-flex align-items-start gap-2">
+<div class="si-block mb-4" style="background:rgba(13,110,253,0.08); border-color:rgba(13,110,253,0.4)">
+  <div class="flex items-start gap-2">
     <span style="font-weight:600">XO Crossover scale.</span>
-    <span class="text-secondary small">
+    <span class="text-muted-foreground text-xs">
       Rate stats are z-anchored to MLB league mean and spread, so the numbers read
       like MLB stats while preserving rank order exactly. Player ordering in each
       card is identical to Native — only the values translate. Counting stats
@@ -70,14 +70,14 @@
    `force_xo=true` makes the card always read the XO sub-dict regardless
    of the toggle — used by the dedicated MLB-Equivalent sections that
    always surface the crossover view. #}
-{% macro card(label, key, fmt, desc, dataset, tooltip='', force_xo=false, col='col-lg-3 col-md-6') %}
+{% macro card(label, key, fmt, desc, dataset, tooltip='', force_xo=false, col='col-span-12 md:col-span-6 lg:col-span-3') %}
 <div class="{{ col }}">
-  <div class="panel">
-    <div class="panel-head" {% if tooltip %}title="{{ tooltip }}"{% endif %}>
-      <span>{% if has_glossary(key) %}<a class="glossary-link" href="{{ url_for('glossary') }}#g-{{ key }}" title="What is {{ label }}? View glossary">{{ label }}</a>{% else %}{{ label }}{% endif %}{% if force_xo %} <span class="badge bg-primary" style="font-size:0.55rem;vertical-align:middle">XO</span>{% elif scale == 'xo' and dataset and dataset[0] is defined and dataset[0].xo is defined and dataset[0].xo and key in dataset[0].xo %} <span class="badge bg-primary" style="font-size:0.55rem;vertical-align:middle">XO</span>{% endif %}</span>
-      <span class="ms-auto sub">Top 10</span>
+  <div class="si-block">
+    <div class="si-title" {% if tooltip %}title="{{ tooltip }}"{% endif %}>
+      <span>{% if has_glossary(key) %}<a class="glossary-link" href="{{ url_for('glossary') }}#g-{{ key }}" title="What is {{ label }}? View glossary">{{ label }}</a>{% else %}{{ label }}{% endif %}{% if force_xo %} <span class="badge" data-variant="primary" style="font-size:0.55rem;vertical-align:middle">XO</span>{% elif scale == 'xo' and dataset and dataset[0] is defined and dataset[0].xo is defined and dataset[0].xo and key in dataset[0].xo %} <span class="badge" data-variant="primary" style="font-size:0.55rem;vertical-align:middle">XO</span>{% endif %}</span>
+      <span class="ms-auto si-m">Top 10</span>
     </div>
-    <table class="table dense-table mb-0">
+    <table class="table si-dense mb-0">
       <tbody>
         {% if force_xo %}
           {% set rows_with_value = dataset | selectattr('xo', 'defined') | rejectattr('xo', 'none') | list %}
@@ -91,10 +91,10 @@
         {% set use_xo = force_xo or (scale == 'xo' and r.xo is defined and r.xo and key in r.xo) %}
         {% set val = (r.xo[key] if use_xo else r[key]) %}
         <tr>
-          <td class="text-secondary num" style="width:22px">{{ loop.index }}</td>
+          <td class="text-muted-foreground si-num" style="width:22px">{{ loop.index }}</td>
           <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a></td>
-          <td><a href="{{ url_for('team_detail', team_id=r.team_id) }}" class="team-abbrev">{{ r.team_abbrev }}</a></td>
-          <td class="num fw-bold">{{ fmt|format(val) }}</td>
+          <td><a href="{{ url_for('team_detail', team_id=r.team_id) }}" class="si-b">{{ r.team_abbrev }}</a></td>
+          <td class="si-num font-semibold">{{ fmt|format(val) }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -104,7 +104,7 @@
 {% endmacro %}
 
 {% if games_played == 0 %}
-<div class="panel panel-body text-center text-secondary mb-4">
+<div class="si-block text-center text-muted-foreground mb-6">
   No games played yet — leaderboards will appear once you sim. Player ratings and rosters are available on team and player pages.
 </div>
 {% else %}
@@ -113,7 +113,7 @@
    BATTING
    ============================================================ #}
 <h4>Batting · Headline</h4>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('PAVG',  'pavg',     '%.3f', true, batting, tooltip='H / PA — headline batting average') }}
   {{ card('OPS',   'ops',      '%.3f', true, batting) }}
   {{ card('OPS+',  'ops_plus', '%d',   true, batting, tooltip='OPS relative to league avg (100 = avg)') }}
@@ -122,7 +122,7 @@
 </div>
 
 <h4>Batting · Power &amp; Counting</h4>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('HR',  'hr',  '%d', true, batting) }}
   {{ card('RBI', 'rbi', '%d', true, batting) }}
   {{ card('H',   'h',   '%d', true, batting) }}
@@ -132,10 +132,10 @@
 </div>
 
 <h4>Batting · Pressure &amp; Dead-Out Avoidance</h4>
-<div class="text-secondary small mb-2" style="padding:0 0.25rem">
+<div class="text-muted-foreground text-xs mb-2" style="padding:0 0.25rem">
   PAI is chase-pressure-weighted run impact. TRR+ indexes PAI per PA to league average (100 = average). DOA% is dead-out avoidance; higher means the hitter avoids empty, envelope-burning outs.
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('PAI', 'pai', '%+.2f', true, batting, tooltip='Pressure-Adjusted Impact — run value weighted by live chase pressure.') }}
   {{ card('PAI/PA', 'pai_per_pa', '%+.3f', true, batting, tooltip='Pressure-Adjusted Impact per plate appearance.') }}
   {{ card('TRR+', 'trr_plus', '%d', true, batting, tooltip='True Run Rate Plus — PAI/PA indexed to league average, 100 = average.') }}
@@ -144,7 +144,7 @@
 </div>
 
 <h4>Batting · O27-Native &amp; Value</h4>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('2C', 'stays', '%d', true,  batting, tooltip='Second-Chance ABs — chose 2C over run on contact (O27)') }}
   {{ card('2C-H',    'stay_hits',    '%d',   true, batting, tooltip='Hits credited on 2C events') }}
   {{ card('2C-Conv%','stay_conv_pct','%.3f', true, batting, tooltip='Fraction of 2C events that credited a hit (decimal). Talent-weighted by eye vs pitcher.command on subsequent swings; spec target top hitters .60-.70, marginal .30-.40.') }}
@@ -156,7 +156,7 @@
 </div>
 
 <h4>Batting · Runner Advancement</h4>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('1B%',  'adv_1b_pct',    '%.3f', true, batting, tooltip='Rate at which the runner who started on FIRST BASE advanced to a higher base or scored during this batter\'s PA. NB: refers to the runner\'s starting base, NOT the hit type "1B".') }}
   {{ card('2B%',  'adv_2b_pct',    '%.3f', true, batting, tooltip='Rate at which the runner who started on SECOND BASE advanced to third or scored during this batter\'s PA.') }}
   {{ card('3B%',  'adv_3b_pct',    '%.3f', true, batting, tooltip='Rate at which the runner who started on THIRD BASE scored during this batter\'s PA. The pure RBI-conversion metric.') }}
@@ -166,13 +166,13 @@
 </div>
 
 <h4>Batting · Clutch (RISP)</h4>
-<div class="text-secondary small mb-2" style="padding:0 0.25rem">
+<div class="text-muted-foreground text-xs mb-2" style="padding:0 0.25rem">
   Performance with runners in scoring position (a runner on 2B and/or 3B at the
   PA's start). PA-denominated like the headline rates. The recorded-outcome
   companion to the engine's RISP-pressure model — how well a bat actually
   cashes runners in. Qualified hitters only (min PA).
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('RISP-OPS',  'risp_ops',  '%.3f', true, batting, tooltip='OPS with runners in scoring position (PA-denominated).') }}
   {{ card('RISP-AVG',  'risp_pavg', '%.3f', true, batting, tooltip='Batting average (H/PA) with runners in scoring position.') }}
   {{ card('RISP-RBI',  'risp_rbi',  '%d',   true, batting, tooltip='RBI driven in with runners in scoring position.') }}
@@ -180,12 +180,12 @@
 </div>
 
 <h4>Batting · Small Ball</h4>
-<div class="text-secondary small mb-2" style="padding:0 0.25rem">
+<div class="text-muted-foreground text-xs mb-2" style="padding:0 0.25rem">
   Bunting production. SH = successful sacrifices; Bunt H = bunt singles
   (drag / beaten-out, a subset of hits); Squeeze RBI = runs driven home from
   third on a squeeze.
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('SH',       'sh',        '%d', true, batting, tooltip='Sacrifice bunts — a PA, not an AB, that advanced a runner.') }}
   {{ card('Bunt H',   'bunt_hits', '%d', true, batting, tooltip='Bunt singles (drag / sac beaten out / squeeze legged out). A subset of total hits.') }}
   {{ card('Bunts',    'bunt_att',  '%d', true, batting, tooltip='Total bunt plate appearances (all types).') }}
@@ -193,30 +193,30 @@
 </div>
 
 <h4>Batting · MLB-Equivalent Rates (XO Crossover)</h4>
-<div class="text-secondary small mb-2" style="padding:0 0.25rem">
+<div class="text-muted-foreground text-xs mb-2" style="padding:0 0.25rem">
   O27 rate stats z-anchored to MLB league mean and spread, so the numbers
   read like MLB stats. Rank order is identical to the Native cards above —
   only the numbers translate. Always shown; the toggle at the top affects
   the Native cards only.
 </div>
-<div class="row g-3 mb-3">
-  {{ card('AVG',   'avg',   '%.3f', true, batting, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent batting average (XO z-anchor of O27 PAVG/AVG)') }}
-  {{ card('OBP',   'obp',   '%.3f', true, batting, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent on-base percentage') }}
-  {{ card('SLG',   'slg',   '%.3f', true, batting, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent slugging') }}
-  {{ card('OPS',   'ops',   '%.3f', true, batting, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent OPS') }}
-  {{ card('wOBA',  'woba',  '%.3f', true, batting, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent wOBA') }}
-  {{ card('BABIP', 'babip', '%.3f', true, batting, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent BABIP') }}
+<div class="grid grid-cols-12 gap-4 mb-4">
+  {{ card('AVG',   'avg',   '%.3f', true, batting, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent batting average (XO z-anchor of O27 PAVG/AVG)') }}
+  {{ card('OBP',   'obp',   '%.3f', true, batting, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent on-base percentage') }}
+  {{ card('SLG',   'slg',   '%.3f', true, batting, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent slugging') }}
+  {{ card('OPS',   'ops',   '%.3f', true, batting, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent OPS') }}
+  {{ card('wOBA',  'woba',  '%.3f', true, batting, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent wOBA') }}
+  {{ card('BABIP', 'babip', '%.3f', true, batting, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent BABIP') }}
 </div>
 
 {# ============================================================
    FIELDING
    ============================================================ #}
-<h4 class="mt-4">Fielding</h4>
-<div class="text-secondary small mb-2">
+<h4 class="mt-6">Fielding</h4>
+<div class="text-muted-foreground text-xs mb-2">
   PO/E credited per fielder via position-weighted attribution on each ball in
   play. Rate cards (FldPct, fewest errors) require ≥ {{ min_chances }} chance{{ '' if min_chances == 1 else 's' }}.
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('PO',       'po',      '%d',   true,  fielding,      tooltip='Putouts — outs recorded as the primary fielder on a play') }}
   {{ card('A',        'a',       '%d',   true,  fielding,      tooltip='Assists — throwing outs and DP/TP chain pivots') }}
   {{ card('TC',       'chances', '%d',   true,  fielding,      tooltip='Total chances (PO + A + E)') }}
@@ -229,12 +229,12 @@
    POWER PLAY / SHORT-HANDED  (only in leagues that enabled the rule)
    ============================================================ #}
 {% if power_play_on_in_league %}
-<h4 class="mt-4">Power Play · Defense (the nickel)</h4>
-<div class="text-secondary small mb-2">
+<h4 class="mt-6">Power Play · Defense (the nickel)</h4>
+<div class="text-muted-foreground text-xs mb-2">
   The 10th defender. Counting lines for players deployed as the nickel fielder
   while their league runs the Power Play rule.
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('PPD',  'pp_deploys',        '%d', true, pp_defense, tooltip='Power Plays Deployed — windows this player started as the nickel fielder.') }}
   {{ card('PPO',  'pp_outs',           '%d', true, pp_defense, tooltip='Outs the nickel\'s deployment windows covered (the time he was on the field).') }}
   {{ card('XBHH', 'pp_xbh_held',       '%d', true, pp_defense, tooltip='Extra-base hits the nickel held to singles by cutting off the gap.') }}
@@ -242,24 +242,24 @@
   {{ card('NF-PO','nickel_po',         '%d', true, pp_defense, tooltip='Putouts recorded while playing as the nickel fielder.') }}
 </div>
 
-<h4 class="mt-4">Power Play · Short-handed Offense</h4>
-<div class="text-secondary small mb-2">
+<h4 class="mt-6">Power Play · Short-handed Offense</h4>
+<div class="text-muted-foreground text-xs mb-2">
   How hitters fared while the opposing defense had its nickel deployed — a man
   down against a loaded defense.
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('SH-AVG', 'sh_avg',  '%.3f', true, pp_offense, tooltip='Short-handed batting average — hits / at-bats taken while the defense had its nickel fielder deployed.') }}
   {{ card('SH-H',   'sh_hits', '%d',   true, pp_offense, tooltip='Short-handed hits — hits with the opposing nickel on the field.') }}
   {{ card('SH-PA',  'sh_pa',   '%d',   true, pp_offense, tooltip='Short-handed plate appearances — PAs taken against a deployed nickel.') }}
 </div>
 
-<h4 class="mt-4">Power Play · Pitching</h4>
-<div class="text-secondary small mb-2">
+<h4 class="mt-6">Power Play · Pitching</h4>
+<div class="text-muted-foreground text-xs mb-2">
   How a pitcher fared with the nickel deployed behind him. K% / BB% are his own
   (they never reach the extra fielder); BABIP reflects the loaded defense behind
   him.
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('PP-BABIP', 'ppp_babip',       '%.3f', false, pp_pitching, tooltip='Batting average on balls in play allowed while the nickel was deployed behind him. Lower = the loaded defense suppressed more hits.') }}
   {{ card('BABIP Δ',  'ppp_babip_split', '%+.3f', false, pp_pitching, tooltip='PP-BABIP minus his BABIP without the nickel. Negative = the 10th fielder lowered his BABIP-against. Sorted most-helped first.') }}
   {{ card('PP-K%',    'ppp_k_pct',       '%.3f', true,  pp_pitching, tooltip='Strikeout rate while the nickel was deployed (K / batters faced). Defense-independent — strikeouts never reach the extra fielder.') }}
@@ -274,11 +274,11 @@
 {# ============================================================
    PITCHING
    ============================================================ #}
-<h4 class="mt-4">Pitching · Pressure &amp; Expected Outs</h4>
-<div class="text-secondary small mb-2" style="padding:0 0.25rem">
+<h4 class="mt-6">Pitching · Pressure &amp; Expected Outs</h4>
+<div class="text-muted-foreground text-xs mb-2" style="padding:0 0.25rem">
   Cricket-inspired ports: xO/27 estimates expected outs from strikeouts, foul-outs, contact shape, and power-play hits saved; DO% is the share of recorded outs that were dead outs. A two-out DP counts as two dead outs.
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('xO/27', 'xouts_per_27', '%.2f', true, pitching, tooltip='Expected Outs per 27 BF — K/FO plus EV/LA out probability, including power-play hits saved behind the pitcher.') }}
   {{ card('O−xO', 'outs_minus_xouts', '%+.1f', true, pitching, tooltip='Actual outs minus expected outs. Positive = converted more outs than the xO model expected.') }}
   {{ card('DO%', 'dead_out_pct', '%.1f%%', true, pitching, tooltip='Dead Out Percentage — dead outs / outs recorded. Strikeouts and foul-outs are automatic; two-out DPs count as two dead outs.') }}
@@ -286,8 +286,8 @@
   {{ card('Dead Outs', 'dead_outs', '%d', true, pitching, tooltip='Total dead outs credited to the pitcher.') }}
 </div>
 
-<h4 class="mt-4">Pitching · Result-Tier (the trio)</h4>
-<div class="row g-3 mb-3">
+<h4 class="mt-6">Pitching · Result-Tier (the trio)</h4>
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('xRA',        'xra',     '%.2f',  false, pitching, tooltip='Expected Runs Allowed — non-negative linear-weights formula (HR=1.4, single≈0.45, BB/HBP=0.32), anchored to league RA/27 (all runs)') }}
   {{ card('FIP (low)',  'fip',     '%.2f',  false, pitching, tooltip='Fielding Independent Pitching — classic DIPS estimator on the ERA scale: (13·HR + 3·(BB+HBP) − 2·K)/IP + league constant. Built only from the three true outcomes and outs (IP = outs/3), so it needs no arc data or play-by-play log and stays correct in fast-sim / archived seasons.') }}
   {{ card('RA/27 (low)', 'ra27',   '%.2f',  false, pitching, tooltip='Runs Allowed per 27 outs — ALL runs (earned + unearned) on the same scale as xRA/xRA. Unlike ERA/xRA it includes Walk-Back and passed-ball runs, so RA/27 − xRA is the run damage the earned-run stats hide. Lower is better.') }}
@@ -298,7 +298,7 @@
 </div>
 
 <h4>Pitching · Workload &amp; Stuff</h4>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('GSc avg',   'gsc_avg', '%.1f', true,  pitching, tooltip='Avg per-appearance Game Score') }}
   {{ card('OS+',       'os_plus', '%d',   true,  pitching, tooltip='Outs Share Plus — league-relative outs per appearance (100 = avg)') }}
   {{ card('K%',        'k_pct',   '%.3f', true,  pitching, tooltip='(K + foul-outs) / BF — O27 K% includes foul-outs') }}
@@ -308,27 +308,27 @@
 </div>
 
 <h4>Pitching · MLB-Equivalent Rates (XO Crossover)</h4>
-<div class="text-secondary small mb-2" style="padding:0 0.25rem">
+<div class="text-muted-foreground text-xs mb-2" style="padding:0 0.25rem">
   O27 pitcher rates z-anchored to MLB league mean and spread, so the numbers
   read like MLB stats. Rank order is identical to the Native cards above —
   only the numbers translate. Always shown; the toggle at the top affects
   the Native cards only.
 </div>
-<div class="row g-3 mb-3">
-  {{ card('ERA (low)',  'era',  '%.2f', false, pitching, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent ERA') }}
-  {{ card('RA/27 (low)','ra27', '%.2f', false, pitching, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent RA/27 — all runs allowed (earned + unearned) z-anchored to the MLB ERA scale, so it reads like an ERA. Runs above the ERA card = the Walk-Back/unearned cost.') }}
-  {{ card('WHIP (low)', 'whip', '%.2f', false, pitching, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent WHIP') }}
-  {{ card('K/9',        'k9',   '%.1f', true,  pitching, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent K/9') }}
-  {{ card('BB/9 (low)', 'bb9',  '%.1f', false, pitching, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent BB/9') }}
-  {{ card('HR/9 (low)', 'hr9',  '%.2f', false, pitching, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent HR/9') }}
-  {{ card('OAVG (low)', 'oavg', '%.3f', false, pitching, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent opponent batting average') }}
-  {{ card('OOBP (low)', 'oobp', '%.3f', false, pitching, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent opponent on-base') }}
-  {{ card('OSLG (low)', 'oslg', '%.3f', false, pitching, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent opponent slugging') }}
-  {{ card('OOPS (low)', 'oops', '%.3f', false, pitching, force_xo=true, col='col-lg-4 col-md-6', tooltip='MLB-equivalent opponent OPS') }}
+<div class="grid grid-cols-12 gap-4 mb-4">
+  {{ card('ERA (low)',  'era',  '%.2f', false, pitching, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent ERA') }}
+  {{ card('RA/27 (low)','ra27', '%.2f', false, pitching, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent RA/27 — all runs allowed (earned + unearned) z-anchored to the MLB ERA scale, so it reads like an ERA. Runs above the ERA card = the Walk-Back/unearned cost.') }}
+  {{ card('WHIP (low)', 'whip', '%.2f', false, pitching, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent WHIP') }}
+  {{ card('K/9',        'k9',   '%.1f', true,  pitching, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent K/9') }}
+  {{ card('BB/9 (low)', 'bb9',  '%.1f', false, pitching, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent BB/9') }}
+  {{ card('HR/9 (low)', 'hr9',  '%.2f', false, pitching, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent HR/9') }}
+  {{ card('OAVG (low)', 'oavg', '%.3f', false, pitching, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent opponent batting average') }}
+  {{ card('OOBP (low)', 'oobp', '%.3f', false, pitching, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent opponent on-base') }}
+  {{ card('OSLG (low)', 'oslg', '%.3f', false, pitching, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent opponent slugging') }}
+  {{ card('OOPS (low)', 'oops', '%.3f', false, pitching, force_xo=true, col='col-span-12 md:col-span-6 lg:col-span-4', tooltip='MLB-equivalent opponent OPS') }}
 </div>
 
 <h4>Pitching · Counting &amp; Value</h4>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('W',    'w',    '%d',   true, pitching) }}
   {{ card('K',    'k',    '%d',   true, pitching) }}
   {{ card('FO',   'fo_induced', '%d', true, pitching, tooltip='Foul-outs induced — batters retired under the 3-foul rule (O27)') }}
@@ -337,12 +337,12 @@
 </div>
 
 <h4>Pitching · Walk-Back &amp; MLB-Readable Rates</h4>
-<div class="text-secondary small mb-2" style="padding:0 0.25rem">
+<div class="text-muted-foreground text-xs mb-2" style="padding:0 0.25rem">
   Walk-Back Stop% is O27-rule-specific (no MLB analog) and stays on
   native scale across both toggles. ERA / WHIP / K/9 / BB/9 / HR/9
   honor the XO toggle when active.
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('Walk-Back Stop%', 'wb_stop_pct', '%.1f%%' , true, pitching, tooltip='Strand rate for the rule-placed Walk-Back runner. After every HR, the next batter\'s PA can drive home the HR-hitter from 3B for an extra unearned team run. Walk-Back Stop% = 1 − (wb_runs / wb_faced). Strikeout/weak-contact arms post the highest values.') }}
   {{ card('ERA (low)',  'era',  '%.2f', false, pitching, tooltip='Raw ERA — er × 27 / outs. Native O27 scale by default; XO toggle rescales to MLB mean+sd.') }}
   {{ card('WHIP (low)', 'whip', '%.2f', false, pitching, tooltip='Walks + hits per IP (per-9-IP MLB convention).') }}
@@ -352,12 +352,12 @@
 </div>
 
 <h4>Pitching · Arsenal mix</h4>
-<div class="text-secondary small mb-2">
+<div class="text-muted-foreground text-xs mb-2">
   Pitch-type usage averaged across appearances. Each pitcher's repertoire
   is sampled per PA (fastball / breaking / off-speed); the catalog and per-
   pitch K/contact deltas live in <code>o27/config.py:PITCH_CATALOG</code>.
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('FB%',  'fastball_pct', '%.0f%%', true, pitching, tooltip='Share of typed pitches that were fastballs (4-seam / sinker / cutter), as a percentage') }}
   {{ card('BR%',  'breaking_pct', '%.0f%%', true, pitching, tooltip='Share of typed pitches that were breaking balls') }}
   {{ card('OFF%', 'offspeed_pct', '%.0f%%', true, pitching, tooltip='Share of typed pitches that were off-speed (change / split / palm / knuckle / eephus)') }}
@@ -368,94 +368,94 @@
    Each row links to the box score so the single greatest line of
    the season is one click from the leaderboard.
    ============================================================ #}
-<h4 class="mt-4">Game Logs · Top 10 of the Season</h4>
-<div class="row g-3 mb-3">
-  <div class="col-lg-6">
-    <div class="panel">
-      <div class="panel-head" title="Best single-appearance Game Scores of the season (regulation only). GSc is computed via the league-derived linear weights — same formula as the season GSc avg.">
+<h4 class="mt-6">Game Logs · Top 10 of the Season</h4>
+<div class="grid grid-cols-12 gap-4 mb-4">
+  <div class="col-span-12 lg:col-span-6">
+    <div class="si-block">
+      <div class="si-title" title="Best single-appearance Game Scores of the season (regulation only). GSc is computed via the league-derived linear weights — same formula as the season GSc avg.">
         <span>Pitching · Top 10 Outings (GSc)</span>
       </div>
-      <table class="table dense-table mb-0">
+      <table class="table si-dense mb-0">
         <thead>
           <tr>
             <th style="width:24px"></th>
             <th>Pitcher</th>
             <th>Tm</th>
             <th>Game</th>
-            <th class="num">IP</th>
-            <th class="num">H</th>
-            <th class="num">BB</th>
-            <th class="num">K</th>
-            <th class="num">ER</th>
-            <th class="num fw-bold">GSc</th>
+            <th class="si-num">IP</th>
+            <th class="si-num">H</th>
+            <th class="si-num">BB</th>
+            <th class="si-num">K</th>
+            <th class="si-num">ER</th>
+            <th class="si-num font-semibold">GSc</th>
           </tr>
         </thead>
         <tbody>
           {% for o in top_outings %}
           <tr>
-            <td class="text-secondary num">{{ loop.index }}</td>
+            <td class="text-muted-foreground si-num">{{ loop.index }}</td>
             <td><a href="{{ url_for('player_detail', player_id=o.player_id) }}">{{ o.player_name }}</a></td>
-            <td><a href="{{ url_for('team_detail', team_id=o.team_id) }}" class="team-abbrev">{{ o.team_abbrev }}</a></td>
+            <td><a href="{{ url_for('team_detail', team_id=o.team_id) }}" class="si-b">{{ o.team_abbrev }}</a></td>
             <td>
               <a href="{{ url_for('game_detail', game_id=o.game_id) }}" title="{{ o.game_date }}">
                 {{ o.away_abbrev }}@{{ o.home_abbrev }}
               </a>
             </td>
-            <td class="num">{{ o.ip_display }}</td>
-            <td class="num">{{ o.h }}</td>
-            <td class="num">{{ o.bb }}</td>
-            <td class="num">{{ o.k }}</td>
-            <td class="num">{{ o.er }}</td>
-            <td class="num fw-bold">{{ '%.1f'|format(o.gsc) }}</td>
+            <td class="si-num">{{ o.ip_display }}</td>
+            <td class="si-num">{{ o.h }}</td>
+            <td class="si-num">{{ o.bb }}</td>
+            <td class="si-num">{{ o.k }}</td>
+            <td class="si-num">{{ o.er }}</td>
+            <td class="si-num font-semibold">{{ '%.1f'|format(o.gsc) }}</td>
           </tr>
           {% else %}
-          <tr><td colspan="10" class="text-secondary text-center">No outings yet</td></tr>
+          <tr><td colspan="10" class="text-muted-foreground text-center">No outings yet</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
 
-  <div class="col-lg-6">
-    <div class="panel">
-      <div class="panel-head" title="Best single-game batter Game Scores (regulation only). bGSc is a 0-100 hitter analogue of the pitcher GSc — singles ×4, doubles ×7, triples ×10, HR ×13, BB/RBI ×2, R ×1.5, minus 1.5 per K and 2 per out in the box. Anchored at 50 ≈ a quiet 1-for-4.">
+  <div class="col-span-12 lg:col-span-6">
+    <div class="si-block">
+      <div class="si-title" title="Best single-game batter Game Scores (regulation only). bGSc is a 0-100 hitter analogue of the pitcher GSc — singles ×4, doubles ×7, triples ×10, HR ×13, BB/RBI ×2, R ×1.5, minus 1.5 per K and 2 per out in the box. Anchored at 50 ≈ a quiet 1-for-4.">
         <span>Batting · Top 10 Games (bGSc)</span>
       </div>
-      <table class="table dense-table mb-0">
+      <table class="table si-dense mb-0">
         <thead>
           <tr>
             <th style="width:24px"></th>
             <th>Batter</th>
             <th>Tm</th>
             <th>Game</th>
-            <th class="num">H-AB</th>
-            <th class="num">HR</th>
-            <th class="num">RBI</th>
-            <th class="num">R</th>
-            <th class="num">K</th>
-            <th class="num fw-bold">bGSc</th>
+            <th class="si-num">H-AB</th>
+            <th class="si-num">HR</th>
+            <th class="si-num">RBI</th>
+            <th class="si-num">R</th>
+            <th class="si-num">K</th>
+            <th class="si-num font-semibold">bGSc</th>
           </tr>
         </thead>
         <tbody>
           {% for g in top_games %}
           <tr>
-            <td class="text-secondary num">{{ loop.index }}</td>
+            <td class="text-muted-foreground si-num">{{ loop.index }}</td>
             <td><a href="{{ url_for('player_detail', player_id=g.player_id) }}">{{ g.player_name }}</a></td>
-            <td><a href="{{ url_for('team_detail', team_id=g.team_id) }}" class="team-abbrev">{{ g.team_abbrev }}</a></td>
+            <td><a href="{{ url_for('team_detail', team_id=g.team_id) }}" class="si-b">{{ g.team_abbrev }}</a></td>
             <td>
               <a href="{{ url_for('game_detail', game_id=g.game_id) }}" title="{{ g.game_date }}">
                 {{ g.away_abbrev }}@{{ g.home_abbrev }}
               </a>
             </td>
-            <td class="num">{{ g.h }}-{{ g.ab }}</td>
-            <td class="num">{{ g.hr }}</td>
-            <td class="num">{{ g.rbi }}</td>
-            <td class="num">{{ g.r }}</td>
-            <td class="num">{{ g.k }}</td>
-            <td class="num fw-bold">{{ '%.1f'|format(g.bgsc) }}</td>
+            <td class="si-num">{{ g.h }}-{{ g.ab }}</td>
+            <td class="si-num">{{ g.hr }}</td>
+            <td class="si-num">{{ g.rbi }}</td>
+            <td class="si-num">{{ g.r }}</td>
+            <td class="si-num">{{ g.k }}</td>
+            <td class="si-num font-semibold">{{ '%.1f'|format(g.bgsc) }}</td>
           </tr>
           {% else %}
-          <tr><td colspan="10" class="text-secondary text-center">No games yet</td></tr>
+          <tr><td colspan="10" class="text-muted-foreground text-center">No games yet</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -466,72 +466,72 @@
 {# ============================================================
    STREAKS & MILESTONES — hit streaks, no-hitters, perfect games
    ============================================================ #}
-<h4 class="mt-4">Streaks &amp; Milestones</h4>
-<div class="row g-3 mb-3">
-  <div class="col-lg-4">
-    <div class="panel">
-      <div class="panel-head" title="Longest consecutive-game hit streaks of the season. A 0-AB day (pinch run, rested) leaves the streak intact; an 0-for game breaks it. ★ marks active streaks running into the latest league date.">
+<h4 class="mt-6">Streaks &amp; Milestones</h4>
+<div class="grid grid-cols-12 gap-4 mb-4">
+  <div class="col-span-12 lg:col-span-4">
+    <div class="si-block">
+      <div class="si-title" title="Longest consecutive-game hit streaks of the season. A 0-AB day (pinch run, rested) leaves the streak intact; an 0-for game breaks it. ★ marks active streaks running into the latest league date.">
         <span>Longest Hit Streaks</span>
       </div>
-      <table class="table dense-table mb-0">
+      <table class="table si-dense mb-0">
         <tbody>
           {% for s in hit_streaks %}
           <tr>
-            <td class="text-secondary num" style="width:22px">{{ loop.index }}</td>
+            <td class="text-muted-foreground si-num" style="width:22px">{{ loop.index }}</td>
             <td>
               <a href="{{ url_for('player_detail', player_id=s.player_id) }}">{{ s.player_name }}</a>
-              {% if s.active %}<span title="Active streak" class="text-warning">★</span>{% endif %}
+              {% if s.active %}<span title="Active streak" class="si-warn">★</span>{% endif %}
             </td>
-            <td><a href="{{ url_for('team_detail', team_id=s.team_id) }}" class="team-abbrev">{{ s.team_abbrev }}</a></td>
-            <td class="num fw-bold">{{ s.length }} G</td>
+            <td><a href="{{ url_for('team_detail', team_id=s.team_id) }}" class="si-b">{{ s.team_abbrev }}</a></td>
+            <td class="si-num font-semibold">{{ s.length }} G</td>
           </tr>
           {% else %}
-          <tr><td colspan="4" class="text-secondary text-center">No streaks ≥ 2 yet</td></tr>
+          <tr><td colspan="4" class="text-muted-foreground text-center">No streaks ≥ 2 yet</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
 
-  <div class="col-lg-4">
-    <div class="panel">
-      <div class="panel-head" title="A single pitcher recorded all 27 outs of regulation without allowing a hit. The opponent could still reach via walk, HBP, or error.">
+  <div class="col-span-12 lg:col-span-4">
+    <div class="si-block">
+      <div class="si-title" title="A single pitcher recorded all 27 outs of regulation without allowing a hit. The opponent could still reach via walk, HBP, or error.">
         <span>No-Hitters</span>
       </div>
-      <table class="table dense-table mb-0">
+      <table class="table si-dense mb-0">
         <tbody>
           {% for n in no_hitters %}
           <tr>
             <td><a href="{{ url_for('player_detail', player_id=n.player_id) }}">{{ n.player_name }}</a></td>
-            <td><a href="{{ url_for('team_detail', team_id=n.team_id) }}" class="team-abbrev">{{ n.team_abbrev if n.team_abbrev is defined else '' }}</a></td>
-            <td class="text-secondary">vs {{ n.opp_abbrev }}</td>
+            <td><a href="{{ url_for('team_detail', team_id=n.team_id) }}" class="si-b">{{ n.team_abbrev if n.team_abbrev is defined else '' }}</a></td>
+            <td class="text-muted-foreground">vs {{ n.opp_abbrev }}</td>
             <td><a href="{{ url_for('game_detail', game_id=n.game_id) }}" title="{{ n.game_date }}">Box</a></td>
-            <td class="num">{{ n.k }}K</td>
+            <td class="si-num">{{ n.k }}K</td>
           </tr>
           {% else %}
-          <tr><td colspan="5" class="text-secondary text-center">None yet</td></tr>
+          <tr><td colspan="5" class="text-muted-foreground text-center">None yet</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
 
-  <div class="col-lg-4">
-    <div class="panel">
-      <div class="panel-head" title="Single pitcher faced exactly 27 batters and retired all of them — no hits, no walks, no HBP, no unearned runs, no reaches on error.">
+  <div class="col-span-12 lg:col-span-4">
+    <div class="si-block">
+      <div class="si-title" title="Single pitcher faced exactly 27 batters and retired all of them — no hits, no walks, no HBP, no unearned runs, no reaches on error.">
         <span>Perfect Games</span>
       </div>
-      <table class="table dense-table mb-0">
+      <table class="table si-dense mb-0">
         <tbody>
           {% for n in perfect_games %}
           <tr>
             <td><a href="{{ url_for('player_detail', player_id=n.player_id) }}">{{ n.player_name }}</a></td>
-            <td class="text-secondary">vs {{ n.opp_abbrev }}</td>
+            <td class="text-muted-foreground">vs {{ n.opp_abbrev }}</td>
             <td><a href="{{ url_for('game_detail', game_id=n.game_id) }}" title="{{ n.game_date }}">Box</a></td>
-            <td class="num">{{ n.k }}K</td>
+            <td class="si-num">{{ n.k }}K</td>
           </tr>
           {% else %}
-          <tr><td colspan="4" class="text-secondary text-center">None yet</td></tr>
+          <tr><td colspan="4" class="text-muted-foreground text-center">None yet</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -542,8 +542,8 @@
 {# ============================================================
    WPA — Win Probability Added & Leverage Index
    ============================================================ #}
-<h4 class="mt-4">Win Probability &amp; Leverage</h4>
-<div class="text-secondary small mb-2">
+<h4 class="mt-6">Win Probability &amp; Leverage</h4>
+<div class="text-muted-foreground text-xs mb-2">
   Win probability is fit empirically from this league's own outcomes —
   every PA's pre/post state stamped in <code>game_pa_log</code> is joined
   to the final <code>winner_id</code> on <code>games</code>, so WP(state)
@@ -552,34 +552,34 @@
   state so league-average LI = 1.0.
   <br>Built from {{ wpa_n_games }} game{{ '' if wpa_n_games == 1 else 's' }}.
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('WPA (bat)',     'wpa',    '%+.2f', true, batting,  tooltip='Sum of Win Probability Added across the batter\'s PAs. Positive = his bat moved the needle for his team.') }}
   {{ card('LI avg (bat)',  'li_avg', '%.2f',  true, batting,  tooltip='Average Leverage Index across the batter\'s PAs. 1.0 = league norm; >1 = the batter sees disproportionately high-stakes PAs (lineup spot + role).') }}
   {{ card('WPA (pit)',     'wpa',    '%+.2f', true, pitching, tooltip='Sum of Win Probability Added from the pitcher\'s side (= negation of opposing batters\' WPA). Positive = his arm moved the needle for his team.') }}
   {{ card('LI avg (pit)',  'li_avg', '%.2f',  true, pitching, tooltip='Average Leverage Index across the pitcher\'s PAs faced. 1.0 = league norm; >1 = he\'s used in higher-stakes spots than average (e.g. closer pattern).') }}
 </div>
 
-<div class="row g-3 mb-3">
-  <div class="col-12">
-    <div class="panel">
-      <div class="panel-head" title="The 10 single plate appearances of the season with the biggest absolute Win Probability swing. Click to open the box score.">
+<div class="grid grid-cols-12 gap-4 mb-4">
+  <div class="col-span-12">
+    <div class="si-block">
+      <div class="si-title" title="The 10 single plate appearances of the season with the biggest absolute Win Probability swing. Click to open the box score.">
         <span>Biggest PAs of the Season (by |WPA|)</span>
       </div>
-      <table class="table dense-table mb-0">
+      <table class="table si-dense mb-0">
         <thead>
           <tr>
             <th style="width:24px"></th>
             <th>Batter</th>
             <th>Pitcher</th>
             <th>Game</th>
-            <th class="num">LI</th>
-            <th class="num fw-bold">WPA</th>
+            <th class="si-num">LI</th>
+            <th class="si-num font-semibold">WPA</th>
           </tr>
         </thead>
         <tbody>
           {% for e in top_wpa_events %}
           <tr>
-            <td class="text-secondary num">{{ loop.index }}</td>
+            <td class="text-muted-foreground si-num">{{ loop.index }}</td>
             <td><a href="{{ url_for('player_detail', player_id=e.batter_id) }}">{{ e.batter_name }}</a></td>
             <td>
               {% if e.pitcher_id %}
@@ -591,11 +591,11 @@
                 {{ e.away_abbrev }}@{{ e.home_abbrev }}
               </a>
             </td>
-            <td class="num">{{ '%.2f'|format(e.li) }}</td>
-            <td class="num fw-bold">{{ '%+.3f'|format(e.wpa) }}</td>
+            <td class="si-num">{{ '%.2f'|format(e.li) }}</td>
+            <td class="si-num font-semibold">{{ '%+.3f'|format(e.wpa) }}</td>
           </tr>
           {% else %}
-          <tr><td colspan="6" class="text-secondary text-center">Need more games for a WPA model</td></tr>
+          <tr><td colspan="6" class="text-muted-foreground text-center">Need more games for a WPA model</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -613,22 +613,22 @@
 
 {% if salaries %}
 <h4>Wallet · Highest Paid</h4>
-<div class="row g-3 mb-3">
-  <div class="col-lg-6">
-    <div class="panel">
-      <div class="panel-head" title="Top 25 player salaries league-wide. Toggle the pill on any value to view in USD or EUR.">
+<div class="grid grid-cols-12 gap-4 mb-4">
+  <div class="col-span-12 lg:col-span-6">
+    <div class="si-block">
+      <div class="si-title" title="Top 25 player salaries league-wide. Toggle the pill on any value to view in USD or EUR.">
         <span>Salary (guilders)</span>
-        <span class="ms-auto sub">Top 25</span>
+        <span class="ms-auto si-m">Top 25</span>
       </div>
-      <table class="table dense-table mb-0">
+      <table class="table si-dense mb-0">
         <tbody>
         {% for r in salaries %}
         <tr>
-          <td class="text-secondary num" style="width:22px">{{ loop.index }}</td>
+          <td class="text-muted-foreground si-num" style="width:22px">{{ loop.index }}</td>
           <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a>
-              <span class="text-secondary small">· {{ r.position }}{% if r.is_pitcher %} · P{% endif %}</span></td>
-          <td><a href="{{ url_for('team_detail', team_id=r.team_id) }}" class="team-abbrev">{{ r.team_abbrev }}</a></td>
-          <td class="num fw-bold">{{ r.salary | money }}</td>
+              <span class="text-muted-foreground text-xs">· {{ r.position }}{% if r.is_pitcher %} · P{% endif %}</span></td>
+          <td><a href="{{ url_for('team_detail', team_id=r.team_id) }}" class="si-b">{{ r.team_abbrev }}</a></td>
+          <td class="si-num font-semibold">{{ r.salary | money }}</td>
         </tr>
         {% endfor %}
         </tbody>
@@ -638,9 +638,9 @@
 </div>
 {% endif %}
 
-<details class="mb-4">
-  <summary class="text-secondary small" style="cursor:pointer">Methodology</summary>
-  <div class="text-secondary small mt-2 p-3" style="background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius);line-height:1.55">
+<details class="mb-6">
+  <summary class="text-muted-foreground text-xs" style="cursor:pointer">Methodology</summary>
+  <div class="text-muted-foreground text-xs mt-2 p-4" style="background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius);line-height:1.55">
     <strong>Batting</strong> rates are PA-denominated. PAVG = H/PA; OPS+ / wOBA+ are league-relativized (100 = league avg, higher = better).
     <strong>2C</strong> (Second-Chance ABs) counts contact events where the batter chose to stay (and earned a hit while spending a strike from their AB-budget) instead of run. The load-bearing O27 mechanic. Listed as a counting stat — the underlying rate is 1-3% of PAs league-wide, too small to read as a percentage.
     <br><br>

@@ -1,0 +1,462 @@
+/* Styles for features carried over from the first version of the app:
+   glossary links, sortable headers, the copy button and toast, the money
+   toggle, the compare basket, frozen table columns and the season panels.
+   They read the color tokens that si.css defines. */
+/* Stat labels that deep-link to the glossary: inherit color, hint with a dotted underline. */
+.glossary-link { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--text-dim); }
+.glossary-link:hover { color: var(--accent, #0d6efd); border-bottom-color: currentColor; }
+
+/* sortable */
+.sortable thead th { cursor: pointer; user-select: none; }
+.sortable thead th:hover { color: var(--link); }
+.sortable thead th .sort-arrow { color: var(--accent); margin-left: 3px; font-size: .7rem; }
+
+/* Overall-rating chip: Bootstrap Icons stars — filled for current
+   tier, outline for projected upside (prospects only, age <= 26).
+   Replaces the old Unicode diamonds + baby-bottle emoji. */
+.ovr-chip { display: inline-flex; align-items: center; gap: 1px; line-height: 1; }
+.ovr-star { color: var(--gold); font-size: .95em; line-height: 1; }
+.ovr-star-upside { color: var(--gold); opacity: .42; font-size: .95em; line-height: 1; }
+
+/* ---- Specialty visuals ---- */
+.winner-badge {
+  background: var(--fill-good);
+  color: #fff;
+  border-radius: 2px;
+  padding: 1px 6px;
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.si-badge { background: var(--fill-si); color: #fff; border-radius: 2px; padding: 1px 5px; font-size: .7rem; font-weight: 600; }
+.player-flag {
+  display: inline-block;
+  font-size: .95em;
+  line-height: 1;
+  margin-right: .15em;
+  vertical-align: -1px;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", system-ui, sans-serif;
+}
+
+.score-big { font-size: 2rem; font-weight: 800; color: var(--text); font-family: var(--si-font); }
+.score-label { font-size: .7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; }
+.stat-pill { display: inline-block; background: var(--bg-soft); border: 1px solid var(--border-soft); border-radius: 2px; padding: 1px 7px; font-size: .76rem; margin: 1px; }
+/* Neutral Swiss chip — for park quirks, flags, misc tags (no decorative
+   flavour; ink on a hairline). */
+.tag {
+  display: inline-block;
+  background: var(--bg-soft);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  padding: 2px 8px;
+  font-size: .74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+/* W/L pill bars */
+.l5pill { display: inline-block; width: 8px; height: 8px; border-radius: 1px; margin: 0 1px; vertical-align: middle; }
+.l5pill.w { background: var(--fill-good); }
+.l5pill.l { background: var(--fill-bad); }
+.strk-w { color: var(--good); font-weight: 600; }
+.strk-l { color: var(--bad); font-weight: 600; }
+
+/* division header in tables */
+.division-header { color: var(--accent-2); font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
+
+/* ---- Modal-ish action card ---- */
+.action-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.action-card .head { font-weight: 700; font-size: .9rem; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.action-card .head .close-btn { background: transparent; border: 0; color: var(--text-dim); font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0 4px; }
+.action-card .head .close-btn:hover { color: var(--accent); }
+.action-card .row { row-gap: 8px; }
+
+/* ---- Flash banners (themeable) ---- */
+.flash { border: 1px solid; border-radius: var(--radius); padding: 8px 12px; font-size: .86rem; }
+.flash--error   { background: var(--flash-error-bg); border-color: var(--flash-error-bd); color: var(--flash-error-fg); }
+.flash--warning { background: var(--flash-warn-bg);  border-color: var(--flash-warn-bd);  color: var(--flash-warn-fg); }
+.flash--info    { background: var(--flash-info-bg);  border-color: var(--flash-info-bd);  color: var(--flash-info-fg); }
+/* ---- Copy-as-markdown button + toast ---- */
+.copy-md {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .78rem;
+  padding: 3px 9px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-weight: 500;
+}
+.copy-md:hover { color: var(--link); border-color: var(--link); background: var(--bg-soft); }
+.copy-md.copied { color: var(--good); border-color: var(--good); background: var(--copied-bg); }
+.copy-md::before { content: "📋"; font-size: .9rem; }
+.copy-toast {
+  position: fixed;
+  top: 60px;
+  right: 20px;
+  background: var(--fill-good);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  font-size: .85rem;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity .2s, transform .2s;
+  pointer-events: none;
+  z-index: 9999;
+}
+.copy-toast.show { opacity: 1; transform: translateY(0); }
+.copy-toast.error { background: var(--fill-bad); }
+
+/* ---- Money pill (per-value currency toggle, site-wide) ---- */
+.o27-money {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.o27-money-label {
+  font-family: var(--si-font);
+  font-weight: 600;
+}
+.o27-money-pill {
+  font-size: .68rem;
+  line-height: 1;
+  padding: 1px 5px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.o27-money-pill:hover { border-color: var(--link); color: var(--link); background: var(--bg-card); }
+.o27-money-pill:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+
+/* ---- Compare basket (floating, site-wide) ---- */
+.cmp-add {
+  display: inline-block;
+  margin-left: 4px;
+  width: 16px; height: 16px;
+  line-height: 14px;
+  text-align: center;
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+  vertical-align: middle;
+  user-select: none;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.cmp-add:hover { background: var(--fill-primary); color: #fff; border-color: var(--fill-primary); }
+.cmp-add.in-basket { background: var(--fill-accent); color: #fff; border-color: var(--fill-accent); }
+.cmp-add.in-basket:hover { background: var(--fill-accent-press); border-color: var(--fill-accent-press); }
+.cmp-basket {
+  position: fixed;
+  bottom: 14px;
+  right: 14px;
+  z-index: 9000;
+  background: var(--bg-card);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  padding: 8px 12px;
+  min-width: 220px;
+  max-width: 340px;
+  display: none;
+  font-size: .82rem;
+}
+.cmp-basket.show { display: block; }
+.cmp-basket .cmp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font-size: .72rem;
+  color: var(--text);
+}
+.cmp-basket ul {
+  list-style: none; padding: 0; margin: 0 0 8px;
+  max-height: 180px; overflow-y: auto;
+}
+.cmp-basket li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border-soft);
+  gap: 6px;
+}
+.cmp-basket li:last-child { border-bottom: 0; }
+.cmp-basket li .cmp-rm {
+  background: transparent; border: 0; color: var(--text-dim); cursor: pointer;
+  font-size: 1rem; line-height: 1; padding: 0 4px;
+}
+.cmp-basket li .cmp-rm:hover { color: var(--accent); }
+.cmp-basket .cmp-actions {
+  display: flex; gap: 4px;
+}
+.cmp-basket .cmp-actions a, .cmp-basket .cmp-actions button {
+  flex: 1;
+  padding: 4px 8px;
+  font-size: .76rem;
+  font-weight: 600;
+  border-radius: var(--radius);
+  text-align: center;
+  text-decoration: none;
+}
+.cmp-basket .cmp-go {
+  background: var(--fill-accent);
+  color: #fff;
+  border: 1px solid var(--fill-accent);
+}
+.cmp-basket .cmp-go:hover { background: var(--fill-accent-press); color: #fff; }
+.cmp-basket .cmp-clear {
+  background: var(--bg-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+/* ============================================================
+   Responsive overrides — phone (≤576px), tablet (≤768px),
+   narrow desktop (≤992px). Most of the layout uses Bootstrap
+   grid breakpoints; these are surgical fixes for the parts
+   that need extra love.
+   ============================================================ */
+
+/* Container — eat into the side margins on small viewports */
+@media (max-width: 768px) {
+  .container-fluid { padding-left: 12px !important; padding-right: 12px !important; }
+  body { font-size: 13px; }
+  h1 { font-size: 1.35rem; }
+  h2 { font-size: 1.10rem; }
+  h3 { font-size: 1rem; }
+}
+
+/* Topbar — sim widget shrinks; collapsed nav becomes a stacked list */
+@media (max-width: 1199px) {
+  .topbar { padding: 6px 12px; }
+  .topbar .navbar-collapse .nav-link {
+    font-size: .88rem;
+    padding: 4px 8px !important;
+  }
+}
+@media (max-width: 575px) {
+  .sim-widget .sim-date { font-size: .72rem; padding: 3px 6px; }
+  .sim-btn { font-size: .78rem; padding: 3px 8px; }
+}
+
+/* Headline stat strip on player.html — wraps onto multiple rows */
+@media (max-width: 768px) {
+  .si-block .score-label + div[style*="font-size:1.35rem"] { font-size: 1.10rem !important; }
+  .score-big { font-size: 1.5rem; }
+}
+
+/* Tables — all wide stat tables get horizontal scroll. They
+   already wrap in .table-container, but enforce min-widths
+   so the columns don't squish into illegibility. */
+.table-container .si-dense { min-width: 720px; }
+/* Narrow tables (few columns) opt out of the 720px floor and size
+   to their content instead of forcing horizontal scroll / dead space. */
+.table-container .si-dense.si-fit { min-width: 0; width: auto; }
+@media (max-width: 768px) {
+  .table-container .si-dense.si-fit { width: 100%; }
+}
+@media (max-width: 768px) {
+}
+
+/* (The universe builder's phone layout now lives with that page's own
+   Tailwind markup in universe_new.html — it was rewritten from a
+   <table id="league-table"> into a card stack, so the old table-stacking
+   overrides that used to sit here were dead and have been removed.) */
+
+/* Spray-chart panels on the game page carry an inline min-width:340px so
+   the two charts read well side-by-side on desktop. On the narrowest
+   phones that floor is a hair wider than the viewport, clipping a few
+   pixels; drop it so each chart simply fills the column. */
+@media (max-width: 575px) {
+  .si-block[style*="min-width:340px"] { min-width: 0 !important; }
+}
+
+/* League pulse — tighter cell spacing on small screens */
+@media (max-width: 768px) {
+  .si-block .si-num.font-semibold[style*="font-size:1.4rem"] { font-size: 1.05rem !important; }
+}
+
+/* Filter bars — on phones, stack each control full-width so every select
+   is tappable and the inline desktop widths (style="width:200px" etc.)
+   never leave a cramped half-row or push the bar past the viewport. */
+@media (max-width: 575px) {
+  .filter-bar { gap: 6px !important; padding: 6px 8px; }
+  .filter-bar > div { flex: 1 1 100%; min-width: 0; }
+  .filter-bar .form-control, .filter-bar .form-select { min-width: 0; }
+  .filter-bar input[type=text], .filter-bar input[type=number], .filter-bar select {
+    max-width: 100%;
+    width: 100% !important;   /* beat inline width:NNNpx so each filter fills its row */
+  }
+}
+
+/* App-wide safety net: any select / input that pins an inline desktop
+   width still can't exceed the phone viewport. Caps the upper bound only
+   (small number spinners keep their natural size), so a stray fixed-width
+   control in a non-wrapping row can't blow the page out sideways. */
+@media (max-width: 575px) {
+  .form-select, .form-control { max-width: 100% !important; }
+}
+
+/* Compare basket — smaller, lower on phones, doesn't cover content */
+@media (max-width: 575px) {
+  .cmp-basket {
+    right: 8px; bottom: 8px;
+    min-width: 0; max-width: calc(100vw - 16px);
+    padding: 6px 8px;
+    font-size: .78rem;
+  }
+  .cmp-basket .cmp-head { font-size: .68rem; }
+}
+
+/* Page header strips with action buttons — stack the buttons
+   under the title on phones */
+@media (max-width: 575px) {
+  .breadcrumb { font-size: .76rem; }
+  .breadcrumb-item + .breadcrumb-item::before { margin-right: 4px; }
+}
+
+/* Make ".dense" panels (legacy alias) inherit the same overflow rules */
+.si-block .table-container { -webkit-overflow-scrolling: touch; }
+
+/* Disable the "+" auto-injection on small screens — the basket
+   still works via the player-detail "+ Compare" button, and
+   the auto-injected dots crowd the row text on a phone. */
+@media (max-width: 575px) {
+  .cmp-add { display: none; }
+}
+
+/* ============================================================
+   Horizontal scroll — tabs and tables. The two things that
+   "don't slide on mobile". Make both swipe horizontally with
+   momentum, a thin styled scrollbar on desktop, and an edge
+   affordance so it's obvious there's more off-screen.
+   ============================================================ */
+
+/* Tab strips: never wrap, swipe sideways instead. Applies on every
+   viewport so wide tab sets (player page has 7) behave consistently. */
+.nav-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.nav-tabs .nav-item { flex: 0 0 auto; }
+.nav-tabs .nav-link { white-space: nowrap; }
+.nav-tabs::-webkit-scrollbar { height: 5px; }
+.nav-tabs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+.nav-tabs::-webkit-scrollbar-track { background: transparent; }
+
+/* Any wide table — whether hand-wrapped in .table-container or
+   auto-wrapped by JS in .o27-scroll-x — swipes sideways with
+   momentum and shows a thin scrollbar instead of blowing out the
+   page width. */
+.table-container,
+.o27-scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  max-width: 100%;
+}
+.table-container::-webkit-scrollbar,
+.o27-scroll-x::-webkit-scrollbar { height: 8px; }
+.table-container::-webkit-scrollbar-thumb,
+.o27-scroll-x::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+.table-container::-webkit-scrollbar-track,
+.o27-scroll-x::-webkit-scrollbar-track { background: var(--bg-soft); border-radius: 99px; }
+
+/* Edge affordance: a soft right-side fade hinting "more →", shown
+   only while the container can still scroll right (toggled in JS via
+   the .scroll-more class). Sits above the table but ignores pointer
+   events so taps fall through to the row. */
+.o27-scroll-x { position: relative; }
+.o27-scroll-x.scroll-more::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 28px;
+  pointer-events: none;
+  background: linear-gradient(to left, rgba(0,0,0,.10), rgba(0,0,0,0));
+  z-index: 3;
+}
+
+/* ---- Frozen identity column (Baseball-Reference-style) ----
+   The leading label column(s) — player name, team, rank — stay pinned
+   to the left while the numeric columns scroll under them, so a row of
+   numbers is never anonymous on a phone. JS flags the cells and writes
+   each one's `left` offset (measured from live column widths); the rules
+   below own the backgrounds, the edge divider, and the z-index layering
+   against the already-sticky header. */
+.si-dense th.o27-sticky-col,
+.si-dense td.o27-sticky-col {
+  position: sticky;
+  z-index: 1;
+  background: var(--bg-card);
+}
+.si-dense thead th.o27-sticky-col {
+  z-index: 5;                 /* above the scrolling header (2) + frozen body (1) */
+  background: var(--bg-card);  /* match the header row */
+}
+/* Carry the row's stripe / hover / focus colour onto the pinned cell too,
+   otherwise it floats over the row as a mismatched block. */
+.table-striped > tbody > tr:nth-of-type(odd) > td.o27-sticky-col { background: var(--bg-soft); }
+.si-dense tbody tr:hover > td.o27-sticky-col { background: var(--bg-warm); }
+.si-dense tbody tr.div-divider > td.o27-sticky-col { background: var(--bg-alt); }
+/* The right edge of the frozen block gets a divider, and a soft shadow
+   that only shows once the table is actually scrolled sideways. */
+.o27-scroll-x .si-dense .o27-sticky-col-last { border-right: 1px solid var(--border-soft); }
+.o27-scroll-x.scrolled-x .si-dense th.o27-sticky-col-last,
+.o27-scroll-x.scrolled-x .si-dense td.o27-sticky-col-last {
+  border-right-color: var(--border-strong);
+  box-shadow: 6px 0 6px -6px rgba(0,0,0,.28);
+}
+
+/* Tap-to-highlight a row so you don't lose your place mid-scroll (the
+   bbref mobile trick). Toggled by JS on taps that miss a link/control. */
+.si-dense tbody tr.row-focus > * { background: var(--accent-soft) !important; }
+
+/* Touch ergonomics on phones: roomier tap targets where taps land —
+   tabs, topbar links, pagination/pill buttons. 44px is the iOS/Android
+   minimum comfortable target. */
+@media (max-width: 768px) {
+  .nav-tabs .nav-link { padding: 9px 14px; font-size: .9rem; }
+  .topbar .navbar-collapse .nav-link { padding: 8px 10px !important; }
+  .btn, .btn-pill, .sim-btn { min-height: 34px; }
+  /* Stop long unbroken tokens (player names, park names) forcing the
+     whole page to scroll sideways. */
+  body { overflow-wrap: break-word; }
+}
+
+/* Keep the page itself from scrolling sideways — only the inner
+   scroll containers should. Guards against a stray wide element. */
+html, body { max-width: 100%; }
+body { overflow-x: hidden; }

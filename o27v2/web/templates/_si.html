@@ -4,7 +4,7 @@
 {%- endmacro %}
 
 {% macro division(name, teams, extras, win_pct, gb, full=false, linked=true) %}
-<table class="si-t">
+<table class="table">
   <thead><tr>
     <th class="si-h" scope="col">{% if linked %}<a href="{{ url_for('standings') }}">{{ name }}</a>{% else %}{{ name }}{% endif %}</th>
     <th class="si-n" scope="col">W</th><th class="si-n" scope="col">L</th><th class="si-n si-w" scope="col">Pct</th><th class="si-n" scope="col">GB</th>

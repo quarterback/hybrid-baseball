@@ -38,18 +38,16 @@
 {% set in_more = section in ('Competitions', 'League', 'History', 'Settings', 'Help') %}
 {% set chev %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>{% endset %}
 
-{% macro more_menu() %}
-<div class="si-more">
+{% macro more_items() %}
   {% for group in ('Competitions', 'League', 'History', 'Settings', 'Help') %}
-  <div>
-    <span class="dropdown-header">{{ group }}</span>
+  <div role="group" aria-label="{{ group }}">
+    <div role="heading">{{ group }}</div>
     {% for label, endpoint, also in SUB[group] %}
-    <a class="dropdown-item{% if ep == endpoint or ep in also %} active{% endif %}" href="{{ url_for(endpoint) }}">{{ label }}</a>
+    <a role="menuitem" href="{{ url_for(endpoint) }}"{% if ep == endpoint or ep in also %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
-    {% if group == 'History' %}<a class="dropdown-item{% if path.startswith('/almanac') %} active{% endif %}" href="/almanac/">Almanac</a>{% endif %}
+    {% if group == 'History' %}<a role="menuitem" href="/almanac/"{% if path.startswith('/almanac') %} aria-current="page"{% endif %}>Almanac</a>{% endif %}
   </div>
   {% endfor %}
-</div>
 {% endmacro %}
 
 <header class="si-top">
@@ -58,15 +56,17 @@
     {% for label, endpoint in PRIMARY %}
     <a href="{{ url_for(endpoint) }}"{% if section == label %} class="on" aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
-    <div class="dropdown">
-      <a href="#" class="dropdown-toggle{% if in_more %} on{% endif %}" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ section if in_more else 'More' }} {{ chev }}</a>
-      <div class="dropdown-menu">{{ more_menu() }}</div>
+    <div class="dropdown-menu" id="more-menu">
+      <button type="button" id="more-menu-trigger" aria-haspopup="menu" aria-controls="more-menu-menu" aria-expanded="false" class="si-navbtn{% if in_more %} on{% endif %}">{{ section if in_more else 'More' }} {{ chev }}</button>
+      <div id="more-menu-popover" data-popover aria-hidden="true">
+        <div role="menu" id="more-menu-menu" aria-labelledby="more-menu-trigger" class="si-more">{{ more_items() }}</div>
+      </div>
     </div>
   </nav>
   <div class="si-right">
   {% if nav_leagues and section not in ('Settings', 'Help') %}
     <span class="si-scope">
-    <select id="navLeagueScope" aria-label="League"
+    <select id="navLeagueScope" class="select" aria-label="League"
             onchange="var u=new URL(window.location.href);u.searchParams.set('league',this.value);window.location.assign(u.toString());">
       <option value="all"{% if nav_league == 'all' %} selected{% endif %}>All leagues</option>
       {% for lg in nav_leagues %}
@@ -75,18 +75,20 @@
     </select>
   </span>
   {% endif %}
-    <a class="si-bn" href="/fantasy/">CapSpace</a>
+    <a class="btn" data-variant="outline" href="/fantasy/">CapSpace</a>
     <span class="si-date" id="sim-date-badge" data-date="{{ sim.current_date or '' }}">{% if sim.season_complete %}Season complete{% else %}{{ sim.current_date | longdate }}{% endif %}</span>
-    <div class="si-split" id="sim-controls">
-      <button type="button" class="si-bn si-go" data-sim="today"{% if sim.season_complete %} disabled{% endif %}>Sim day</button>
-      <div class="dropdown">
-        <button type="button" class="si-bn si-go si-caret dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Sim a week, a month or the season"{% if sim.season_complete %} disabled{% endif %}>{{ chev }}</button>
-        <ul class="dropdown-menu dropdown-menu-end">
-          <li><a class="dropdown-item{% if sim.season_complete %} disabled{% endif %}" href="#" data-sim="week">Sim week</a></li>
-          <li><a class="dropdown-item{% if sim.season_complete %} disabled{% endif %}" href="#" data-sim="month">Sim to end of month</a></li>
-          <li><a class="dropdown-item{% if sim.season_complete %} disabled{% endif %}" href="#" data-sim="all-star">Sim to All-Star break{% if sim.all_star_date %}, {{ sim.all_star_date | longdate }}{% endif %}</a></li>
-          <li><a class="dropdown-item{% if sim.season_complete %} disabled{% endif %}" href="#" data-sim="season">Sim to end of season</a></li>
-        </ul>
+    <div class="button-group" id="sim-controls">
+      <button type="button" class="btn" data-variant="primary" data-sim="today"{% if sim.season_complete %} disabled{% endif %}>Sim day</button>
+      <div class="dropdown-menu" id="sim-menu">
+        <button type="button" class="btn" data-variant="primary" data-size="icon" id="sim-menu-trigger" aria-haspopup="menu" aria-controls="sim-menu-menu" aria-expanded="false" aria-label="Sim a week, a month or the season"{% if sim.season_complete %} disabled{% endif %}>{{ chev }}</button>
+        <div id="sim-menu-popover" data-popover aria-hidden="true" data-align="end">
+          <div role="menu" id="sim-menu-menu" aria-labelledby="sim-menu-trigger">
+            <a role="menuitem" href="#" data-sim="week">Sim week</a>
+            <a role="menuitem" href="#" data-sim="month">Sim to end of month</a>
+            <a role="menuitem" href="#" data-sim="all-star">Sim to All-Star break{% if sim.all_star_date %}, {{ sim.all_star_date | longdate }}{% endif %}</a>
+            <a role="menuitem" href="#" data-sim="season">Sim to end of season</a>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -105,14 +107,13 @@
   {% for label, endpoint in PRIMARY[:4] %}
   <a href="{{ url_for(endpoint) }}"{% if section == label %} class="on" aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
-  <div class="dropup{% if in_more or section in ('Teams', 'Stats') %} on{% endif %}">
-    <a href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">More</a>
-    <div class="dropdown-menu dropdown-menu-end">
-      <div class="si-more" style="padding-bottom:0">
-        <div><a class="dropdown-item" href="{{ url_for('teams') }}">Teams</a></div>
-        <div><a class="dropdown-item" href="{{ url_for('leaders') }}">Stats</a></div>
+  <div class="dropdown-menu{% if in_more or section in ('Teams', 'Stats') %} on{% endif %}" id="more-bot">
+    <button type="button" id="more-bot-trigger" aria-haspopup="menu" aria-controls="more-bot-menu" aria-expanded="false">More</button>
+    <div id="more-bot-popover" data-popover aria-hidden="true" data-side="top" data-align="end">
+      <div role="menu" id="more-bot-menu" aria-labelledby="more-bot-trigger" class="si-more">
+        <div role="group" aria-label="Sections"><a role="menuitem" href="{{ url_for('teams') }}">Teams</a><a role="menuitem" href="{{ url_for('leaders') }}">Stats</a></div>
+        {{ more_items() }}
       </div>
-      {{ more_menu() }}
     </div>
   </div>
 </nav>

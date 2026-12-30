@@ -3,7 +3,7 @@
 {% block title %}Home{% endblock %}
 {% block content %}
 {% macro leader_list(key, rows, fmt, head) %}
-<table class="si-t" data-list="{{ key }}" hidden>
+<table class="table" data-list="{{ key }}" hidden>
   <thead><tr><th style="width:20px"></th><th scope="col">Player</th><th scope="col">Team</th><th class="si-n si-w si-so" scope="col">{{ head }}</th></tr></thead>
   <tbody>
   {% for r in rows %}
@@ -29,8 +29,8 @@
 
   <div class="si-c4 si-stack" style="gap:24px">
     <section data-leaders="batting">
-      <div class="si-head" style="margin-bottom:4px"><h2>Batting</h2>
-        <select class="si-in si-end" aria-label="Batting category">
+      <div class="si-head" style="margin-bottom:4px"><h1>Batting</h1>
+        <select class="select si-end" aria-label="Batting category">
           <option value="hr" data-all="All home run leaders">Home runs</option>
           <option value="avg" data-all="All batting average leaders">Batting average</option>
           <option value="rbi" data-all="All runs batted in leaders">Runs batted in</option>
@@ -40,7 +40,7 @@
     </section>
     <section data-leaders="pitching">
       <div class="si-head" style="margin-bottom:4px"><h2>Pitching</h2>
-        <select class="si-in si-end" aria-label="Pitching category">
+        <select class="select si-end" aria-label="Pitching category">
           <option value="k" data-all="All strikeout leaders">Strikeouts</option>
           <option value="w" data-all="All win leaders">Wins</option>
           <option value="werra" data-all="All xRA leaders">xRA</option>
@@ -52,17 +52,17 @@
 
   {% if team_lists.runs %}
   <section class="si-c4">
-    <table class="si-t"><thead><tr><th class="si-h" scope="col">Most runs a game</th><th class="si-n" scope="col">G</th><th class="si-n si-w si-so" scope="col">R/G</th></tr></thead><tbody>
+    <table class="table"><thead><tr><th class="si-h" scope="col">Most runs a game</th><th class="si-n" scope="col">G</th><th class="si-n si-w si-so" scope="col">R/G</th></tr></thead><tbody>
     {% for t in team_lists.runs %}<tr><td>{{ si.club(t.id, t.abbrev, t.name) }}</td><td class="si-n">{{ extras[t.id].g }}</td><td class="si-n si-w si-so">{{ '%.1f' | format(extras[t.id].rpg) }}</td></tr>{% endfor %}
     </tbody></table>
   </section>
   <section class="si-c4">
-    <table class="si-t"><thead><tr><th class="si-h" scope="col">Fewest runs allowed a game</th><th class="si-n" scope="col">G</th><th class="si-n si-w si-so" scope="col">RA/G</th></tr></thead><tbody>
+    <table class="table"><thead><tr><th class="si-h" scope="col">Fewest runs allowed a game</th><th class="si-n" scope="col">G</th><th class="si-n si-w si-so" scope="col">RA/G</th></tr></thead><tbody>
     {% for t in team_lists.allowed %}<tr><td>{{ si.club(t.id, t.abbrev, t.name) }}</td><td class="si-n">{{ extras[t.id].g }}</td><td class="si-n si-w si-so">{{ '%.1f' | format(extras[t.id].rapg) }}</td></tr>{% endfor %}
     </tbody></table>
   </section>
   <section class="si-c4">
-    <table class="si-t"><thead><tr><th class="si-h" scope="col">Longest streaks</th><th class="si-n si-w" scope="col">Record</th><th class="si-n si-so" scope="col" style="width:72px">Streak</th></tr></thead><tbody>
+    <table class="table"><thead><tr><th class="si-h" scope="col">Longest streaks</th><th class="si-n si-w" scope="col">Record</th><th class="si-n si-so" scope="col" style="width:72px">Streak</th></tr></thead><tbody>
     {% for t in team_lists.streaks %}<tr><td>{{ si.club(t.id, t.abbrev, t.name) }}</td><td class="si-n si-w">{{ t.wins }}-{{ t.losses }}</td><td class="si-n si-so">{{ 'Won' if extras[t.id].streak_won else 'Lost' }} {{ extras[t.id].streak_n }}</td></tr>{% endfor %}
     </tbody></table>
   </section>

@@ -2,45 +2,45 @@
 {% block title %}League{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">League</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">League</h1>
+    <div class="text-muted-foreground text-xs">
       Commissioner view · {{ games_played }} games played
       · 30-team aggregate · click any column header to sort
     </div>
   </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('league_edit_get') }}"
+  <div class="flex flex-wrap gap-2">
+    <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('league_edit_get') }}"
        title="Rename leagues and divisions">✎ Rename leagues</a>
-    <button class="copy-md btn btn-sm btn-outline-secondary"
+    <button class="copy-md btn" data-variant="outline" data-size="sm"
             data-md-url="{{ url_for('standings_export') }}"
             title="Copy standings as markdown">Standings as MD</button>
-    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('league', format='json') }}">JSON</a>
+    <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('league', format='json') }}">JSON</a>
   </div>
 </div>
 
 {% if games_played == 0 %}
-<div class="panel panel-body text-center text-secondary">
-  No games played yet. Use <span class="badge bg-success">Sim Today</span> in the top bar.
+<div class="si-block text-center text-muted-foreground">
+  No games played yet. Use <span class="badge" data-variant="secondary">Sim Today</span> in the top bar.
 </div>
 {% else %}
 
 {# ============================================================
    PULSE — TL;DR card
    ============================================================ #}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>League Pulse</span>
-    <span class="ms-auto sub">core run-environment + workload metrics, league-wide</span>
+    <span class="ms-auto si-m">core run-environment + workload metrics, league-wide</span>
   </div>
-  <div class="panel-body">
-    <div class="row g-3">
+  <div>
+    <div class="grid grid-cols-12 gap-4">
       {% macro pulse_cell(label, value, hint='') %}
-      <div class="col-md-2 col-sm-4 col-6">
-        <div class="score-label">{{ label }}</div>
-        <div class="num fw-bold" style="font-size:1.4rem">{{ value }}</div>
-        {% if hint %}<div class="text-secondary" style="font-size:.72rem;line-height:1.2">{{ hint }}</div>{% endif %}
+      <div class="col-span-6 md:col-span-4">
+        <div class="si-label">{{ label }}</div>
+        <div class="si-num font-semibold" style="font-size:1.4rem">{{ value }}</div>
+        {% if hint %}<div class="text-muted-foreground" style="font-size:.72rem;line-height:1.2">{{ hint }}</div>{% endif %}
       </div>
       {% endmacro %}
       {{ pulse_cell('R / G', '%.2f' % pulse.avg_runs_per_game, 'total runs / games') }}
@@ -62,54 +62,54 @@
 {# ============================================================
    TEAM TABLE — every team as a row, sortable on every column
    ============================================================ #}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>Team Standings &amp; Headline Stats</span>
-    <span class="ms-auto sub">{{ teams|length }} teams · click headers to sort</span>
+    <span class="ms-auto si-m">{{ teams|length }} teams · click headers to sort</span>
   </div>
-  <div class="table-responsive">
-  <table class="table dense-table sortable mb-0">
+  <div class="table-container">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
       <th>Tm</th><th>Lg/Div</th>
-      <th class="num">G</th><th class="num">W</th><th class="num">L</th>
-      <th class="num">Pct</th>
-      <th class="num">R</th><th class="num">RA</th>
-      <th class="num" title="Run differential = R - RA">RDiff</th>
-      <th class="num" title="Pythagorean win % from R / RA (exp 1.83)">Pyth%</th>
-      <th class="num" title="Pythag W minus actual W — positive = unlucky, negative = lucky">Luck</th>
-      <th class="num">OPS</th>
-      <th class="num">OPS+</th>
-      <th class="num">PAVG</th>
-      <th class="num col-group-end" title="Team batting WAR (single-aggregate; not sum-of-players)">bWAR</th>
-      <th class="num" title="Staff xRA σ — outs-weighted stdev of per-pitcher xRA. Higher = more cascade-prone (the 21-18 blowouts come from one pitcher melting down); lower = more stable.">xRA σ</th>
-      <th class="num" title="Expected runs allowed — non-negative linear-weights formula, anchored to league RA/27">xRA</th>
-      <th class="num" title="(K + foul-outs) / BF for the staff">stK%</th>
-      <th class="num" title="Avg per-appearance Game Score across all team pitchers">GSc</th>
-      <th class="num" title="Team pitching WAR (single-aggregate; not sum-of-players)">pWAR</th>
+      <th class="si-num">G</th><th class="si-num">W</th><th class="si-num">L</th>
+      <th class="si-num">Pct</th>
+      <th class="si-num">R</th><th class="si-num">RA</th>
+      <th class="si-num" title="Run differential = R - RA">RDiff</th>
+      <th class="si-num" title="Pythagorean win % from R / RA (exp 1.83)">Pyth%</th>
+      <th class="si-num" title="Pythag W minus actual W — positive = unlucky, negative = lucky">Luck</th>
+      <th class="si-num">OPS</th>
+      <th class="si-num">OPS+</th>
+      <th class="si-num">PAVG</th>
+      <th class="si-num si-groupend" title="Team batting WAR (single-aggregate; not sum-of-players)">bWAR</th>
+      <th class="si-num" title="Staff xRA σ — outs-weighted stdev of per-pitcher xRA. Higher = more cascade-prone (the 21-18 blowouts come from one pitcher melting down); lower = more stable.">xRA σ</th>
+      <th class="si-num" title="Expected runs allowed — non-negative linear-weights formula, anchored to league RA/27">xRA</th>
+      <th class="si-num" title="(K + foul-outs) / BF for the staff">stK%</th>
+      <th class="si-num" title="Avg per-appearance Game Score across all team pitchers">GSc</th>
+      <th class="si-num" title="Team pitching WAR (single-aggregate; not sum-of-players)">pWAR</th>
     </tr></thead>
     <tbody>
     {% for t in teams %}
     <tr>
-      <td><a href="{{ url_for('team_detail', team_id=t.team_id) }}" class="team-abbrev">{{ t.team_abbrev }}</a></td>
-      <td class="text-secondary small">{{ t.league }} {% if t.division %}<span class="text-muted">/ {{ t.division }}</span>{% endif %}</td>
-      <td class="num">{{ t.gp }}</td>
-      <td class="num">{{ t.w }}</td>
-      <td class="num">{{ t.l }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(t.win_pct) }}">{{ '%.3f'|format(t.win_pct) }}</td>
-      <td class="num">{{ t.r }}</td>
-      <td class="num">{{ t.ra }}</td>
-      <td class="num {% if t.rdiff > 0 %}strk-w{% elif t.rdiff < 0 %}strk-l{% endif %}" data-sort-value="{{ t.rdiff }}">{{ '%+d'|format(t.rdiff) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(t.pythag_pct) }}">{{ '%.3f'|format(t.pythag_pct) }}</td>
-      <td class="num {% if t.pythag_diff > 1.5 %}strk-w{% elif t.pythag_diff < -1.5 %}strk-l{% endif %}" data-sort-value="{{ t.pythag_diff }}" title="Positive = team is winning fewer games than R/RA imply (unlucky); Negative = winning more (lucky)">{{ '%+.1f'|format(t.pythag_diff) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(t.ops) }}">{{ '%.3f'|format(t.ops) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.0f'|format(t.ops_plus) }}">{{ t.ops_plus|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(t.pavg) }}">{{ '%.3f'|format(t.pavg) }}</td>
-      <td class="num fw-bold col-group-end" data-sort-value="{{ '%.3f'|format(t.war_bat) }}">{{ '%.1f'|format(t.war_bat) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(t.staff_wera_std or 0) }}" title="{{ t.staff_n_pitchers or 0 }} pitchers; min={{ '%.2f'|format(t.staff_wera_min or 0) }}, max={{ '%.2f'|format(t.staff_wera_max or 0) }}">{{ '%.2f'|format(t.staff_wera_std or 0) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(t.xra) }}">{{ '%.2f'|format(t.xra) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(t.k_pct_pit) }}">{{ '%.1f'|format(t.k_pct_pit * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(t.gsc_avg) }}">{{ '%.1f'|format(t.gsc_avg) }}</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(t.war_pit) }}">{{ '%.1f'|format(t.war_pit) }}</td>
+      <td><a href="{{ url_for('team_detail', team_id=t.team_id) }}" class="si-b">{{ t.team_abbrev }}</a></td>
+      <td class="text-muted-foreground text-xs">{{ t.league }} {% if t.division %}<span class="text-muted-foreground">/ {{ t.division }}</span>{% endif %}</td>
+      <td class="si-num">{{ t.gp }}</td>
+      <td class="si-num">{{ t.w }}</td>
+      <td class="si-num">{{ t.l }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(t.win_pct) }}">{{ '%.3f'|format(t.win_pct) }}</td>
+      <td class="si-num">{{ t.r }}</td>
+      <td class="si-num">{{ t.ra }}</td>
+      <td class="si-num {% if t.rdiff > 0 %}si-win{% elif t.rdiff < 0 %}si-loss{% endif %}" data-sort-value="{{ t.rdiff }}">{{ '%+d'|format(t.rdiff) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(t.pythag_pct) }}">{{ '%.3f'|format(t.pythag_pct) }}</td>
+      <td class="si-num {% if t.pythag_diff > 1.5 %}si-win{% elif t.pythag_diff < -1.5 %}si-loss{% endif %}" data-sort-value="{{ t.pythag_diff }}" title="Positive = team is winning fewer games than R/RA imply (unlucky); Negative = winning more (lucky)">{{ '%+.1f'|format(t.pythag_diff) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(t.ops) }}">{{ '%.3f'|format(t.ops) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.0f'|format(t.ops_plus) }}">{{ t.ops_plus|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(t.pavg) }}">{{ '%.3f'|format(t.pavg) }}</td>
+      <td class="si-num font-semibold si-groupend" data-sort-value="{{ '%.3f'|format(t.war_bat) }}">{{ '%.1f'|format(t.war_bat) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(t.staff_wera_std or 0) }}" title="{{ t.staff_n_pitchers or 0 }} pitchers; min={{ '%.2f'|format(t.staff_wera_min or 0) }}, max={{ '%.2f'|format(t.staff_wera_max or 0) }}">{{ '%.2f'|format(t.staff_wera_std or 0) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(t.xra) }}">{{ '%.2f'|format(t.xra) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(t.k_pct_pit) }}">{{ '%.1f'|format(t.k_pct_pit * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(t.gsc_avg) }}">{{ '%.1f'|format(t.gsc_avg) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(t.war_pit) }}">{{ '%.1f'|format(t.war_pit) }}</td>
     </tr>
     {% endfor %}
     </tbody>
@@ -119,18 +119,18 @@
 
 {# Distribution + outlier panels moved to /distributions?scope=teams.
    League page stays focused on the standings + Pulse headline. #}
-<div class="d-flex justify-content-end gap-2 mb-3">
-  <a href="{{ url_for('distributions', scope='teams') }}" class="btn btn-sm btn-outline-secondary">
+<div class="flex justify-end gap-2 mb-4">
+  <a href="{{ url_for('distributions', scope='teams') }}" class="btn" data-variant="outline" data-size="sm">
     Team distributions &amp; outliers →
   </a>
-  <a href="{{ url_for('distributions') }}" class="btn btn-sm btn-outline-secondary">
+  <a href="{{ url_for('distributions') }}" class="btn" data-variant="outline" data-size="sm">
     Player distributions →
   </a>
 </div>
 
-<details class="mb-4">
-  <summary class="text-secondary small" style="cursor:pointer">Methodology</summary>
-  <div class="text-secondary small mt-2 p-3" style="background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius);line-height:1.55">
+<details class="mb-6">
+  <summary class="text-muted-foreground text-xs" style="cursor:pointer">Methodology</summary>
+  <div class="text-muted-foreground text-xs mt-2 p-4" style="background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius);line-height:1.55">
     <strong>Pythagorean win %</strong> uses the Bill James exponent of 1.83, fitted to MLB.
     O27 has a higher run environment so the absolute exponent isn't ideal, but the residual
     (Pythag W minus actual W) still flags teams winning more or fewer games than their

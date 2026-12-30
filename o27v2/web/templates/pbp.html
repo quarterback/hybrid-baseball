@@ -2,19 +2,19 @@
 {% block title %}Play-by-Play — {{ game.away_abbrev }} @ {{ game.home_abbrev }}{% endblock %}
 {% block content %}
 
-<nav aria-label="breadcrumb" class="mb-2 d-flex justify-content-between align-items-center">
-  <ol class="breadcrumb small mb-0">
-    <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Scores</a></li>
-    <li class="breadcrumb-item"><a href="{{ url_for('game_detail', game_id=game.id) }}">Game #{{ game.id }}</a></li>
-    <li class="breadcrumb-item active">Play-by-Play</li>
+<nav aria-label="breadcrumb" class="mb-2 flex justify-between items-center">
+  <ol class="si-crumbs text-xs mb-0">
+    <li><a href="{{ url_for('index') }}">Scores</a></li>
+    <li><a href="{{ url_for('game_detail', game_id=game.id) }}">Game #{{ game.id }}</a></li>
+    <li class="active">Play-by-Play</li>
   </ol>
-  <a class="btn btn-sm btn-outline-secondary"
+  <a class="btn" data-variant="outline" data-size="sm"
      href="{{ url_for('game_detail', game_id=game.id) }}">&larr; Box Score</a>
 </nav>
 
-<h5 class="mb-3">
+<h5 class="mb-4">
   {{ game.away_name }} {{ game.away_score }}, {{ game.home_name }} {{ game.home_score }}
-  <span class="text-secondary small">· {{ game.game_date }}</span>
+  <span class="text-muted-foreground text-xs">· {{ game.game_date }}</span>
 </h5>
 
 {% if pbp_text %}
@@ -23,7 +23,7 @@
             color:var(--fg, inherit); background:transparent;
             padding:1rem; margin:0; overflow-x:auto;">{{ pbp_text }}</pre>
 {% else %}
-<div class="alert alert-secondary">
+<div class="alert">
   No play-by-play stored for this game. Only games simulated after the
   play-by-play log was added carry one — older games keep just the box score.
 </div>

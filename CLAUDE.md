@@ -36,6 +36,14 @@ see `docs/aar-scorecard-audit-and-joker-cooldown.md`).
   environmental, not your change. The o27/engine suites run clean.
 - **Single game in the engine (no DB):** `python -m o27.main --seed N`.
 
+## Web UI: styles and components
+
+- Components come from **Basecoat** (`btn`, `input`, `select`, `label`, `badge`, `table`, `tabs`, `dropdown-menu`, `dialog`, `alert`) with variants set by `data-variant` and `data-size`. Layout utilities are **Tailwind** names (`flex`, `gap-4`, `grid grid-cols-12`, `md:col-span-6`). Bootstrap is gone; do not add its classes.
+- `o27v2/web/static/si/si.css` holds the app's tokens, type, shell, 12 column grid (`si-grid`, `si-c4`...) and its own pieces (`si-block`, `si-title`, `si-fs`...). It is served as written.
+- `o27v2/web/static/si/app.css` is **compiled** from `o27v2/web/ui/app.css` and contains only the Tailwind utilities the templates use. After adding a utility class no template used before, rebuild it: `cd o27v2/web/ui && npm install && npm run build`, and commit the new `app.css`.
+- `o27v2/web/static/si/features.css` carries styles for older features (compare basket, money toggle, sortable headers, frozen columns).
+- Page rules are in `docs/design-direction.md` (Type system, Grid). Shared macros are in `templates/_si.html`.
+
 ## Conventions
 
 - **After-Action Reports:** non-trivial work gets a `docs/aar-<slug>.md`

@@ -2,19 +2,19 @@
 {% block title %}Rename leagues &amp; divisions{% endblock %}
 {% block content %}
 
-<nav aria-label="breadcrumb" class="mb-3">
-  <ol class="breadcrumb small mb-0">
-    <li class="breadcrumb-item"><a href="{{ url_for('league') }}">League</a></li>
-    <li class="breadcrumb-item active">Rename</li>
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="si-crumbs text-xs mb-0">
+    <li><a href="{{ url_for('league') }}">League</a></li>
+    <li class="active">Rename</li>
   </ol>
 </nav>
 
-<div class="row justify-content-center">
-  <div class="col-lg-7">
-    <h2 class="mb-3">Rename leagues &amp; divisions</h2>
+<div class="grid grid-cols-12 gap-4 justify-center">
+  <div class="col-span-12 lg:col-span-7">
+    <h1 class="mb-4">Rename leagues &amp; divisions</h1>
 
-    <div class="panel mb-3" style="padding:14px">
-      <div class="text-secondary small">
+    <div class="si-block mb-4" style="padding:14px">
+      <div class="text-muted-foreground text-xs">
         Edit the league and division names used across standings, schedule,
         and box scores. Renaming is display-only — teams, records, and the
         schedule are untouched. League and division names are independent,
@@ -26,30 +26,30 @@
 
     <form method="POST" action="{{ url_for('league_edit_post') }}">
       <h5 class="mb-2">Leagues</h5>
-      <div class="text-secondary small mb-2">
+      <div class="text-muted-foreground text-xs mb-2">
         The optional rules (Power Play — the 10th defender; Cricket Batting Order —
         flip the lineup each joker-free trip) are per league — flip them on here to
         enable for an existing league without rebuilding. Newly simulated games then
         use them; already-played games are unaffected.
       </div>
-      <div class="row g-2 mb-4">
+      <div class="grid grid-cols-12 gap-4 mb-6">
         {% for lg in leagues %}
-        <div class="col-md-6 d-flex align-items-center gap-2">
-          <span class="text-secondary small" style="min-width:3.5rem">{{ lg }}</span>
+        <div class="col-span-12 md:col-span-6 flex items-center gap-2">
+          <span class="text-muted-foreground text-xs" style="min-width:3.5rem">{{ lg }}</span>
           <input type="hidden" name="league_old" value="{{ lg }}">
           <input type="text" name="league_new" value="{{ lg }}" maxlength="40"
-                 class="form-control form-control-sm">
-          <select name="league_pp" class="form-select form-select-sm" style="max-width:6.8rem"
+                 class="input">
+          <select name="league_pp" class="select" style="max-width:6.8rem"
                   title="Power Play (nickel fielder) for this league">
             <option value="0" {{ 'selected' if not pp_by_league.get(lg) }}>PP&nbsp;Off</option>
             <option value="1" {{ 'selected' if pp_by_league.get(lg) }}>PP&nbsp;On</option>
           </select>
-          <select name="league_co" class="form-select form-select-sm" style="max-width:6.8rem"
+          <select name="league_co" class="select" style="max-width:6.8rem"
                   title="Cricket Batting Order (flip 1-9 → 9-1 each joker-free trip) for this league">
             <option value="0" {{ 'selected' if not co_by_league.get(lg) }}>CO&nbsp;Off</option>
             <option value="1" {{ 'selected' if co_by_league.get(lg) }}>CO&nbsp;On</option>
           </select>
-          <select name="league_form_regime" class="form-select form-select-sm" style="max-width:11rem"
+          <select name="league_form_regime" class="select" style="max-width:11rem"
                   title="Team-form regime (the per-half hot/cold band) for this league">
             {% for key, label in form_regime_options %}
             <option value="{{ key }}" {{ 'selected' if form_by_league.get(lg, 'default') == key }}>{{ label }}</option>
@@ -60,21 +60,21 @@
       </div>
 
       <h5 class="mb-2">Divisions</h5>
-      <div class="row g-2 mb-4">
+      <div class="grid grid-cols-12 gap-4 mb-6">
         {% for d in divisions %}
-        <div class="col-md-6 d-flex align-items-center gap-2">
-          <span class="text-secondary small" style="min-width:3.5rem"
+        <div class="col-span-12 md:col-span-6 flex items-center gap-2">
+          <span class="text-muted-foreground text-xs" style="min-width:3.5rem"
                 title="{{ d.league }} · {{ d.n }} teams">{{ d.n }}t</span>
           <input type="hidden" name="division_old" value="{{ d.division }}">
           <input type="text" name="division_new" value="{{ d.division }}" maxlength="40"
-                 class="form-control form-control-sm">
+                 class="input">
         </div>
         {% endfor %}
       </div>
 
-      <div class="d-flex gap-2 align-items-center">
-        <button type="submit" class="btn btn-primary">Save names</button>
-        <a href="{{ url_for('league') }}" class="btn btn-outline-secondary">Cancel</a>
+      <div class="flex gap-2 items-center">
+        <button type="submit" class="btn" data-variant="primary">Save names</button>
+        <a href="{{ url_for('league') }}" class="btn" data-variant="outline">Cancel</a>
       </div>
     </form>
   </div>

@@ -2,30 +2,30 @@
 {% block title %}Stats — {{ 'Pitching' if side == 'pit' else 'Batting' }}{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Stats — {{ 'Pitching' if side == 'pit' else 'Batting' }}</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Stats — {{ 'Pitching' if side == 'pit' else 'Batting' }}</h1>
+    <div class="text-muted-foreground text-xs">
       {% if side == 'bat' %}{{ batters|length }} batter{{ '' if batters|length == 1 else 's' }}
       {% else %}{{ pitchers|length }} pitcher{{ '' if pitchers|length == 1 else 's' }}{% endif %}
       · {{ games_played }} games played · click any column header to sort
     </div>
   </div>
-  <div class="d-flex gap-2">
-    <a class="btn btn-sm btn-outline-secondary"
+  <div class="flex gap-2">
+    <a class="btn" data-variant="outline" data-size="sm"
        href="{{ url_for('stats_browse', side=side, view=view, team=team_arg, pos=pos_arg, q=name_query, qualified='1' if qualified else '0', min_pa=min_pa or '', min_outs=min_outs or '', format='json') }}">JSON</a>
   </div>
 </div>
 
-<ul class="nav nav-tabs mb-3" role="tablist">
-  <li class="nav-item">
-    <a class="nav-link {% if side == 'bat' %}active{% endif %}"
+<ul class="si-tabs">
+  <li>
+    <a class="si-tab" {% if side == 'bat' %}aria-current="page"{% endif %}
        href="{{ url_for('stats_browse', side='bat', view=view, team=team_arg, pos=pos_arg, qualified='1' if qualified else '0', q=name_query, min_pa=min_pa or '') }}">
       Batting
     </a>
   </li>
-  <li class="nav-item">
-    <a class="nav-link {% if side == 'pit' %}active{% endif %}"
+  <li>
+    <a class="si-tab" {% if side == 'pit' %}aria-current="page"{% endif %}
        href="{{ url_for('stats_browse', side='pit', view=view, team=team_arg, qualified='1' if qualified else '0', q=name_query, min_outs=min_outs or '') }}">
       Pitching
     </a>
@@ -33,27 +33,27 @@
 </ul>
 
 {# View-mode pill toggle. Carries every other arg through. #}
-<div class="d-flex gap-1 mb-3 align-items-center flex-wrap" style="font-size:.82rem">
-  <span class="text-secondary me-1" style="text-transform:uppercase;font-weight:700;letter-spacing:.05em;font-size:.72rem">View:</span>
+<div class="flex gap-1 mb-4 items-center flex-wrap" style="font-size:.82rem">
+  <span class="text-muted-foreground me-1" style="text-transform:uppercase;font-weight:700;letter-spacing:.05em;font-size:.72rem">View:</span>
   {% for v, label, blurb in [
        ('standard', 'Standard',  'Most useful columns at a glance'),
        ('advanced', 'Advanced',  'Adds rate stats, league-relative indices, opponent profile'),
        ('all',      'All',       'Every persisted column, including raw arc-bucketed counters'),
        ('xo',       'XO Crossover', 'MLB-equivalent rate stats — O27 rates z-anchored to MLB mean and spread'),
      ] %}
-  <a class="btn btn-sm {% if view == v %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+  <a class="btn" data-variant="{% if view == v %}secondary{% else %}outline{% endif %}"{% if view == v %} aria-current="true"{% endif %} data-size="sm"
      href="{{ url_for('stats_browse', side=side, view=v, team=team_arg, pos=pos_arg, qualified='1' if qualified else '0', q=name_query, min_pa=min_pa or '', min_outs=min_outs or '') }}"
      title="{{ blurb }}">{{ label }}</a>
   {% endfor %}
 </div>
 
-<form method="get" class="filter-bar mb-3">
+<form method="get" class="si-filters mb-4">
   <input type="hidden" name="side" value="{{ side }}">
   <input type="hidden" name="view" value="{{ view }}">
   {% if all_leagues and all_leagues|length > 1 %}
   <div>
-    <label class="form-label" for="f-league">League</label>
-    <select id="f-league" name="league" class="form-select form-select-sm"
+    <label class="label" for="f-league">League</label>
+    <select id="f-league" name="league" class="select"
             onchange="this.form.submit()">
       <option value="all" {% if selected_league == 'all' %}selected{% endif %}>All leagues</option>
       {% for lg in all_leagues %}
@@ -64,8 +64,8 @@
   {% endif %}
   {% if all_divisions and all_divisions|length > 1 %}
   <div>
-    <label class="form-label" for="f-division">Division</label>
-    <select id="f-division" name="division" class="form-select form-select-sm"
+    <label class="label" for="f-division">Division</label>
+    <select id="f-division" name="division" class="select"
             onchange="this.form.submit()">
       <option value="all" {% if selected_division == 'all' %}selected{% endif %}>All divisions</option>
       {% for dv in all_divisions %}
@@ -75,8 +75,8 @@
   </div>
   {% endif %}
   <div>
-    <label class="form-label" for="f-team">Team</label>
-    <select id="f-team" name="team" class="form-select form-select-sm">
+    <label class="label" for="f-team">Team</label>
+    <select id="f-team" name="team" class="select">
       <option value="all" {% if team_arg == 'all' %}selected{% endif %}>All teams</option>
       {% for t in teams_list %}
       <option value="{{ t.id }}" {% if team_arg == (t.id|string) %}selected{% endif %}>{{ t.abbrev }} — {{ t.name }}</option>
@@ -86,8 +86,8 @@
 
   {% if side == 'bat' %}
   <div>
-    <label class="form-label" for="f-pos">Position</label>
-    <select id="f-pos" name="pos" class="form-select form-select-sm">
+    <label class="label" for="f-pos">Position</label>
+    <select id="f-pos" name="pos" class="select">
       <option value="all"     {% if pos_arg == 'all' %}selected{% endif %}>All</option>
       <option value="hitter"  {% if pos_arg in ('hitter','non_pitcher') %}selected{% endif %}>All position players</option>
       <option value="pitcher" {% if pos_arg in ('pitcher','p') %}selected{% endif %}>Pitchers (when batting)</option>
@@ -107,29 +107,29 @@
   {% endif %}
 
   <div>
-    <label class="form-label" for="f-q">Search name</label>
-    <input id="f-q" type="text" name="q" value="{{ name_query }}" class="form-control form-control-sm" placeholder="e.g. Smith">
+    <label class="label" for="f-q">Search name</label>
+    <input id="f-q" type="text" name="q" value="{{ name_query }}" class="input" placeholder="e.g. Smith">
   </div>
   {% if side == 'bat' %}
   <div>
-    <label class="form-label" for="f-min">Min PA</label>
-    <input id="f-min" type="number" name="min_pa" value="{{ min_pa or '' }}" class="form-control form-control-sm" min="0" style="width:6rem">
+    <label class="label" for="f-min">Min PA</label>
+    <input id="f-min" type="number" name="min_pa" value="{{ min_pa or '' }}" class="input" min="0" style="width:6rem">
   </div>
   {% else %}
   <div>
-    <label class="form-label" for="f-min">Min outs</label>
-    <input id="f-min" type="number" name="min_outs" value="{{ min_outs or '' }}" class="form-control form-control-sm" min="0" style="width:6rem">
+    <label class="label" for="f-min">Min outs</label>
+    <input id="f-min" type="number" name="min_outs" value="{{ min_outs or '' }}" class="input" min="0" style="width:6rem">
   </div>
   {% endif %}
-  <div class="form-check pb-1">
-    <input class="form-check-input" type="checkbox" id="qualified" name="qualified" value="1" {% if qualified %}checked{% endif %}>
-    <label class="form-check-label small" for="qualified" style="text-transform:none;letter-spacing:0">
-      Qualified <span class="text-secondary">(≥ {{ qual_pa if side == 'bat' else qual_outs }} {{ 'PA' if side == 'bat' else 'outs' }})</span>
+  <div class="flex items-center gap-2 pb-1">
+    <input type="checkbox" id="qualified" name="qualified" value="1" {% if qualified %}checked{% endif %}>
+    <label class="label text-xs" for="qualified" style="text-transform:none;letter-spacing:0">
+      Qualified <span class="text-muted-foreground">(≥ {{ qual_pa if side == 'bat' else qual_outs }} {{ 'PA' if side == 'bat' else 'outs' }})</span>
     </label>
   </div>
   <div class="ms-auto">
-    <button class="btn btn-primary btn-sm">Apply</button>
-    <a href="{{ url_for('stats_browse', side=side, view=view) }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    <button class="btn" data-variant="primary" data-size="sm">Apply</button>
+    <a href="{{ url_for('stats_browse', side=side, view=view) }}" class="btn" data-variant="outline" data-size="sm">Reset</a>
   </div>
 </form>
 
@@ -138,143 +138,143 @@
 {# ====================================================================
    BATTING — three view modes
    ==================================================================== #}
-<div class="panel">
-  <div class="panel-head">
+<div class="si-block">
+  <div class="si-title">
     <span>Batting · {{ view|title }}</span>
-    <span class="ms-auto sub">{{ batters|length }} rows · click headers to sort</span>
+    <span class="ms-auto si-m">{{ batters|length }} rows · click headers to sort</span>
   </div>
   {% if batters %}
-  <div class="table-responsive">
+  <div class="table-container">
 
   {% if view == 'standard' %}
   {# Locked 10-col Standard view: G, PA, H, HR, RBI, BB, SO, PAVG, OPS, OPS+.
      Three column groups separated by extra padding via .col-group-end:
      identity | counting | rate. Bold the headline cells (PAVG, OPS, OPS+). #}
-  <table class="table dense-table sortable mb-0">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
-      <th>Name</th><th>Tm</th><th class="col-group-end">Pos</th>
-      <th class="num">G</th><th class="num">PA</th>
-      <th class="num">H</th><th class="num">HR</th><th class="num">RBI</th>
-      <th class="num">BB</th><th class="num col-group-end">SO</th>
-      <th class="num fw-bold" title="Plate Average — H / PA">PAVG</th>
-      <th class="num fw-bold">OPS</th>
-      <th class="num fw-bold" title="OPS relative to league avg (100 = avg)">OPS+</th>
+      <th>Name</th><th>Tm</th><th class="si-groupend">Pos</th>
+      <th class="si-num">G</th><th class="si-num">PA</th>
+      <th class="si-num">H</th><th class="si-num">HR</th><th class="si-num">RBI</th>
+      <th class="si-num">BB</th><th class="si-num si-groupend">SO</th>
+      <th class="si-num font-semibold" title="Plate Average — H / PA">PAVG</th>
+      <th class="si-num font-semibold">OPS</th>
+      <th class="si-num font-semibold" title="OPS relative to league avg (100 = avg)">OPS+</th>
     </tr></thead>
     <tbody>
     {% for b in batters %}
     <tr>
       <td><a href="{{ url_for('player_detail', player_id=b.player_id) }}">{{ b.player_name }}</a></td>
-      <td><a href="{{ url_for('team_detail', team_id=b.team_id) }}" class="team-abbrev">{{ b.team_abbrev }}</a></td>
-      <td class="text-secondary col-group-end">{{ b.position }}</td>
-      <td class="num">{{ b.g or 0 }}</td>
-      <td class="num">{{ b.pa or 0 }}</td>
-      <td class="num fw-bold">{{ b.h or 0 }}</td>
-      <td class="num">{{ b.hr or 0 }}</td>
-      <td class="num">{{ b.rbi or 0 }}</td>
-      <td class="num">{{ b.bb or 0 }}</td>
-      <td class="num col-group-end">{{ b.k or 0 }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(b.pavg) }}">{{ '%.3f'|format(b.pavg) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(b.ops) }}">{{ '%.3f'|format(b.ops) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.1f'|format(b.ops_plus) }}">{{ b.ops_plus|round|int }}</td>
+      <td><a href="{{ url_for('team_detail', team_id=b.team_id) }}" class="si-b">{{ b.team_abbrev }}</a></td>
+      <td class="text-muted-foreground si-groupend">{{ b.position }}</td>
+      <td class="si-num">{{ b.g or 0 }}</td>
+      <td class="si-num">{{ b.pa or 0 }}</td>
+      <td class="si-num font-semibold">{{ b.h or 0 }}</td>
+      <td class="si-num">{{ b.hr or 0 }}</td>
+      <td class="si-num">{{ b.rbi or 0 }}</td>
+      <td class="si-num">{{ b.bb or 0 }}</td>
+      <td class="si-num si-groupend">{{ b.k or 0 }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(b.pavg) }}">{{ '%.3f'|format(b.pavg) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(b.ops) }}">{{ '%.3f'|format(b.ops) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.1f'|format(b.ops_plus) }}">{{ b.ops_plus|round|int }}</td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
 
   {% elif view == 'advanced' %}
-  <table class="table dense-table sortable mb-0">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
       <th>Name</th><th>Tm</th><th>Pos</th>
-      <th class="num" title="Power rating (0-100)">Pwr</th>
-      <th class="num" title="Contact rating (0-100): drives talent gate on run-chosen + 2C events">Con</th>
-      <th class="num" title="Eye rating (0-100): drives talent gate on run-chosen + 2C events">Eye</th>
-      <th class="num">G</th><th class="num">PA</th><th class="num">AB</th>
-      <th class="num">H</th><th class="num">HR</th><th class="num">RBI</th>
-      <th class="num">R</th><th class="num">BB</th><th class="num">SO</th><th class="num">HBP</th>
-      <th class="num">SB</th>
-      <th class="num">PAVG</th><th class="num">OBP</th><th class="num">SLG</th><th class="num">OPS</th>
-      <th class="num">OPS+</th><th class="num">wOBA</th><th class="num">wOBA+</th>
-      <th class="num" title="Park-adjusted league-relative runs created (100 = league avg at this park)">wRC+</th>
-      <th class="num" title="Pressure-Adjusted Impact">PAI</th>
-      <th class="num" title="True Run Rate Plus, 100 = average">TRR+</th>
-      <th class="num" title="Dead Out Avoidance">DOA%</th>
-      <th class="num">BAVG</th>
-      <th class="num" title="BAVG - PAVG; quantifies 2C-driven hit value">Δ2C</th>
-      <th class="num">ISO</th><th class="num">BABIP</th>
-      <th class="num">K%</th><th class="num">BB%</th><th class="num">HR%</th>
-      <th class="num" title="Second-Chance ABs (count, O27)">2C</th>
-      <th class="num" title="Hits credited on 2C events (subset of H)">2C-H</th>
-      <th class="num" title="2C events that produced a credited hit. Talent-weighted by eye vs pitcher.command on 2nd+ swing.">2C-Conv%</th>
-      <th class="num" title="RBI driven by 2C events">2C-RBI</th>
-      <th class="num" title="Share of total RBI driven by 2C; elite contact hitters should exceed league mean">2C-RBI%</th>
-      <th class="num" title="RBI per 2C event">2C-RBI/2C</th>
-      <th class="num" title="Foul-out rate">FO%</th>
-      <th class="num" title="Multi-hit AB rate">MhAB%</th>
-      <th class="num" title="Batting average (H/PA) with runners in scoring position">RISP-AVG</th>
-      <th class="num" title="OPS with runners in scoring position">RISP-OPS</th>
-      <th class="num" title="RBI driven in with RISP">RISP-RBI</th>
-      <th class="num" title="RBI per RISP plate appearance — cash-in rate">RISP-Conv</th>
-      <th class="num" title="Sacrifice bunts">SH</th>
-      <th class="num" title="Bunt singles (subset of hits)">Bunt H</th>
-      <th class="num" title="Squeeze RBI — runs driven home from third">Sqz RBI</th>
-      <th class="num">DRS</th><th class="num">dWAR</th><th class="num fw-bold">WAR</th>
+      <th class="si-num" title="Power rating (0-100)">Pwr</th>
+      <th class="si-num" title="Contact rating (0-100): drives talent gate on run-chosen + 2C events">Con</th>
+      <th class="si-num" title="Eye rating (0-100): drives talent gate on run-chosen + 2C events">Eye</th>
+      <th class="si-num">G</th><th class="si-num">PA</th><th class="si-num">AB</th>
+      <th class="si-num">H</th><th class="si-num">HR</th><th class="si-num">RBI</th>
+      <th class="si-num">R</th><th class="si-num">BB</th><th class="si-num">SO</th><th class="si-num">HBP</th>
+      <th class="si-num">SB</th>
+      <th class="si-num">PAVG</th><th class="si-num">OBP</th><th class="si-num">SLG</th><th class="si-num">OPS</th>
+      <th class="si-num">OPS+</th><th class="si-num">wOBA</th><th class="si-num">wOBA+</th>
+      <th class="si-num" title="Park-adjusted league-relative runs created (100 = league avg at this park)">wRC+</th>
+      <th class="si-num" title="Pressure-Adjusted Impact">PAI</th>
+      <th class="si-num" title="True Run Rate Plus, 100 = average">TRR+</th>
+      <th class="si-num" title="Dead Out Avoidance">DOA%</th>
+      <th class="si-num">BAVG</th>
+      <th class="si-num" title="BAVG - PAVG; quantifies 2C-driven hit value">Δ2C</th>
+      <th class="si-num">ISO</th><th class="si-num">BABIP</th>
+      <th class="si-num">K%</th><th class="si-num">BB%</th><th class="si-num">HR%</th>
+      <th class="si-num" title="Second-Chance ABs (count, O27)">2C</th>
+      <th class="si-num" title="Hits credited on 2C events (subset of H)">2C-H</th>
+      <th class="si-num" title="2C events that produced a credited hit. Talent-weighted by eye vs pitcher.command on 2nd+ swing.">2C-Conv%</th>
+      <th class="si-num" title="RBI driven by 2C events">2C-RBI</th>
+      <th class="si-num" title="Share of total RBI driven by 2C; elite contact hitters should exceed league mean">2C-RBI%</th>
+      <th class="si-num" title="RBI per 2C event">2C-RBI/2C</th>
+      <th class="si-num" title="Foul-out rate">FO%</th>
+      <th class="si-num" title="Multi-hit AB rate">MhAB%</th>
+      <th class="si-num" title="Batting average (H/PA) with runners in scoring position">RISP-AVG</th>
+      <th class="si-num" title="OPS with runners in scoring position">RISP-OPS</th>
+      <th class="si-num" title="RBI driven in with RISP">RISP-RBI</th>
+      <th class="si-num" title="RBI per RISP plate appearance — cash-in rate">RISP-Conv</th>
+      <th class="si-num" title="Sacrifice bunts">SH</th>
+      <th class="si-num" title="Bunt singles (subset of hits)">Bunt H</th>
+      <th class="si-num" title="Squeeze RBI — runs driven home from third">Sqz RBI</th>
+      <th class="si-num">DRS</th><th class="si-num">dWAR</th><th class="si-num font-semibold">WAR</th>
     </tr></thead>
     <tbody>
     {% for b in batters %}
     <tr>
       <td><a href="{{ url_for('player_detail', player_id=b.player_id) }}">{{ b.player_name }}</a></td>
-      <td><a href="{{ url_for('team_detail', team_id=b.team_id) }}" class="team-abbrev">{{ b.team_abbrev }}</a></td>
-      <td class="text-secondary">{{ b.position }}</td>
-      <td class="num">{{ b.r_power or 0 }}</td>
-      <td class="num">{{ b.r_contact or 0 }}</td>
-      <td class="num">{{ b.r_eye or 0 }}</td>
-      <td class="num">{{ b.g or 0 }}</td>
-      <td class="num">{{ b.pa or 0 }}</td>
-      <td class="num">{{ b.ab or 0 }}</td>
-      <td class="num fw-bold">{{ b.h or 0 }}</td>
-      <td class="num">{{ b.hr or 0 }}</td>
-      <td class="num">{{ b.rbi or 0 }}</td>
-      <td class="num">{{ b.r or 0 }}</td>
-      <td class="num">{{ b.bb or 0 }}</td>
-      <td class="num">{{ b.k or 0 }}</td>
-      <td class="num">{{ b.hbp or 0 }}</td>
-      <td class="num">{{ b.sb or 0 }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(b.pavg) }}">{{ '%.3f'|format(b.pavg) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.obp) }}">{{ '%.3f'|format(b.obp) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.slg) }}">{{ '%.3f'|format(b.slg) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(b.ops) }}">{{ '%.3f'|format(b.ops) }}</td>
-      <td class="num" data-sort-value="{{ '%.1f'|format(b.ops_plus) }}">{{ b.ops_plus|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.woba) }}">{{ '%.3f'|format(b.woba) }}</td>
-      <td class="num" data-sort-value="{{ '%.1f'|format(b.woba_plus) }}">{{ b.woba_plus|round|int }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.1f'|format(b.wrc_plus or 100) }}">{{ (b.wrc_plus or 100)|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(b.pai or 0) }}">{% if b.pai is not none %}{{ '%+.2f'|format(b.pai) }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ b.trr_plus or 0 }}">{% if b.trr_plus is not none %}{{ b.trr_plus|round|int }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.1f'|format(b.dead_out_avoid_pct or 0) }}">{% if b.dead_out_avoid_pct is not none %}{{ '%.1f'|format(b.dead_out_avoid_pct) }}%{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.bavg) }}">{{ '%.3f'|format(b.bavg) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.stay_diff) }}">{{ '%+.3f'|format(b.stay_diff) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.iso) }}">{{ '%.3f'|format(b.iso) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.babip) }}">{{ '%.3f'|format(b.babip) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.k_pct) }}">{{ '%.1f'|format(b.k_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.bb_pct) }}">{{ '%.1f'|format(b.bb_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.hr_pct) }}">{{ '%.1f'|format(b.hr_pct * 100) }}%</td>
-      <td class="num">{{ b.stays or 0 }}</td>
-      <td class="num">{{ b.stay_hits or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.stay_conv_pct) }}">{{ '%.1f'|format(b.stay_conv_pct * 100) }}%</td>
-      <td class="num">{{ b.stay_rbi or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.stay_rbi_pct) }}">{{ '%.1f'|format(b.stay_rbi_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(b.stay_rbi_per_stay) }}">{{ '%.2f'|format(b.stay_rbi_per_stay) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.fo_pct) }}">{{ '%.1f'|format(b.fo_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.mhab_pct) }}">{{ '%.1f'|format(b.mhab_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.risp_pavg or 0) }}">{{ '%.3f'|format(b.risp_pavg or 0) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(b.risp_ops or 0) }}">{{ '%.3f'|format(b.risp_ops or 0) }}</td>
-      <td class="num">{{ b.risp_rbi or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.risp_conv or 0) }}">{{ '%.2f'|format(b.risp_conv or 0) }}</td>
-      <td class="num">{{ b.sh or 0 }}</td>
-      <td class="num">{{ b.bunt_hits or 0 }}</td>
-      <td class="num">{{ b.sqz_rbi or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(b.drs) }}">{{ '%+.1f'|format(b.drs) }}</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(b.dwar) }}">{{ '%+.2f'|format(b.dwar) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.3f'|format(b.war) }}">{{ '%.2f'|format(b.war) }}</td>
+      <td><a href="{{ url_for('team_detail', team_id=b.team_id) }}" class="si-b">{{ b.team_abbrev }}</a></td>
+      <td class="text-muted-foreground">{{ b.position }}</td>
+      <td class="si-num">{{ b.r_power or 0 }}</td>
+      <td class="si-num">{{ b.r_contact or 0 }}</td>
+      <td class="si-num">{{ b.r_eye or 0 }}</td>
+      <td class="si-num">{{ b.g or 0 }}</td>
+      <td class="si-num">{{ b.pa or 0 }}</td>
+      <td class="si-num">{{ b.ab or 0 }}</td>
+      <td class="si-num font-semibold">{{ b.h or 0 }}</td>
+      <td class="si-num">{{ b.hr or 0 }}</td>
+      <td class="si-num">{{ b.rbi or 0 }}</td>
+      <td class="si-num">{{ b.r or 0 }}</td>
+      <td class="si-num">{{ b.bb or 0 }}</td>
+      <td class="si-num">{{ b.k or 0 }}</td>
+      <td class="si-num">{{ b.hbp or 0 }}</td>
+      <td class="si-num">{{ b.sb or 0 }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(b.pavg) }}">{{ '%.3f'|format(b.pavg) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.obp) }}">{{ '%.3f'|format(b.obp) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.slg) }}">{{ '%.3f'|format(b.slg) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(b.ops) }}">{{ '%.3f'|format(b.ops) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.1f'|format(b.ops_plus) }}">{{ b.ops_plus|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.woba) }}">{{ '%.3f'|format(b.woba) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.1f'|format(b.woba_plus) }}">{{ b.woba_plus|round|int }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.1f'|format(b.wrc_plus or 100) }}">{{ (b.wrc_plus or 100)|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(b.pai or 0) }}">{% if b.pai is not none %}{{ '%+.2f'|format(b.pai) }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ b.trr_plus or 0 }}">{% if b.trr_plus is not none %}{{ b.trr_plus|round|int }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.1f'|format(b.dead_out_avoid_pct or 0) }}">{% if b.dead_out_avoid_pct is not none %}{{ '%.1f'|format(b.dead_out_avoid_pct) }}%{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.bavg) }}">{{ '%.3f'|format(b.bavg) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.stay_diff) }}">{{ '%+.3f'|format(b.stay_diff) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.iso) }}">{{ '%.3f'|format(b.iso) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.babip) }}">{{ '%.3f'|format(b.babip) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.k_pct) }}">{{ '%.1f'|format(b.k_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.bb_pct) }}">{{ '%.1f'|format(b.bb_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.hr_pct) }}">{{ '%.1f'|format(b.hr_pct * 100) }}%</td>
+      <td class="si-num">{{ b.stays or 0 }}</td>
+      <td class="si-num">{{ b.stay_hits or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.stay_conv_pct) }}">{{ '%.1f'|format(b.stay_conv_pct * 100) }}%</td>
+      <td class="si-num">{{ b.stay_rbi or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.stay_rbi_pct) }}">{{ '%.1f'|format(b.stay_rbi_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(b.stay_rbi_per_stay) }}">{{ '%.2f'|format(b.stay_rbi_per_stay) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.fo_pct) }}">{{ '%.1f'|format(b.fo_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.mhab_pct) }}">{{ '%.1f'|format(b.mhab_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.risp_pavg or 0) }}">{{ '%.3f'|format(b.risp_pavg or 0) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(b.risp_ops or 0) }}">{{ '%.3f'|format(b.risp_ops or 0) }}</td>
+      <td class="si-num">{{ b.risp_rbi or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.risp_conv or 0) }}">{{ '%.2f'|format(b.risp_conv or 0) }}</td>
+      <td class="si-num">{{ b.sh or 0 }}</td>
+      <td class="si-num">{{ b.bunt_hits or 0 }}</td>
+      <td class="si-num">{{ b.sqz_rbi or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(b.drs) }}">{{ '%+.1f'|format(b.drs) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(b.dwar) }}">{{ '%+.2f'|format(b.dwar) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.3f'|format(b.war) }}">{{ '%.2f'|format(b.war) }}</td>
     </tr>
     {% endfor %}
     </tbody>
@@ -283,136 +283,136 @@
   {% elif view == 'xo' %}
   {# XO Crossover — MLB-equivalent rate stats. Each value is the O27 rate
      z-anchored to MLB mean+spread; rank order matches the native stat. #}
-  <table class="table dense-table sortable mb-0">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
-      <th>Name</th><th>Tm</th><th class="col-group-end">Pos</th>
-      <th class="num">G</th><th class="num col-group-end">PA</th>
-      <th class="num" title="MLB-equivalent batting average">AVG</th>
-      <th class="num" title="MLB-equivalent on-base percentage">OBP</th>
-      <th class="num" title="MLB-equivalent slugging">SLG</th>
-      <th class="num fw-bold" title="MLB-equivalent OPS">OPS</th>
-      <th class="num" title="MLB-equivalent wOBA">wOBA</th>
-      <th class="num" title="MLB-equivalent BABIP">BABIP</th>
+      <th>Name</th><th>Tm</th><th class="si-groupend">Pos</th>
+      <th class="si-num">G</th><th class="si-num si-groupend">PA</th>
+      <th class="si-num" title="MLB-equivalent batting average">AVG</th>
+      <th class="si-num" title="MLB-equivalent on-base percentage">OBP</th>
+      <th class="si-num" title="MLB-equivalent slugging">SLG</th>
+      <th class="si-num font-semibold" title="MLB-equivalent OPS">OPS</th>
+      <th class="si-num" title="MLB-equivalent wOBA">wOBA</th>
+      <th class="si-num" title="MLB-equivalent BABIP">BABIP</th>
     </tr></thead>
     <tbody>
     {% for b in batters %}
     <tr>
       <td><a href="{{ url_for('player_detail', player_id=b.player_id) }}">{{ b.player_name }}</a></td>
-      <td><a href="{{ url_for('team_detail', team_id=b.team_id) }}" class="team-abbrev">{{ b.team_abbrev }}</a></td>
-      <td class="text-secondary col-group-end">{{ b.position }}</td>
-      <td class="num">{{ b.g or 0 }}</td>
-      <td class="num col-group-end">{{ b.pa or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.xo.avg or 0) }}">{{ '%.3f'|format(b.xo.avg or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.xo.obp or 0) }}">{{ '%.3f'|format(b.xo.obp or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.xo.slg or 0) }}">{{ '%.3f'|format(b.xo.slg or 0) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(b.xo.ops or 0) }}">{{ '%.3f'|format(b.xo.ops or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.xo.woba or 0) }}">{{ '%.3f'|format(b.xo.woba or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.xo.babip or 0) }}">{{ '%.3f'|format(b.xo.babip or 0) }}</td>
+      <td><a href="{{ url_for('team_detail', team_id=b.team_id) }}" class="si-b">{{ b.team_abbrev }}</a></td>
+      <td class="text-muted-foreground si-groupend">{{ b.position }}</td>
+      <td class="si-num">{{ b.g or 0 }}</td>
+      <td class="si-num si-groupend">{{ b.pa or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.xo.avg or 0) }}">{{ '%.3f'|format(b.xo.avg or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.xo.obp or 0) }}">{{ '%.3f'|format(b.xo.obp or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.xo.slg or 0) }}">{{ '%.3f'|format(b.xo.slg or 0) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(b.xo.ops or 0) }}">{{ '%.3f'|format(b.xo.ops or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.xo.woba or 0) }}">{{ '%.3f'|format(b.xo.woba or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.xo.babip or 0) }}">{{ '%.3f'|format(b.xo.babip or 0) }}</td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
 
   {% else %}{# view == 'all' — every persisted + derived column #}
-  <table class="table dense-table sortable mb-0">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
       <th>Name</th><th>Tm</th><th>Pos</th>
-      <th class="num">G</th><th class="num">PA</th><th class="num">AB</th>
-      <th class="num">H</th><th class="num">2B</th><th class="num">3B</th><th class="num">HR</th>
-      <th class="num">R</th><th class="num">RBI</th><th class="num">BB</th><th class="num">SO</th>
-      <th class="num">HBP</th>
-      <th class="num">SB</th><th class="num">CS</th>
-      <th class="num" title="Times reached on error">ROE</th>
-      <th class="num">FO</th>
-      <th class="num" title="Second-Chance ABs — chose 2C over run on contact (O27)">2C</th>
-      <th class="num" title="Multi-hit AB count">MhAB</th>
-      <th class="num" title="Hits credited on 2C events">2C-H</th>
-      <th class="num" title="2C events that produced a credited hit">2C-Conv%</th>
-      <th class="num" title="RBI on 2C decisions">2C-RBI</th>
-      <th class="num" title="Share of total RBI driven by 2C">2C-RBI%</th>
-      <th class="num" title="RBI per 2C event">2C-RBI/2C</th>
-      <th class="num" title="Putouts as fielder">PO</th>
-      <th class="num" title="Errors committed">E</th>
-      <th class="num">PAVG</th><th class="num">OBP</th><th class="num">SLG</th><th class="num">OPS</th>
-      <th class="num">OPS+</th><th class="num">wOBA</th><th class="num">wOBA+</th>
-      <th class="num" title="Park-adjusted league-relative runs created (100 = league avg at this park)">wRC+</th>
-      <th class="num">BAVG</th><th class="num" title="BAVG - PAVG">Δ2C</th>
-      <th class="num">ISO</th><th class="num">BABIP</th>
-      <th class="num">K%</th><th class="num">BB%</th><th class="num">HR%</th><th class="num">BB/K</th>
-      <th class="num" title="Second-Chance ABs per 100 PA — O27 rate">2C/100</th><th class="num">FO%</th><th class="num">MhAB%</th><th class="num">SB%</th>
-      <th class="num" title="RISP batting average (H/PA)">RISP-AVG</th><th class="num" title="On-base with RISP">RISP-OBP</th><th class="num" title="Slugging with RISP">RISP-SLG</th><th class="num" title="OPS with RISP">RISP-OPS</th><th class="num" title="RBI per RISP PA — cash-in rate">RISP-Conv</th>
-      <th class="num" title="Sacrifice bunts">SH</th><th class="num" title="Bunt singles">Bunt H</th><th class="num" title="Squeeze RBI">Sqz RBI</th>
-      <th class="num">Def</th><th class="num">DRS</th><th class="num">dWAR</th>
-      <th class="num">oVORP</th><th class="num">oWAR</th><th class="num">WAR</th>
+      <th class="si-num">G</th><th class="si-num">PA</th><th class="si-num">AB</th>
+      <th class="si-num">H</th><th class="si-num">2B</th><th class="si-num">3B</th><th class="si-num">HR</th>
+      <th class="si-num">R</th><th class="si-num">RBI</th><th class="si-num">BB</th><th class="si-num">SO</th>
+      <th class="si-num">HBP</th>
+      <th class="si-num">SB</th><th class="si-num">CS</th>
+      <th class="si-num" title="Times reached on error">ROE</th>
+      <th class="si-num">FO</th>
+      <th class="si-num" title="Second-Chance ABs — chose 2C over run on contact (O27)">2C</th>
+      <th class="si-num" title="Multi-hit AB count">MhAB</th>
+      <th class="si-num" title="Hits credited on 2C events">2C-H</th>
+      <th class="si-num" title="2C events that produced a credited hit">2C-Conv%</th>
+      <th class="si-num" title="RBI on 2C decisions">2C-RBI</th>
+      <th class="si-num" title="Share of total RBI driven by 2C">2C-RBI%</th>
+      <th class="si-num" title="RBI per 2C event">2C-RBI/2C</th>
+      <th class="si-num" title="Putouts as fielder">PO</th>
+      <th class="si-num" title="Errors committed">E</th>
+      <th class="si-num">PAVG</th><th class="si-num">OBP</th><th class="si-num">SLG</th><th class="si-num">OPS</th>
+      <th class="si-num">OPS+</th><th class="si-num">wOBA</th><th class="si-num">wOBA+</th>
+      <th class="si-num" title="Park-adjusted league-relative runs created (100 = league avg at this park)">wRC+</th>
+      <th class="si-num">BAVG</th><th class="si-num" title="BAVG - PAVG">Δ2C</th>
+      <th class="si-num">ISO</th><th class="si-num">BABIP</th>
+      <th class="si-num">K%</th><th class="si-num">BB%</th><th class="si-num">HR%</th><th class="si-num">BB/K</th>
+      <th class="si-num" title="Second-Chance ABs per 100 PA — O27 rate">2C/100</th><th class="si-num">FO%</th><th class="si-num">MhAB%</th><th class="si-num">SB%</th>
+      <th class="si-num" title="RISP batting average (H/PA)">RISP-AVG</th><th class="si-num" title="On-base with RISP">RISP-OBP</th><th class="si-num" title="Slugging with RISP">RISP-SLG</th><th class="si-num" title="OPS with RISP">RISP-OPS</th><th class="si-num" title="RBI per RISP PA — cash-in rate">RISP-Conv</th>
+      <th class="si-num" title="Sacrifice bunts">SH</th><th class="si-num" title="Bunt singles">Bunt H</th><th class="si-num" title="Squeeze RBI">Sqz RBI</th>
+      <th class="si-num">Def</th><th class="si-num">DRS</th><th class="si-num">dWAR</th>
+      <th class="si-num">oVORP</th><th class="si-num">oWAR</th><th class="si-num">WAR</th>
     </tr></thead>
     <tbody>
     {% for b in batters %}
     <tr>
       <td><a href="{{ url_for('player_detail', player_id=b.player_id) }}">{{ b.player_name }}</a></td>
-      <td><a href="{{ url_for('team_detail', team_id=b.team_id) }}" class="team-abbrev">{{ b.team_abbrev }}</a></td>
-      <td class="text-secondary">{{ b.position }}</td>
-      <td class="num">{{ b.g or 0 }}</td>
-      <td class="num">{{ b.pa or 0 }}</td>
-      <td class="num">{{ b.ab or 0 }}</td>
-      <td class="num fw-bold">{{ b.h or 0 }}</td>
-      <td class="num">{{ b.d2 or 0 }}</td>
-      <td class="num">{{ b.d3 or 0 }}</td>
-      <td class="num">{{ b.hr or 0 }}</td>
-      <td class="num">{{ b.r or 0 }}</td>
-      <td class="num">{{ b.rbi or 0 }}</td>
-      <td class="num">{{ b.bb or 0 }}</td>
-      <td class="num">{{ b.k or 0 }}</td>
-      <td class="num">{{ b.hbp or 0 }}</td>
-      <td class="num">{{ b.sb or 0 }}</td>
-      <td class="num">{{ b.cs or 0 }}</td>
-      <td class="num">{{ b.roe or 0 }}</td>
-      <td class="num">{{ b.fo or 0 }}</td>
-      <td class="num">{{ b.stays or 0 }}</td>
-      <td class="num">{{ b.mhab or 0 }}</td>
-      <td class="num">{{ b.stay_hits or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.stay_conv_pct) }}">{{ '%.1f'|format(b.stay_conv_pct * 100) }}%</td>
-      <td class="num">{{ b.stay_rbi or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.stay_rbi_pct) }}">{{ '%.1f'|format(b.stay_rbi_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(b.stay_rbi_per_stay) }}">{{ '%.2f'|format(b.stay_rbi_per_stay) }}</td>
-      <td class="num">{{ b.po or 0 }}</td>
-      <td class="num">{{ b.e or 0 }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(b.pavg) }}">{{ '%.3f'|format(b.pavg) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.obp) }}">{{ '%.3f'|format(b.obp) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.slg) }}">{{ '%.3f'|format(b.slg) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.ops) }}">{{ '%.3f'|format(b.ops) }}</td>
-      <td class="num" data-sort-value="{{ '%.1f'|format(b.ops_plus) }}">{{ b.ops_plus|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.woba) }}">{{ '%.3f'|format(b.woba) }}</td>
-      <td class="num" data-sort-value="{{ '%.1f'|format(b.woba_plus) }}">{{ b.woba_plus|round|int }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.1f'|format(b.wrc_plus or 100) }}">{{ (b.wrc_plus or 100)|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(b.pai or 0) }}">{% if b.pai is not none %}{{ '%+.2f'|format(b.pai) }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ b.trr_plus or 0 }}">{% if b.trr_plus is not none %}{{ b.trr_plus|round|int }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.1f'|format(b.dead_out_avoid_pct or 0) }}">{% if b.dead_out_avoid_pct is not none %}{{ '%.1f'|format(b.dead_out_avoid_pct) }}%{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.bavg) }}">{{ '%.3f'|format(b.bavg) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.stay_diff) }}">{{ '%+.3f'|format(b.stay_diff) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.iso) }}">{{ '%.3f'|format(b.iso) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.babip) }}">{{ '%.3f'|format(b.babip) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.k_pct) }}">{{ '%.1f'|format(b.k_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.bb_pct) }}">{{ '%.1f'|format(b.bb_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.hr_pct) }}">{{ '%.1f'|format(b.hr_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(b.bb_k) }}">{{ '%.2f'|format(b.bb_k) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.stay_pct) }}">{{ '%.2f'|format(b.stay_pct * 100) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.fo_pct) }}">{{ '%.1f'|format(b.fo_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.mhab_pct) }}">{{ '%.1f'|format(b.mhab_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.sb_pct) }}">{% if (b.sb + b.cs) > 0 %}{{ '%.1f'|format(b.sb_pct * 100) }}%{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.risp_pavg or 0) }}">{{ '%.3f'|format(b.risp_pavg or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.risp_obp or 0) }}">{{ '%.3f'|format(b.risp_obp or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.risp_slg or 0) }}">{{ '%.3f'|format(b.risp_slg or 0) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(b.risp_ops or 0) }}">{{ '%.3f'|format(b.risp_ops or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.risp_conv or 0) }}">{{ '%.2f'|format(b.risp_conv or 0) }}</td>
-      <td class="num">{{ b.sh or 0 }}</td>
-      <td class="num">{{ b.bunt_hits or 0 }}</td>
-      <td class="num">{{ b.sqz_rbi or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(b.pos_def) }}">{{ '%.3f'|format(b.pos_def) }}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(b.drs) }}">{{ '%+.1f'|format(b.drs) }}</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(b.dwar) }}">{{ '%+.2f'|format(b.dwar) }}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(b.vorp) }}">{{ '%.1f'|format(b.vorp) }}</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(b.war_off) }}">{{ '%.2f'|format(b.war_off) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.3f'|format(b.war) }}">{{ '%.2f'|format(b.war) }}</td>
+      <td><a href="{{ url_for('team_detail', team_id=b.team_id) }}" class="si-b">{{ b.team_abbrev }}</a></td>
+      <td class="text-muted-foreground">{{ b.position }}</td>
+      <td class="si-num">{{ b.g or 0 }}</td>
+      <td class="si-num">{{ b.pa or 0 }}</td>
+      <td class="si-num">{{ b.ab or 0 }}</td>
+      <td class="si-num font-semibold">{{ b.h or 0 }}</td>
+      <td class="si-num">{{ b.d2 or 0 }}</td>
+      <td class="si-num">{{ b.d3 or 0 }}</td>
+      <td class="si-num">{{ b.hr or 0 }}</td>
+      <td class="si-num">{{ b.r or 0 }}</td>
+      <td class="si-num">{{ b.rbi or 0 }}</td>
+      <td class="si-num">{{ b.bb or 0 }}</td>
+      <td class="si-num">{{ b.k or 0 }}</td>
+      <td class="si-num">{{ b.hbp or 0 }}</td>
+      <td class="si-num">{{ b.sb or 0 }}</td>
+      <td class="si-num">{{ b.cs or 0 }}</td>
+      <td class="si-num">{{ b.roe or 0 }}</td>
+      <td class="si-num">{{ b.fo or 0 }}</td>
+      <td class="si-num">{{ b.stays or 0 }}</td>
+      <td class="si-num">{{ b.mhab or 0 }}</td>
+      <td class="si-num">{{ b.stay_hits or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.stay_conv_pct) }}">{{ '%.1f'|format(b.stay_conv_pct * 100) }}%</td>
+      <td class="si-num">{{ b.stay_rbi or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.stay_rbi_pct) }}">{{ '%.1f'|format(b.stay_rbi_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(b.stay_rbi_per_stay) }}">{{ '%.2f'|format(b.stay_rbi_per_stay) }}</td>
+      <td class="si-num">{{ b.po or 0 }}</td>
+      <td class="si-num">{{ b.e or 0 }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(b.pavg) }}">{{ '%.3f'|format(b.pavg) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.obp) }}">{{ '%.3f'|format(b.obp) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.slg) }}">{{ '%.3f'|format(b.slg) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.ops) }}">{{ '%.3f'|format(b.ops) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.1f'|format(b.ops_plus) }}">{{ b.ops_plus|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.woba) }}">{{ '%.3f'|format(b.woba) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.1f'|format(b.woba_plus) }}">{{ b.woba_plus|round|int }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.1f'|format(b.wrc_plus or 100) }}">{{ (b.wrc_plus or 100)|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(b.pai or 0) }}">{% if b.pai is not none %}{{ '%+.2f'|format(b.pai) }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ b.trr_plus or 0 }}">{% if b.trr_plus is not none %}{{ b.trr_plus|round|int }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.1f'|format(b.dead_out_avoid_pct or 0) }}">{% if b.dead_out_avoid_pct is not none %}{{ '%.1f'|format(b.dead_out_avoid_pct) }}%{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.bavg) }}">{{ '%.3f'|format(b.bavg) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.stay_diff) }}">{{ '%+.3f'|format(b.stay_diff) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.iso) }}">{{ '%.3f'|format(b.iso) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.babip) }}">{{ '%.3f'|format(b.babip) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.k_pct) }}">{{ '%.1f'|format(b.k_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.bb_pct) }}">{{ '%.1f'|format(b.bb_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.hr_pct) }}">{{ '%.1f'|format(b.hr_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(b.bb_k) }}">{{ '%.2f'|format(b.bb_k) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.stay_pct) }}">{{ '%.2f'|format(b.stay_pct * 100) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.fo_pct) }}">{{ '%.1f'|format(b.fo_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.mhab_pct) }}">{{ '%.1f'|format(b.mhab_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.sb_pct) }}">{% if (b.sb + b.cs) > 0 %}{{ '%.1f'|format(b.sb_pct * 100) }}%{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.risp_pavg or 0) }}">{{ '%.3f'|format(b.risp_pavg or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.risp_obp or 0) }}">{{ '%.3f'|format(b.risp_obp or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.risp_slg or 0) }}">{{ '%.3f'|format(b.risp_slg or 0) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(b.risp_ops or 0) }}">{{ '%.3f'|format(b.risp_ops or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.risp_conv or 0) }}">{{ '%.2f'|format(b.risp_conv or 0) }}</td>
+      <td class="si-num">{{ b.sh or 0 }}</td>
+      <td class="si-num">{{ b.bunt_hits or 0 }}</td>
+      <td class="si-num">{{ b.sqz_rbi or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(b.pos_def) }}">{{ '%.3f'|format(b.pos_def) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(b.drs) }}">{{ '%+.1f'|format(b.drs) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(b.dwar) }}">{{ '%+.2f'|format(b.dwar) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(b.vorp) }}">{{ '%.1f'|format(b.vorp) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(b.war_off) }}">{{ '%.2f'|format(b.war_off) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.3f'|format(b.war) }}">{{ '%.2f'|format(b.war) }}</td>
     </tr>
     {% endfor %}
     </tbody>
@@ -421,7 +421,7 @@
 
   </div>
   {% else %}
-  <div class="panel-body text-center text-secondary small">No batters match this filter.</div>
+  <div class="text-center text-muted-foreground text-xs">No batters match this filter.</div>
   {% endif %}
 </div>
 
@@ -430,129 +430,129 @@
 {# ====================================================================
    PITCHING — three view modes
    ==================================================================== #}
-<div class="panel">
-  <div class="panel-head">
+<div class="si-block">
+  <div class="si-title">
     <span>Pitching · {{ view|title }}</span>
-    <span class="ms-auto sub">{{ pitchers|length }} rows · click headers to sort</span>
+    <span class="ms-auto si-m">{{ pitchers|length }} rows · click headers to sort</span>
   </div>
   {% if pitchers %}
-  <div class="table-responsive">
+  <div class="table-container">
 
   {% if view == 'standard' %}
   {# Locked 10-col Standard view: G, GS, W, L, OUT, K, BB, xRA, xRA, K-BB%.
      Identity | record | counting | rate (rate group bolded). #}
-  <table class="table dense-table sortable mb-0">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
-      <th>Name</th><th class="col-group-end">Tm</th>
-      <th class="num">G</th><th class="num">GS</th>
-      <th class="num">W</th><th class="num col-group-end">L</th>
-      <th class="num">Outs</th>
-      <th class="num">K</th><th class="num col-group-end">BB</th>
-      <th class="num fw-bold" title="Expected Runs Allowed — non-negative linear weights, anchored to league RA/27">xRA</th>
-      <th class="num fw-bold" title="(K - BB) / BF — quick-read dominance signal">K-BB%</th>
+      <th>Name</th><th class="si-groupend">Tm</th>
+      <th class="si-num">G</th><th class="si-num">GS</th>
+      <th class="si-num">W</th><th class="si-num si-groupend">L</th>
+      <th class="si-num">Outs</th>
+      <th class="si-num">K</th><th class="si-num si-groupend">BB</th>
+      <th class="si-num font-semibold" title="Expected Runs Allowed — non-negative linear weights, anchored to league RA/27">xRA</th>
+      <th class="si-num font-semibold" title="(K - BB) / BF — quick-read dominance signal">K-BB%</th>
     </tr></thead>
     <tbody>
     {% for p in pitchers %}
     <tr>
       <td><a href="{{ url_for('player_detail', player_id=p.player_id) }}">{{ p.player_name }}</a></td>
-      <td class="col-group-end"><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="team-abbrev">{{ p.team_abbrev }}</a></td>
-      <td class="num">{{ p.g or 0 }}</td>
-      <td class="num">{{ p.gs or 0 }}</td>
-      <td class="num">{{ p.w or 0 }}</td>
-      <td class="num col-group-end">{{ p.l or 0 }}</td>
-      <td class="num">{{ p.outs or 0 }}</td>
-      <td class="num fw-bold">{{ p.k or 0 }}</td>
-      <td class="num col-group-end">{{ p.bb or 0 }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(p.xra or 0) }}">{{ '%.2f'|format(p.xra or 0) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(p.k_minus_bb_pct or 0) }}">{{ '%.1f'|format((p.k_minus_bb_pct or 0) * 100) }}%</td>
+      <td class="si-groupend"><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="si-b">{{ p.team_abbrev }}</a></td>
+      <td class="si-num">{{ p.g or 0 }}</td>
+      <td class="si-num">{{ p.gs or 0 }}</td>
+      <td class="si-num">{{ p.w or 0 }}</td>
+      <td class="si-num si-groupend">{{ p.l or 0 }}</td>
+      <td class="si-num">{{ p.outs or 0 }}</td>
+      <td class="si-num font-semibold">{{ p.k or 0 }}</td>
+      <td class="si-num si-groupend">{{ p.bb or 0 }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(p.xra or 0) }}">{{ '%.2f'|format(p.xra or 0) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(p.k_minus_bb_pct or 0) }}">{{ '%.1f'|format((p.k_minus_bb_pct or 0) * 100) }}%</td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
 
   {% elif view == 'advanced' %}
-  <table class="table dense-table sortable mb-0">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
       <th>Name</th><th>Tm</th>
-      <th class="num" title="Stuff (pitcher_skill, 0-100): swing-and-miss / contact dominance">Stf</th>
-      <th class="num" title="Command (0-100): drives talent gate on contact events from the pitcher side">Cmd</th>
-      <th class="num" title="Movement (0-100): bias contact toward weak / ground-out">Mov</th>
-      <th class="num" title="Stamina (0-100): durability across the arc">Sta</th>
-      <th class="num">G</th><th class="num">GS</th>
-      <th class="num">W</th><th class="num">L</th>
-      <th class="num">BF</th><th class="num">Outs</th>
-      <th class="num">H</th><th class="num">R</th><th class="num">ER</th>
-      <th class="num">BB</th><th class="num">K</th><th class="num">HR</th><th class="num">FO</th>
-      <th class="num">P</th>
-      <th class="num" title="Park-adjusted league-relative xRA (100 = league avg at this park, higher = better)">xRA+</th>
-      <th class="num">xRA</th><th class="num">Decay</th>
-      <th class="num" title="Arc-3 K% (incl foul-outs) — useful for short-relief specialists who never see arc-1 sample, so Decay is undefined for them">LateK%</th>
-      <th class="num" title="Inherited-runner stop rate: (IR − IR-scored) / IR. Cleanup skill on runners inherited at entry; higher = better.">IR-Stop%</th>
-      <th class="num" title="Earned runs per batter faced in the final arc (outs 19-27); lower = better finisher.">Late ER/BF</th>
-      <th class="num" title="Terminal Outs — outs recorded entering with a lead, holding it, and finishing the game.">TO</th>
-      <th class="num" title="Quality Finishes — 9+-out finishes never trailing.">QF</th>
-      <th class="num" title="Lead-Retention Average — share of lead-entries held on his watch, as a rate.">LRA</th>
-      <th class="num">GSc</th><th class="num">GSc+</th>
-      <th class="num" title="Z-score Game Score (100 / 15 scale). Cross-league-size comparable in mean AND spread.">GSc Idx</th>
-      <th class="num">OS+</th>
-      <th class="num" title="Expected outs per 27 BF, including PP hits saved">xO/27</th>
-      <th class="num" title="Dead Out Percentage — dead outs / outs recorded">DO%</th>
-      <th class="num">K%</th><th class="num">BB%</th><th class="num">HR%</th>
-      <th class="num">oAVG</th><th class="num">BABIP</th>
-      <th class="num" title="Outs per pitch">O/P</th>
-      <th class="num" title="Pitches per BF">P/BF</th>
-      <th class="num" title="Foul-outs induced per BF">FO%</th>
-      <th class="num">VORP</th>
-      <th class="num">WAR</th>
+      <th class="si-num" title="Stuff (pitcher_skill, 0-100): swing-and-miss / contact dominance">Stf</th>
+      <th class="si-num" title="Command (0-100): drives talent gate on contact events from the pitcher side">Cmd</th>
+      <th class="si-num" title="Movement (0-100): bias contact toward weak / ground-out">Mov</th>
+      <th class="si-num" title="Stamina (0-100): durability across the arc">Sta</th>
+      <th class="si-num">G</th><th class="si-num">GS</th>
+      <th class="si-num">W</th><th class="si-num">L</th>
+      <th class="si-num">BF</th><th class="si-num">Outs</th>
+      <th class="si-num">H</th><th class="si-num">R</th><th class="si-num">ER</th>
+      <th class="si-num">BB</th><th class="si-num">K</th><th class="si-num">HR</th><th class="si-num">FO</th>
+      <th class="si-num">P</th>
+      <th class="si-num" title="Park-adjusted league-relative xRA (100 = league avg at this park, higher = better)">xRA+</th>
+      <th class="si-num">xRA</th><th class="si-num">Decay</th>
+      <th class="si-num" title="Arc-3 K% (incl foul-outs) — useful for short-relief specialists who never see arc-1 sample, so Decay is undefined for them">LateK%</th>
+      <th class="si-num" title="Inherited-runner stop rate: (IR − IR-scored) / IR. Cleanup skill on runners inherited at entry; higher = better.">IR-Stop%</th>
+      <th class="si-num" title="Earned runs per batter faced in the final arc (outs 19-27); lower = better finisher.">Late ER/BF</th>
+      <th class="si-num" title="Terminal Outs — outs recorded entering with a lead, holding it, and finishing the game.">TO</th>
+      <th class="si-num" title="Quality Finishes — 9+-out finishes never trailing.">QF</th>
+      <th class="si-num" title="Lead-Retention Average — share of lead-entries held on his watch, as a rate.">LRA</th>
+      <th class="si-num">GSc</th><th class="si-num">GSc+</th>
+      <th class="si-num" title="Z-score Game Score (100 / 15 scale). Cross-league-size comparable in mean AND spread.">GSc Idx</th>
+      <th class="si-num">OS+</th>
+      <th class="si-num" title="Expected outs per 27 BF, including PP hits saved">xO/27</th>
+      <th class="si-num" title="Dead Out Percentage — dead outs / outs recorded">DO%</th>
+      <th class="si-num">K%</th><th class="si-num">BB%</th><th class="si-num">HR%</th>
+      <th class="si-num">oAVG</th><th class="si-num">BABIP</th>
+      <th class="si-num" title="Outs per pitch">O/P</th>
+      <th class="si-num" title="Pitches per BF">P/BF</th>
+      <th class="si-num" title="Foul-outs induced per BF">FO%</th>
+      <th class="si-num">VORP</th>
+      <th class="si-num">WAR</th>
     </tr></thead>
     <tbody>
     {% for p in pitchers %}
     <tr>
       <td><a href="{{ url_for('player_detail', player_id=p.player_id) }}">{{ p.player_name }}</a></td>
-      <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="team-abbrev">{{ p.team_abbrev }}</a></td>
-      <td class="num">{{ p.r_stuff or 0 }}</td>
-      <td class="num">{{ p.r_command or 0 }}</td>
-      <td class="num">{{ p.r_movement or 0 }}</td>
-      <td class="num">{{ p.r_stamina or 0 }}</td>
-      <td class="num">{{ p.g or 0 }}</td>
-      <td class="num">{{ p.gs or 0 }}</td>
-      <td class="num">{{ p.w or 0 }}</td>
-      <td class="num">{{ p.l or 0 }}</td>
-      <td class="num">{{ p.bf or 0 }}</td>
-      <td class="num">{{ p.outs or 0 }}</td>
-      <td class="num">{{ p.h or 0 }}</td>
-      <td class="num">{{ p.r or 0 }}</td>
-      <td class="num">{{ p.er or 0 }}</td>
-      <td class="num">{{ p.bb or 0 }}</td>
-      <td class="num fw-bold">{{ p.k or 0 }}</td>
-      <td class="num">{{ p.hr_allowed or 0 }}</td>
-      <td class="num">{{ p.fo_induced or 0 }}</td>
-      <td class="num">{{ p.pitches or 0 }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.1f'|format(p.wera_plus or 100) }}">{{ (p.wera_plus or 100)|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.xra or 0) }}">{{ '%.2f'|format(p.xra or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.decay) }}">{% if p.decay_known %}{{ '%+.1f'|format(p.decay) }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.late_k_pct or 0) }}">{% if p.late_k_known %}{{ '%.1f'|format((p.late_k_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.ir_stop_pct or 0) }}">{% if p.ir_stop_pct is not none %}{{ '%.0f'|format(p.ir_stop_pct * 100) }}%{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.late_er_per_bf if p.late_er_per_bf is not none else 9) }}">{% if p.late_er_per_bf is not none %}{{ '%.3f'|format(p.late_er_per_bf) }}{% else %}—{% endif %}</td>
-      <td class="num fw-bold">{{ p.terminal_outs or 0 }}</td>
-      <td class="num">{{ p.quality_finish or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.lr_pct or 0) }}">{% if p.lr_pct is not none %}{{ '%.2f'|format(p.lr_pct * 10) }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.gsc_avg or 0) }}">{{ '%.1f'|format(p.gsc_avg or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.0f'|format(p.gsc_plus or 100) }}">{{ (p.gsc_plus or 100)|round|int }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.1f'|format(p.gsc_index or 100) }}">{{ (p.gsc_index or 100)|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.0f'|format(p.os_plus or 100) }}">{{ (p.os_plus or 100)|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.xouts_per_27 or 0) }}">{% if p.xouts_per_27 is not none %}{{ '%.2f'|format(p.xouts_per_27) }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.dead_out_pct or 0) }}">{% if p.dead_out_pct is not none %}{{ '%.1f'|format(p.dead_out_pct) }}%{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.k_pct) }}">{{ '%.1f'|format(p.k_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.bb_pct) }}">{{ '%.1f'|format(p.bb_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.hr_pct) }}">{{ '%.1f'|format(p.hr_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.oavg) }}">{{ '%.3f'|format(p.oavg) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.babip_allowed) }}">{{ '%.3f'|format(p.babip_allowed) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.outs_per_pitch) }}">{{ '%.3f'|format(p.outs_per_pitch) }}</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(p.p_per_bf) }}">{{ '%.2f'|format(p.p_per_bf) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.fo_pct_pit) }}">{{ '%.1f'|format(p.fo_pct_pit * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.vorp) }}">{{ '%.1f'|format(p.vorp) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.3f'|format(p.war) }}">{{ '%.2f'|format(p.war) }}</td>
+      <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="si-b">{{ p.team_abbrev }}</a></td>
+      <td class="si-num">{{ p.r_stuff or 0 }}</td>
+      <td class="si-num">{{ p.r_command or 0 }}</td>
+      <td class="si-num">{{ p.r_movement or 0 }}</td>
+      <td class="si-num">{{ p.r_stamina or 0 }}</td>
+      <td class="si-num">{{ p.g or 0 }}</td>
+      <td class="si-num">{{ p.gs or 0 }}</td>
+      <td class="si-num">{{ p.w or 0 }}</td>
+      <td class="si-num">{{ p.l or 0 }}</td>
+      <td class="si-num">{{ p.bf or 0 }}</td>
+      <td class="si-num">{{ p.outs or 0 }}</td>
+      <td class="si-num">{{ p.h or 0 }}</td>
+      <td class="si-num">{{ p.r or 0 }}</td>
+      <td class="si-num">{{ p.er or 0 }}</td>
+      <td class="si-num">{{ p.bb or 0 }}</td>
+      <td class="si-num font-semibold">{{ p.k or 0 }}</td>
+      <td class="si-num">{{ p.hr_allowed or 0 }}</td>
+      <td class="si-num">{{ p.fo_induced or 0 }}</td>
+      <td class="si-num">{{ p.pitches or 0 }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.1f'|format(p.wera_plus or 100) }}">{{ (p.wera_plus or 100)|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.xra or 0) }}">{{ '%.2f'|format(p.xra or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.decay) }}">{% if p.decay_known %}{{ '%+.1f'|format(p.decay) }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.late_k_pct or 0) }}">{% if p.late_k_known %}{{ '%.1f'|format((p.late_k_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.ir_stop_pct or 0) }}">{% if p.ir_stop_pct is not none %}{{ '%.0f'|format(p.ir_stop_pct * 100) }}%{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.late_er_per_bf if p.late_er_per_bf is not none else 9) }}">{% if p.late_er_per_bf is not none %}{{ '%.3f'|format(p.late_er_per_bf) }}{% else %}—{% endif %}</td>
+      <td class="si-num font-semibold">{{ p.terminal_outs or 0 }}</td>
+      <td class="si-num">{{ p.quality_finish or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.lr_pct or 0) }}">{% if p.lr_pct is not none %}{{ '%.2f'|format(p.lr_pct * 10) }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.gsc_avg or 0) }}">{{ '%.1f'|format(p.gsc_avg or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.0f'|format(p.gsc_plus or 100) }}">{{ (p.gsc_plus or 100)|round|int }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.1f'|format(p.gsc_index or 100) }}">{{ (p.gsc_index or 100)|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.0f'|format(p.os_plus or 100) }}">{{ (p.os_plus or 100)|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.xouts_per_27 or 0) }}">{% if p.xouts_per_27 is not none %}{{ '%.2f'|format(p.xouts_per_27) }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.dead_out_pct or 0) }}">{% if p.dead_out_pct is not none %}{{ '%.1f'|format(p.dead_out_pct) }}%{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.k_pct) }}">{{ '%.1f'|format(p.k_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.bb_pct) }}">{{ '%.1f'|format(p.bb_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.hr_pct) }}">{{ '%.1f'|format(p.hr_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.oavg) }}">{{ '%.3f'|format(p.oavg) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.babip_allowed) }}">{{ '%.3f'|format(p.babip_allowed) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.outs_per_pitch) }}">{{ '%.3f'|format(p.outs_per_pitch) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(p.p_per_bf) }}">{{ '%.2f'|format(p.p_per_bf) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.fo_pct_pit) }}">{{ '%.1f'|format(p.fo_pct_pit * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.vorp) }}">{{ '%.1f'|format(p.vorp) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.3f'|format(p.war) }}">{{ '%.2f'|format(p.war) }}</td>
     </tr>
     {% endfor %}
     </tbody>
@@ -561,141 +561,141 @@
   {% elif view == 'xo' %}
   {# XO Crossover — MLB-equivalent pitcher rate stats. Each value is the
      O27 rate z-anchored to MLB mean+spread; rank order matches native. #}
-  <table class="table dense-table sortable mb-0">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
-      <th>Name</th><th class="col-group-end">Tm</th>
-      <th class="num">G</th><th class="num col-group-end">Outs</th>
-      <th class="num fw-bold" title="MLB-equivalent ERA">ERA</th>
-      <th class="num" title="MLB-equivalent WHIP">WHIP</th>
-      <th class="num" title="MLB-equivalent K/9">K/9</th>
-      <th class="num" title="MLB-equivalent BB/9">BB/9</th>
-      <th class="num col-group-end" title="MLB-equivalent HR/9">HR/9</th>
-      <th class="num" title="MLB-equivalent opponent batting average">oAVG</th>
-      <th class="num" title="MLB-equivalent opponent on-base">oOBP</th>
-      <th class="num" title="MLB-equivalent opponent slugging">oSLG</th>
-      <th class="num" title="MLB-equivalent opponent OPS">oOPS</th>
+      <th>Name</th><th class="si-groupend">Tm</th>
+      <th class="si-num">G</th><th class="si-num si-groupend">Outs</th>
+      <th class="si-num font-semibold" title="MLB-equivalent ERA">ERA</th>
+      <th class="si-num" title="MLB-equivalent WHIP">WHIP</th>
+      <th class="si-num" title="MLB-equivalent K/9">K/9</th>
+      <th class="si-num" title="MLB-equivalent BB/9">BB/9</th>
+      <th class="si-num si-groupend" title="MLB-equivalent HR/9">HR/9</th>
+      <th class="si-num" title="MLB-equivalent opponent batting average">oAVG</th>
+      <th class="si-num" title="MLB-equivalent opponent on-base">oOBP</th>
+      <th class="si-num" title="MLB-equivalent opponent slugging">oSLG</th>
+      <th class="si-num" title="MLB-equivalent opponent OPS">oOPS</th>
     </tr></thead>
     <tbody>
     {% for p in pitchers %}
     <tr>
       <td><a href="{{ url_for('player_detail', player_id=p.player_id) }}">{{ p.player_name }}</a></td>
-      <td class="col-group-end"><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="team-abbrev">{{ p.team_abbrev }}</a></td>
-      <td class="num">{{ p.g or 0 }}</td>
-      <td class="num col-group-end">{{ p.outs or 0 }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(p.xo.era or 0) }}">{{ '%.2f'|format(p.xo.era or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.xo.whip or 0) }}">{{ '%.2f'|format(p.xo.whip or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.xo.k9 or 0) }}">{{ '%.1f'|format(p.xo.k9 or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.xo.bb9 or 0) }}">{{ '%.1f'|format(p.xo.bb9 or 0) }}</td>
-      <td class="num col-group-end" data-sort-value="{{ '%.4f'|format(p.xo.hr9 or 0) }}">{{ '%.2f'|format(p.xo.hr9 or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.xo.oavg or 0) }}">{{ '%.3f'|format(p.xo.oavg or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.xo.oobp or 0) }}">{{ '%.3f'|format(p.xo.oobp or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.xo.oslg or 0) }}">{{ '%.3f'|format(p.xo.oslg or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.xo.oops or 0) }}">{{ '%.3f'|format(p.xo.oops or 0) }}</td>
+      <td class="si-groupend"><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="si-b">{{ p.team_abbrev }}</a></td>
+      <td class="si-num">{{ p.g or 0 }}</td>
+      <td class="si-num si-groupend">{{ p.outs or 0 }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(p.xo.era or 0) }}">{{ '%.2f'|format(p.xo.era or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.xo.whip or 0) }}">{{ '%.2f'|format(p.xo.whip or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.xo.k9 or 0) }}">{{ '%.1f'|format(p.xo.k9 or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.xo.bb9 or 0) }}">{{ '%.1f'|format(p.xo.bb9 or 0) }}</td>
+      <td class="si-num si-groupend" data-sort-value="{{ '%.4f'|format(p.xo.hr9 or 0) }}">{{ '%.2f'|format(p.xo.hr9 or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.xo.oavg or 0) }}">{{ '%.3f'|format(p.xo.oavg or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.xo.oobp or 0) }}">{{ '%.3f'|format(p.xo.oobp or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.xo.oslg or 0) }}">{{ '%.3f'|format(p.xo.oslg or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.xo.oops or 0) }}">{{ '%.3f'|format(p.xo.oops or 0) }}</td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
 
   {% else %}{# view == 'all' — every persisted + derived column #}
-  <table class="table dense-table sortable mb-0">
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
       <th>Name</th><th>Tm</th>
-      <th class="num">G</th><th class="num">GS</th>
-      <th class="num">W</th><th class="num">L</th>
-      <th class="num">BF</th><th class="num">Outs</th>
-      <th class="num">H</th><th class="num">R</th><th class="num">ER</th>
-      <th class="num">BB</th><th class="num">SO</th><th class="num">HR</th>
-      <th class="num">HBP</th><th class="num">UER</th>
-      <th class="num">SB</th><th class="num">CS</th><th class="num">FO</th>
-      <th class="num">P</th>
-      <th class="num" title="ER charged in arc 1 (outs 1-9)">ERa1</th>
-      <th class="num" title="ER charged in arc 2 (outs 10-18)">ERa2</th>
-      <th class="num" title="ER charged in arc 3 (outs 19-27)">ERa3</th>
-      <th class="num">Ka1</th><th class="num">Ka2</th><th class="num">Ka3</th>
-      <th class="num">FOa1</th><th class="num">FOa2</th><th class="num">FOa3</th>
-      <th class="num">BFa1</th><th class="num">BFa2</th><th class="num">BFa3</th>
-      <th class="num" title="Park-adjusted league-relative xRA (100 = league avg at this park, higher = better)">xRA+</th>
-      <th class="num">xRA</th><th class="num">Decay</th>
-      <th class="num" title="Per-appearance Decay — mean of (arc-1 K% − arc-3 K%) per game where both arcs had sample. Equal-weights games instead of weighting by BFs. Selection bias still applies (only games that reached arc-3 count).">Decay/G</th>
-      <th class="num" title="Arc-3 reach rate — fraction of appearances that reached arc-3 (bf_arc3 > 0). The actual survivor-bias indicator: a low Decay number from a 30%-reach pitcher is computed only from his good days.">A3%</th>
-      <th class="num" title="Arc-3 K% (incl foul-outs) — useful for short-relief specialists who never see arc-1 sample, so Decay is undefined for them">LateK%</th>
-      <th class="num" title="Inherited-runner stop rate: (IR − IR-scored) / IR. Cleanup skill on runners inherited at entry; higher = better.">IR-Stop%</th>
-      <th class="num" title="Earned runs per batter faced in the final arc (outs 19-27); lower = better finisher.">Late ER/BF</th>
-      <th class="num" title="Terminal Outs — outs recorded entering with a lead, holding it, and finishing the game.">TO</th>
-      <th class="num" title="Quality Finishes — 9+-out finishes never trailing.">QF</th>
-      <th class="num" title="Lead-Retention Average — share of lead-entries held on his watch, as a rate.">LRA</th>
-      <th class="num">GSc</th><th class="num">GSc+</th>
-      <th class="num" title="Z-score Game Score (100 / 15 scale). Cross-league-size comparable in mean AND spread.">GSc Idx</th>
-      <th class="num">OS+</th>
-      <th class="num" title="Expected outs per 27 BF, including PP hits saved">xO/27</th>
-      <th class="num" title="Dead Out Percentage — dead outs / outs recorded">DO%</th>
-      <th class="num">K%</th><th class="num">BB%</th><th class="num">HR%</th>
-      <th class="num">oAVG</th><th class="num">BABIP</th>
-      <th class="num">O/P</th><th class="num">P/BF</th><th class="num">FO%</th>
-      <th class="num">VORP</th><th class="num">WAR</th>
+      <th class="si-num">G</th><th class="si-num">GS</th>
+      <th class="si-num">W</th><th class="si-num">L</th>
+      <th class="si-num">BF</th><th class="si-num">Outs</th>
+      <th class="si-num">H</th><th class="si-num">R</th><th class="si-num">ER</th>
+      <th class="si-num">BB</th><th class="si-num">SO</th><th class="si-num">HR</th>
+      <th class="si-num">HBP</th><th class="si-num">UER</th>
+      <th class="si-num">SB</th><th class="si-num">CS</th><th class="si-num">FO</th>
+      <th class="si-num">P</th>
+      <th class="si-num" title="ER charged in arc 1 (outs 1-9)">ERa1</th>
+      <th class="si-num" title="ER charged in arc 2 (outs 10-18)">ERa2</th>
+      <th class="si-num" title="ER charged in arc 3 (outs 19-27)">ERa3</th>
+      <th class="si-num">Ka1</th><th class="si-num">Ka2</th><th class="si-num">Ka3</th>
+      <th class="si-num">FOa1</th><th class="si-num">FOa2</th><th class="si-num">FOa3</th>
+      <th class="si-num">BFa1</th><th class="si-num">BFa2</th><th class="si-num">BFa3</th>
+      <th class="si-num" title="Park-adjusted league-relative xRA (100 = league avg at this park, higher = better)">xRA+</th>
+      <th class="si-num">xRA</th><th class="si-num">Decay</th>
+      <th class="si-num" title="Per-appearance Decay — mean of (arc-1 K% − arc-3 K%) per game where both arcs had sample. Equal-weights games instead of weighting by BFs. Selection bias still applies (only games that reached arc-3 count).">Decay/G</th>
+      <th class="si-num" title="Arc-3 reach rate — fraction of appearances that reached arc-3 (bf_arc3 > 0). The actual survivor-bias indicator: a low Decay number from a 30%-reach pitcher is computed only from his good days.">A3%</th>
+      <th class="si-num" title="Arc-3 K% (incl foul-outs) — useful for short-relief specialists who never see arc-1 sample, so Decay is undefined for them">LateK%</th>
+      <th class="si-num" title="Inherited-runner stop rate: (IR − IR-scored) / IR. Cleanup skill on runners inherited at entry; higher = better.">IR-Stop%</th>
+      <th class="si-num" title="Earned runs per batter faced in the final arc (outs 19-27); lower = better finisher.">Late ER/BF</th>
+      <th class="si-num" title="Terminal Outs — outs recorded entering with a lead, holding it, and finishing the game.">TO</th>
+      <th class="si-num" title="Quality Finishes — 9+-out finishes never trailing.">QF</th>
+      <th class="si-num" title="Lead-Retention Average — share of lead-entries held on his watch, as a rate.">LRA</th>
+      <th class="si-num">GSc</th><th class="si-num">GSc+</th>
+      <th class="si-num" title="Z-score Game Score (100 / 15 scale). Cross-league-size comparable in mean AND spread.">GSc Idx</th>
+      <th class="si-num">OS+</th>
+      <th class="si-num" title="Expected outs per 27 BF, including PP hits saved">xO/27</th>
+      <th class="si-num" title="Dead Out Percentage — dead outs / outs recorded">DO%</th>
+      <th class="si-num">K%</th><th class="si-num">BB%</th><th class="si-num">HR%</th>
+      <th class="si-num">oAVG</th><th class="si-num">BABIP</th>
+      <th class="si-num">O/P</th><th class="si-num">P/BF</th><th class="si-num">FO%</th>
+      <th class="si-num">VORP</th><th class="si-num">WAR</th>
     </tr></thead>
     <tbody>
     {% for p in pitchers %}
     <tr>
       <td><a href="{{ url_for('player_detail', player_id=p.player_id) }}">{{ p.player_name }}</a></td>
-      <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="team-abbrev">{{ p.team_abbrev }}</a></td>
-      <td class="num">{{ p.g or 0 }}</td>
-      <td class="num">{{ p.gs or 0 }}</td>
-      <td class="num">{{ p.w or 0 }}</td>
-      <td class="num">{{ p.l or 0 }}</td>
-      <td class="num">{{ p.bf or 0 }}</td>
-      <td class="num">{{ p.outs or 0 }}</td>
-      <td class="num">{{ p.h or 0 }}</td>
-      <td class="num">{{ p.r or 0 }}</td>
-      <td class="num">{{ p.er or 0 }}</td>
-      <td class="num">{{ p.bb or 0 }}</td>
-      <td class="num fw-bold">{{ p.k or 0 }}</td>
-      <td class="num">{{ p.hr_allowed or 0 }}</td>
-      <td class="num">{{ p.hbp_allowed or 0 }}</td>
-      <td class="num">{{ p.uer or p.unearned_runs or 0 }}</td>
-      <td class="num">{{ p.sb_allowed or 0 }}</td>
-      <td class="num">{{ p.cs_caught or 0 }}</td>
-      <td class="num">{{ p.fo_induced or 0 }}</td>
-      <td class="num">{{ p.pitches or 0 }}</td>
-      <td class="num">{{ p.er_arc1 or 0 }}</td>
-      <td class="num">{{ p.er_arc2 or 0 }}</td>
-      <td class="num">{{ p.er_arc3 or 0 }}</td>
-      <td class="num">{{ p.k_arc1 or 0 }}</td>
-      <td class="num">{{ p.k_arc2 or 0 }}</td>
-      <td class="num">{{ p.k_arc3 or 0 }}</td>
-      <td class="num">{{ p.fo_arc1 or 0 }}</td>
-      <td class="num">{{ p.fo_arc2 or 0 }}</td>
-      <td class="num">{{ p.fo_arc3 or 0 }}</td>
-      <td class="num">{{ p.bf_arc1 or 0 }}</td>
-      <td class="num">{{ p.bf_arc2 or 0 }}</td>
-      <td class="num">{{ p.bf_arc3 or 0 }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.1f'|format(p.wera_plus or 100) }}">{{ (p.wera_plus or 100)|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.xra or 0) }}">{{ '%.2f'|format(p.xra or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.decay) }}">{% if p.decay_known %}{{ '%+.1f'|format(p.decay) }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.decay_pg) }}">{% if p.decay_pg_known %}{{ '%+.1f'|format(p.decay_pg) }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.arc3_reach_rate or 0) }}">{% if p.g_total %}{{ '%.0f'|format((p.arc3_reach_rate or 0) * 100) }}%{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.late_k_pct or 0) }}">{% if p.late_k_known %}{{ '%.1f'|format((p.late_k_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.ir_stop_pct or 0) }}">{% if p.ir_stop_pct is not none %}{{ '%.0f'|format(p.ir_stop_pct * 100) }}%{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.late_er_per_bf if p.late_er_per_bf is not none else 9) }}">{% if p.late_er_per_bf is not none %}{{ '%.3f'|format(p.late_er_per_bf) }}{% else %}—{% endif %}</td>
-      <td class="num fw-bold">{{ p.terminal_outs or 0 }}</td>
-      <td class="num">{{ p.quality_finish or 0 }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.lr_pct or 0) }}">{% if p.lr_pct is not none %}{{ '%.2f'|format(p.lr_pct * 10) }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.gsc_avg or 0) }}">{{ '%.1f'|format(p.gsc_avg or 0) }}</td>
-      <td class="num" data-sort-value="{{ '%.0f'|format(p.gsc_plus or 100) }}">{{ (p.gsc_plus or 100)|round|int }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.1f'|format(p.gsc_index or 100) }}">{{ (p.gsc_index or 100)|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.0f'|format(p.os_plus or 100) }}">{{ (p.os_plus or 100)|round|int }}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.xouts_per_27 or 0) }}">{% if p.xouts_per_27 is not none %}{{ '%.2f'|format(p.xouts_per_27) }}{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.dead_out_pct or 0) }}">{% if p.dead_out_pct is not none %}{{ '%.1f'|format(p.dead_out_pct) }}%{% else %}—{% endif %}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.k_pct) }}">{{ '%.1f'|format(p.k_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.bb_pct) }}">{{ '%.1f'|format(p.bb_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.hr_pct) }}">{{ '%.1f'|format(p.hr_pct * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.oavg) }}">{{ '%.3f'|format(p.oavg) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.babip_allowed) }}">{{ '%.3f'|format(p.babip_allowed) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.outs_per_pitch) }}">{{ '%.3f'|format(p.outs_per_pitch) }}</td>
-      <td class="num" data-sort-value="{{ '%.3f'|format(p.p_per_bf) }}">{{ '%.2f'|format(p.p_per_bf) }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format(p.fo_pct_pit) }}">{{ '%.1f'|format(p.fo_pct_pit * 100) }}%</td>
-      <td class="num" data-sort-value="{{ '%.2f'|format(p.vorp) }}">{{ '%.1f'|format(p.vorp) }}</td>
-      <td class="num fw-bold" data-sort-value="{{ '%.3f'|format(p.war) }}">{{ '%.2f'|format(p.war) }}</td>
+      <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="si-b">{{ p.team_abbrev }}</a></td>
+      <td class="si-num">{{ p.g or 0 }}</td>
+      <td class="si-num">{{ p.gs or 0 }}</td>
+      <td class="si-num">{{ p.w or 0 }}</td>
+      <td class="si-num">{{ p.l or 0 }}</td>
+      <td class="si-num">{{ p.bf or 0 }}</td>
+      <td class="si-num">{{ p.outs or 0 }}</td>
+      <td class="si-num">{{ p.h or 0 }}</td>
+      <td class="si-num">{{ p.r or 0 }}</td>
+      <td class="si-num">{{ p.er or 0 }}</td>
+      <td class="si-num">{{ p.bb or 0 }}</td>
+      <td class="si-num font-semibold">{{ p.k or 0 }}</td>
+      <td class="si-num">{{ p.hr_allowed or 0 }}</td>
+      <td class="si-num">{{ p.hbp_allowed or 0 }}</td>
+      <td class="si-num">{{ p.uer or p.unearned_runs or 0 }}</td>
+      <td class="si-num">{{ p.sb_allowed or 0 }}</td>
+      <td class="si-num">{{ p.cs_caught or 0 }}</td>
+      <td class="si-num">{{ p.fo_induced or 0 }}</td>
+      <td class="si-num">{{ p.pitches or 0 }}</td>
+      <td class="si-num">{{ p.er_arc1 or 0 }}</td>
+      <td class="si-num">{{ p.er_arc2 or 0 }}</td>
+      <td class="si-num">{{ p.er_arc3 or 0 }}</td>
+      <td class="si-num">{{ p.k_arc1 or 0 }}</td>
+      <td class="si-num">{{ p.k_arc2 or 0 }}</td>
+      <td class="si-num">{{ p.k_arc3 or 0 }}</td>
+      <td class="si-num">{{ p.fo_arc1 or 0 }}</td>
+      <td class="si-num">{{ p.fo_arc2 or 0 }}</td>
+      <td class="si-num">{{ p.fo_arc3 or 0 }}</td>
+      <td class="si-num">{{ p.bf_arc1 or 0 }}</td>
+      <td class="si-num">{{ p.bf_arc2 or 0 }}</td>
+      <td class="si-num">{{ p.bf_arc3 or 0 }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.1f'|format(p.wera_plus or 100) }}">{{ (p.wera_plus or 100)|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.xra or 0) }}">{{ '%.2f'|format(p.xra or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.decay) }}">{% if p.decay_known %}{{ '%+.1f'|format(p.decay) }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.decay_pg) }}">{% if p.decay_pg_known %}{{ '%+.1f'|format(p.decay_pg) }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.arc3_reach_rate or 0) }}">{% if p.g_total %}{{ '%.0f'|format((p.arc3_reach_rate or 0) * 100) }}%{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.late_k_pct or 0) }}">{% if p.late_k_known %}{{ '%.1f'|format((p.late_k_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.ir_stop_pct or 0) }}">{% if p.ir_stop_pct is not none %}{{ '%.0f'|format(p.ir_stop_pct * 100) }}%{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.late_er_per_bf if p.late_er_per_bf is not none else 9) }}">{% if p.late_er_per_bf is not none %}{{ '%.3f'|format(p.late_er_per_bf) }}{% else %}—{% endif %}</td>
+      <td class="si-num font-semibold">{{ p.terminal_outs or 0 }}</td>
+      <td class="si-num">{{ p.quality_finish or 0 }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.lr_pct or 0) }}">{% if p.lr_pct is not none %}{{ '%.2f'|format(p.lr_pct * 10) }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.gsc_avg or 0) }}">{{ '%.1f'|format(p.gsc_avg or 0) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.0f'|format(p.gsc_plus or 100) }}">{{ (p.gsc_plus or 100)|round|int }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.1f'|format(p.gsc_index or 100) }}">{{ (p.gsc_index or 100)|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.0f'|format(p.os_plus or 100) }}">{{ (p.os_plus or 100)|round|int }}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.xouts_per_27 or 0) }}">{% if p.xouts_per_27 is not none %}{{ '%.2f'|format(p.xouts_per_27) }}{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.dead_out_pct or 0) }}">{% if p.dead_out_pct is not none %}{{ '%.1f'|format(p.dead_out_pct) }}%{% else %}—{% endif %}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.k_pct) }}">{{ '%.1f'|format(p.k_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.bb_pct) }}">{{ '%.1f'|format(p.bb_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.hr_pct) }}">{{ '%.1f'|format(p.hr_pct * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.oavg) }}">{{ '%.3f'|format(p.oavg) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.babip_allowed) }}">{{ '%.3f'|format(p.babip_allowed) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.outs_per_pitch) }}">{{ '%.3f'|format(p.outs_per_pitch) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.3f'|format(p.p_per_bf) }}">{{ '%.2f'|format(p.p_per_bf) }}</td>
+      <td class="si-num" data-sort-value="{{ '%.4f'|format(p.fo_pct_pit) }}">{{ '%.1f'|format(p.fo_pct_pit * 100) }}%</td>
+      <td class="si-num" data-sort-value="{{ '%.2f'|format(p.vorp) }}">{{ '%.1f'|format(p.vorp) }}</td>
+      <td class="si-num font-semibold" data-sort-value="{{ '%.3f'|format(p.war) }}">{{ '%.2f'|format(p.war) }}</td>
     </tr>
     {% endfor %}
     </tbody>
@@ -704,13 +704,13 @@
 
   </div>
   {% else %}
-  <div class="panel-body text-center text-secondary small">No pitchers match this filter.</div>
+  <div class="text-center text-muted-foreground text-xs">No pitchers match this filter.</div>
   {% endif %}
 </div>
 
 {% endif %}
 
-<p class="text-secondary small mt-3 mb-0">
+<p class="text-muted-foreground text-xs mt-4 mb-0">
   Three view modes: <strong>Standard</strong> shows the most-useful columns,
   <strong>Advanced</strong> adds rate stats and league-relative indices, and
   <strong>All</strong> exposes every persisted counter — including the raw

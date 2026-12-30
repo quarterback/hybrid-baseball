@@ -1,0 +1,37 @@
+/* Source for static/si/app.css. Rebuild after adding a utility class the
+   templates did not use before:  cd o27v2/web/ui && npm install && npm run build
+   Colors, type and layout rules for the app itself live in static/si/si.css,
+   which is served as written and needs no build. */
+@import "tailwindcss";
+@import "basecoat-css";
+@source "../templates";
+@source "../static/si";
+
+@theme {
+  --font-sans: "PP Neue Montreal", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+}
+
+/* Basecoat reads these. They point at the Super Innings tokens in si.css. */
+:root {
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #141a12;
+  --card: #ffffff;
+  --card-foreground: #141a12;
+  --popover: #ffffff;
+  --popover-foreground: #141a12;
+  --primary: #b0413e;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f6f0;
+  --secondary-foreground: #141a12;
+  --muted: #f3f6f0;
+  --muted-foreground: #56624f;
+  --accent: #f3f6f0;
+  --accent-foreground: #141a12;
+  --destructive: #8f2f2c;
+  --border: #e3e9de;
+  --input: #cfd8c8;
+  --ring: #2f5fb3;
+}

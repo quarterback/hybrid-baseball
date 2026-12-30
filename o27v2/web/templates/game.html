@@ -40,7 +40,7 @@
 
 
 {% macro bat(rows, totals, name, tid, abbrev) %}
-<table class="si-t si-z">
+<table class="table si-dense">
   <thead><tr><th class="si-h" scope="col">{{ si.club(tid, abbrev, name) }}</th><th scope="col" style="width:48px"></th>
     {% for h in ('AB','R','H') %}<th class="si-n" scope="col">{{ h }}</th>{% endfor %}<th class="si-n si-o3" scope="col">2B</th><th class="si-n si-o3" scope="col">3B</th>
     {% for h in ('HR','RBI','BB','K') %}<th class="si-n" scope="col">{{ h }}</th>{% endfor %}<th class="si-n si-o3" scope="col">SB</th><th class="si-n si-w si-o2" scope="col">PAVG</th></tr></thead>
@@ -57,7 +57,7 @@
 </table>
 {% endmacro %}
 {% macro pit(rows, name) %}
-<table class="si-t si-z">
+<table class="table si-dense">
   <thead><tr><th class="si-h" scope="col">{{ name }} pitching</th><th class="si-n si-w" scope="col">Outs</th><th class="si-n si-o3" scope="col">BF</th>
     {% for h in ('H','R','ER','BB','K') %}<th class="si-n" scope="col">{{ h }}</th>{% endfor %}<th class="si-n si-o3" scope="col">HR</th><th class="si-n si-w si-o2" scope="col">Pitches</th></tr></thead>
   <tbody>
@@ -100,7 +100,7 @@
 {% else %}
   <div class="si-c12 si-grid" data-pane="box">
     <section class="si-c8">
-      <table class="si-t si-ls">
+      <table class="table si-ls">
         <thead><tr><th scope="col">Outs</th>{% for i in range(9) %}<th class="si-n si-w si-o3" scope="col">{{ i * 3 + 1 }}–{{ i * 3 + 3 }}</th>{% endfor %}{% if groups.extra %}<th class="si-n si-w si-o3" scope="col">Extra</th>{% endif %}<th class="si-n si-w" scope="col">R</th><th class="si-n" scope="col">H</th></tr></thead>
         <tbody>
         {% for side, tid, abbrev, name, score, hits in (('away', game.away_team_id, game.away_abbrev, game.away_name, game.away_score, away_batting_total.hits), ('home', game.home_team_id, game.home_abbrev, game.home_name, game.home_score, home_batting_total.hits)) %}
@@ -125,17 +125,17 @@
 {% if scoring_events %}
 {%- set _BASE_LABEL = {0: '1B', 1: '2B', 2: '3B', 3: 'HR', 4: '—'} %}
 {%- set _HALF_LABEL = {'top': 'T', 'bottom': 'B', 'super_top': 'ST', 'super_bottom': 'SB'} %}
-<div class="dense mb-3">
-  <div class="panel-title">Scoring Events</div>
-  <div class="table-responsive">
-  <table class="table table-sm dense-table mb-0">
+<div class="si-block mb-4">
+  <div class="si-title">Scoring Events</div>
+  <div class="table-container">
+  <table class="table si-dense mb-0">
     <thead><tr>
       <th>Half</th>
       <th>Outs</th>
       <th>Batter</th>
       <th>Runner (from)</th>
-      <th class="num">Score</th>
-      <th class="num" title="Required Run Rate per 3 outs — runs per 3 outs the chasing (second-batting) side still needed to win">RRR/3O</th>
+      <th class="si-num">Score</th>
+      <th class="si-num" title="Required Run Rate per 3 outs — runs per 3 outs the chasing (second-batting) side still needed to win">RRR/3O</th>
     </tr></thead>
     <tbody>
     {% for ev in scoring_events %}
@@ -144,9 +144,9 @@
         <td>{{ ev.outs_before }}</td>
         <td><a href="/player/{{ ev.batter_id }}">{{ ev.batter_name }}</a></td>
         <td><a href="/player/{{ ev.runner_id }}">{{ ev.runner_name }}</a>
-            <span class="text-muted small">({{ _BASE_LABEL.get(ev.runner_from_base, '?') }})</span></td>
-        <td class="num">{{ ev.visitors_score }}–{{ ev.home_score }}</td>
-        <td class="num">{% if ev.rrr_3o is not none %}{{ "%.2f"|format(ev.rrr_3o) }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <span class="text-muted-foreground text-xs">({{ _BASE_LABEL.get(ev.runner_from_base, '?') }})</span></td>
+        <td class="si-num">{{ ev.visitors_score }}–{{ ev.home_score }}</td>
+        <td class="si-num">{% if ev.rrr_3o is not none %}{{ "%.2f"|format(ev.rrr_3o) }}{% else %}<span class="text-muted-foreground">—</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -161,20 +161,20 @@
    peak pressure faced. Shown only for games with a reconstructable chase.
    ────────────────────────────────────────────────────────────── #}
 {% if rrr_summary and (rrr_summary.starting is not none or rrr_summary.peak is not none) %}
-<div class="dense mb-3">
-  <div class="panel-title">Chase — Pressure Curve (RRR/3O)</div>
-  <p class="text-muted small mb-2">Runs per 3 outs the second-batting side needed to win
+<div class="si-block mb-4">
+  <div class="si-title">Chase — Pressure Curve (RRR/3O)</div>
+  <p class="text-muted-foreground text-xs mb-2">Runs per 3 outs the second-batting side needed to win
      (cricket-over analog; league pace is ~1.3 per 3 outs).</p>
-  <div class="table-responsive">
-  <table class="table table-sm dense-table mb-0" style="max-width:28rem;">
+  <div class="table-container">
+  <table class="table si-dense mb-0" style="max-width:28rem;">
     <tbody>
       <tr><td>Starting</td>
-          <td class="num">{% if rrr_summary.starting is not none %}{{ "%.2f"|format(rrr_summary.starting) }}{% else %}—{% endif %}</td></tr>
+          <td class="si-num">{% if rrr_summary.starting is not none %}{{ "%.2f"|format(rrr_summary.starting) }}{% else %}—{% endif %}</td></tr>
       <tr><td>Peak faced</td>
-          <td class="num">{% if rrr_summary.peak is not none %}{{ "%.2f"|format(rrr_summary.peak) }}{% else %}—{% endif %}</td></tr>
+          <td class="si-num">{% if rrr_summary.peak is not none %}{{ "%.2f"|format(rrr_summary.peak) }}{% else %}—{% endif %}</td></tr>
       {% for outs_remaining, rrr in rrr_summary.checkpoints %}
       <tr><td>{{ outs_remaining }} outs left</td>
-          <td class="num">{% if rrr is not none %}{{ "%.2f"|format(rrr) }}{% else %}—{% endif %}</td></tr>
+          <td class="si-num">{% if rrr is not none %}{{ "%.2f"|format(rrr) }}{% else %}—{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -225,9 +225,9 @@
 
 {% macro spray_svg(rows, team_name, fence_d, hp_x, hp_y, wall_stroke_w, dims) -%}
 {%- set safe_id = team_name|replace(' ','')|replace('.','')|replace("'",'')|replace('"','') -%}
-<div class="dense p-2" style="flex:1 1 0;min-width:340px">
-  <div class="panel-title">{{ team_name }} — Batted Balls</div>
-  <div class="text-secondary small mb-1">
+<div class="si-block p-2" style="flex:1 1 0;min-width:340px">
+  <div class="si-title">{{ team_name }} — Batted Balls</div>
+  <div class="text-muted-foreground text-xs mb-1">
     {{ rows|length }} BIP
     {%- set hrs = rows|selectattr('hit_class','equalto','hr')|list|length -%}
     {%- set xbh = rows|selectattr('hit_class','equalto','xbh')|list|length -%}
@@ -300,12 +300,12 @@
   </svg>
 </div>
 {%- endmacro %}
-<div class="mt-3 mb-3">
-  <div class="d-flex flex-wrap gap-3 align-items-center mb-2" style="font-size:.86rem">
-    <span class="text-secondary" style="text-transform:uppercase;letter-spacing:.04em;font-size:.72rem">Spray Charts</span>
-    <span class="text-secondary small">Hybrid-physics overlay — EV / LA / spray sampled per BIP. Hover a dot for details. Engine outcome is the categorical hit_type; the dot's position is the visualization.</span>
+<div class="mt-4 mb-4">
+  <div class="flex flex-wrap gap-4 items-center mb-2" style="font-size:.86rem">
+    <span class="text-muted-foreground" style="text-transform:uppercase;letter-spacing:.04em;font-size:.72rem">Spray Charts</span>
+    <span class="text-muted-foreground text-xs">Hybrid-physics overlay — EV / LA / spray sampled per BIP. Hover a dot for details. Engine outcome is the categorical hit_type; the dot's position is the visualization.</span>
   </div>
-  <div class="d-flex flex-wrap gap-3 align-items-center mb-2" style="font-size:.78rem">
+  <div class="flex flex-wrap gap-4 items-center mb-2" style="font-size:.78rem">
     <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ _HIT_COLOR.out }}"></span> Out</span>
     <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ _HIT_COLOR.single }}"></span> Single</span>
     <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ _HIT_COLOR.xbh }}"></span> 2B/3B</span>
@@ -315,7 +315,7 @@
   {% if game.home_park_name %}
   {% set shape_meta = game.home_park_shape | park_shape_meta %}
   {% set quirks = game.home_park_quirks | park_quirks %}
-  <div class="text-secondary small mb-1">
+  <div class="text-muted-foreground text-xs mb-1">
     Charts drawn to {{ game.home_park_name }}'s actual outfield dimensions
     {% if park_dims %}(LF {{ park_dims.lf }}' · CF {{ park_dims.cf }}' · RF {{ park_dims.rf }}' · {{ park_dims.wall_h }}' wall){% endif %}.
     {% if shape_meta.label %}
@@ -323,7 +323,7 @@
     {% endif %}
   </div>
   {% if quirks %}
-  <div class="d-flex flex-wrap gap-2 mb-2">
+  <div class="flex flex-wrap gap-2 mb-2">
     {% for q in quirks %}
     <span title="{{ q.blurb }}"
           style="background:#3a2d1f;color:#f5b041;border:1px solid #5a4423;border-radius:6px;padding:2px 8px;font-size:.78rem;font-weight:600">
@@ -333,7 +333,7 @@
   </div>
   {% endif %}
   {% endif %}
-  <div class="d-flex flex-wrap gap-3">
+  <div class="flex flex-wrap gap-4">
     {{ spray_svg(away_bips, game.away_name or 'Away', _FENCE_D, _HP_X, _HP_Y, _WALL_STROKE_W, park_dims) }}
     {{ spray_svg(home_bips, game.home_name or 'Home', _FENCE_D, _HP_X, _HP_Y, _WALL_STROKE_W, park_dims) }}
   </div>
@@ -345,23 +345,23 @@
   <div class="si-c12" data-pane="luck" hidden>
 {% if luck_ledger %}
 {% macro luck_side(s) -%}
-<div class="dense p-2" style="flex:1 1 0;min-width:320px">
-  <div class="panel-title">{{ s.name }}</div>
-  <div class="d-flex align-items-baseline gap-2 mb-1">
+<div class="si-block p-2" style="flex:1 1 0;min-width:320px">
+  <div class="si-title">{{ s.name }}</div>
+  <div class="flex items-baseline gap-2 mb-1">
     <span style="font-size:1.6rem;font-weight:700">{{ s.dtw_pct|int }}%</span>
-    <span class="text-secondary small">deserve-to-win &nbsp;·&nbsp; {{ '%.1f'|format(s.est_runs) }} expected runs</span>
+    <span class="text-muted-foreground text-xs">deserve-to-win &nbsp;·&nbsp; {{ '%.1f'|format(s.est_runs) }} expected runs</span>
   </div>
-  <div class="text-secondary small mb-1">
+  <div class="text-muted-foreground text-xs mb-1">
     actual {{ s.actual_runs }} run{{ '' if s.actual_runs == 1 else 's' }}
     {%- if s.run_luck > 0.05 %}
     &nbsp;·&nbsp; <span style="color:#3a9d4a;font-weight:600">+{{ '%.1f'|format(s.run_luck) }} vs expected</span>
     {%- elif s.run_luck < -0.05 %}
     &nbsp;·&nbsp; <span style="color:#c0392b;font-weight:600">{{ '%.1f'|format(s.run_luck) }} vs expected</span>
     {%- else %}
-    &nbsp;·&nbsp; <span class="text-secondary">as expected</span>
+    &nbsp;·&nbsp; <span class="text-muted-foreground">as expected</span>
     {%- endif %}
   </div>
-  <div class="text-secondary small mb-2" style="opacity:.85">
+  <div class="text-muted-foreground text-xs mb-2" style="opacity:.85">
     contact: {{ '%.1f'|format(s.est_batted) }} est bases + {{ s.walks }} walk{{ '' if s.walks == 1 else 's' }}/HBP
     &nbsp;·&nbsp; actual batted {{ '%.1f'|format(s.actual_batted) }}
     {%- if s.luck > 0.05 %} (<span style="color:#3a9d4a">+{{ '%.1f'|format(s.luck) }} on contact</span>)
@@ -375,22 +375,22 @@
     {%- endif %}
   </div>
   {% if s.swings %}
-  <table class="table table-sm small mb-0" style="width:100%">
+  <table class="table text-xs mb-0" style="width:100%">
     <thead>
-      <tr class="text-secondary">
+      <tr class="text-muted-foreground">
         <th>Player</th><th>EV/LA</th><th>Spray</th><th>Result</th>
-        <th class="text-end">Est→Act</th><th class="text-end">Luck</th>
+        <th class="text-right">Est→Act</th><th class="text-right">Luck</th>
       </tr>
     </thead>
     <tbody>
       {% for sw in s.swings %}
       <tr>
         <td><a href="{{ url_for('player_detail', player_id=sw.player_id) }}">{{ sw.player_name }}</a></td>
-        <td class="text-secondary">{{ sw.ev|int }} / {{ '%+d'|format(sw.la|int) }}°</td>
+        <td class="text-muted-foreground">{{ sw.ev|int }} / {{ '%+d'|format(sw.la|int) }}°</td>
         <td>{{ sw.spray }}</td>
         <td>{{ sw.result }}</td>
-        <td class="text-end">{{ '%.1f'|format(sw.est) }} → {{ sw.act }}</td>
-        <td class="text-end" style="font-weight:600;color:{{ '#3a9d4a' if sw.luck > 0 else ('#c0392b' if sw.luck < 0 else '#888') }}">
+        <td class="text-right">{{ '%.1f'|format(sw.est) }} → {{ sw.act }}</td>
+        <td class="text-right" style="font-weight:600;color:{{ '#3a9d4a' if sw.luck > 0 else ('#c0392b' if sw.luck < 0 else '#888') }}">
           {{ '%+.2f'|format(sw.luck) }}
         </td>
       </tr>
@@ -400,12 +400,12 @@
   {% endif %}
 </div>
 {%- endmacro %}
-<div class="mt-3 mb-3">
-  <div class="d-flex flex-wrap gap-3 align-items-center mb-2" style="font-size:.86rem">
-    <span class="text-secondary" style="text-transform:uppercase;letter-spacing:.04em;font-size:.72rem">Luck Ledger</span>
-    <span class="text-secondary small">Deserve-to-win is a Pythagorean on expected runs — each ball's (EV, LA) contact quality turned into an expected event line, plus actual walks/HBP, run through O27-fitted BaseRuns (so a walk-and-advance offense counts). The table below is the batted-ball view: estimated bases per ball vs. what it produced. The gap is contact luck — hard contact that found a glove, or weak contact that fell in.</span>
+<div class="mt-4 mb-4">
+  <div class="flex flex-wrap gap-4 items-center mb-2" style="font-size:.86rem">
+    <span class="text-muted-foreground" style="text-transform:uppercase;letter-spacing:.04em;font-size:.72rem">Luck Ledger</span>
+    <span class="text-muted-foreground text-xs">Deserve-to-win is a Pythagorean on expected runs — each ball's (EV, LA) contact quality turned into an expected event line, plus actual walks/HBP, run through O27-fitted BaseRuns (so a walk-and-advance offense counts). The table below is the batted-ball view: estimated bases per ball vs. what it produced. The gap is contact luck — hard contact that found a glove, or weak contact that fell in.</span>
   </div>
-  <div class="d-flex flex-wrap gap-3">
+  <div class="flex flex-wrap gap-4">
     {{ luck_side(luck_ledger.teams.away) }}
     {{ luck_side(luck_ledger.teams.home) }}
   </div>

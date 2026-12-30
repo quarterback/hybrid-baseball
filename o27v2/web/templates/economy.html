@@ -2,83 +2,83 @@
 {% block title %}League Economy{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">League Economy</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">League Economy</h1>
+    <div class="text-muted-foreground text-xs">
       Set the fantasy-style budget per team, player demand multiplier,
       and team bid aggression for the season. Auction + FA signing
       paths read these settings.
     </div>
   </div>
-  <span class="badge bg-secondary">Season {{ season }}</span>
+  <span class="badge" data-variant="secondary">Season {{ season }}</span>
 </div>
 
-<div class="row g-3">
+<div class="grid grid-cols-12 gap-4">
   {# Knobs #}
-  <div class="col-lg-7">
-    <div class="panel">
-      <div class="panel-title"><strong>Economy knobs</strong> — applied to all signings + auction</div>
-      <div class="panel-body">
-        <form method="post" action="{{ url_for('api_economy_save') }}" class="d-flex flex-column gap-3">
+  <div class="col-span-12 lg:col-span-7">
+    <div class="si-block">
+      <div class="si-title"><strong>Economy knobs</strong> — applied to all signings + auction</div>
+      <div>
+        <form method="post" action="{{ url_for('api_economy_save') }}" class="flex flex-col gap-4">
           <input type="hidden" name="season" value="{{ season }}">
 
           <div>
-            <label class="form-label small mb-1" for="budget_per_team">
+            <label class="label text-xs mb-1" for="budget_per_team">
               <strong>Budget per team</strong>
-              <span class="text-secondary">— what each team gets to spend across signings this season</span>
+              <span class="text-muted-foreground">— what each team gets to spend across signings this season</span>
             </label>
             <input id="budget_per_team" type="number" name="budget_per_team"
-                   class="form-control form-control-sm" style="max-width:200px"
+                   class="input" style="max-width:200px"
                    min="1000" max="10000000" step="any"
                    value="{{ cfg.budget_per_team }}">
           </div>
 
           <div>
-            <label class="form-label small mb-1" for="demand_scale">
+            <label class="label text-xs mb-1" for="demand_scale">
               <strong>Demand scale</strong>
-              <span class="text-secondary">— multiplies player asking prices. 1.0 = baseline; &gt;1 = inflation; &lt;1 = bargain market.</span>
+              <span class="text-muted-foreground">— multiplies player asking prices. 1.0 = baseline; &gt;1 = inflation; &lt;1 = bargain market.</span>
             </label>
             <input id="demand_scale" type="number" name="demand_scale"
-                   class="form-control form-control-sm" style="max-width:200px"
+                   class="input" style="max-width:200px"
                    min="0.1" max="5.0" step="any"
                    value="{{ cfg.demand_scale }}">
           </div>
 
           <div>
-            <label class="form-label small mb-1" for="bid_aggression">
+            <label class="label text-xs mb-1" for="bid_aggression">
               <strong>Bid aggression</strong>
-              <span class="text-secondary">— how hard teams stretch toward their remaining budget on a target. 1.0 = bid up to full budget; 0.5 = conservative; 1.5 = aggressive.</span>
+              <span class="text-muted-foreground">— how hard teams stretch toward their remaining budget on a target. 1.0 = bid up to full budget; 0.5 = conservative; 1.5 = aggressive.</span>
             </label>
             <input id="bid_aggression" type="number" name="bid_aggression"
-                   class="form-control form-control-sm" style="max-width:200px"
+                   class="input" style="max-width:200px"
                    min="0.1" max="2.0" step="any"
                    value="{{ cfg.bid_aggression }}">
           </div>
 
           <div>
-            <button type="submit" class="btn btn-sm btn-primary">Save knobs</button>
+            <button type="submit" class="btn" data-variant="primary" data-size="sm">Save knobs</button>
           </div>
         </form>
       </div>
     </div>
 
     {# Sample asks at typical grades #}
-    <div class="panel mt-3">
-      <div class="panel-title"><strong>Sample asking prices</strong>
-        <span class="text-secondary small ms-2">
+    <div class="si-block mt-4">
+      <div class="si-title"><strong>Sample asking prices</strong>
+        <span class="text-muted-foreground text-xs ms-2">
           Computed from the knobs above. The auction + FA round read these.
         </span>
       </div>
-      <div class="panel-body">
-        <table class="table table-sm dense-table mb-0" style="font-size:.85rem">
-          <thead><tr><th>Overall</th><th class="text-end">Ask</th><th>Tier</th></tr></thead>
+      <div>
+        <table class="table si-dense mb-0" style="font-size:.85rem">
+          <thead><tr><th>Overall</th><th class="text-right">Ask</th><th>Tier</th></tr></thead>
           <tbody>
             {% for g, ask in sample_grades %}
             <tr>
               <td>{{ g }}</td>
-              <td class="text-end" style="font-family:monospace">ƒ{{ "{:,}".format(ask) }}</td>
-              <td class="text-secondary small">
+              <td class="text-right" style="font-family:monospace">ƒ{{ "{:,}".format(ask) }}</td>
+              <td class="text-muted-foreground text-xs">
                 {% if g >= 75 %}elite / star
                 {% elif g >= 65 %}everyday starter
                 {% elif g >= 55 %}bench regular
@@ -95,37 +95,37 @@
   </div>
 
   {# Per-team budgets #}
-  <div class="col-lg-5">
-    <div class="panel">
-      <div class="panel-title d-flex justify-content-between align-items-center">
+  <div class="col-span-12 lg:col-span-5">
+    <div class="si-block">
+      <div class="si-title flex justify-between items-center">
         <strong>Team budgets</strong>
-        <form method="post" action="{{ url_for('api_economy_init_budgets') }}" class="d-flex gap-2">
+        <form method="post" action="{{ url_for('api_economy_init_budgets') }}" class="flex gap-2">
           <input type="hidden" name="season" value="{{ season }}">
-          <button class="btn btn-sm btn-outline-secondary" type="submit"
+          <button class="btn" data-variant="outline" data-size="sm" type="submit"
                   title="Initialize budgets for any new teams using the current per-team budget setting.">
             Init new
           </button>
-          <button class="btn btn-sm btn-outline-warning" type="submit"
+          <button class="btn" data-variant="outline" data-size="sm" type="submit"
                   name="force" value="1"
                   onclick="return confirm('Reset every team\\'s budget to ƒ{{ cfg.budget_per_team }}? This wipes spent.');">
             Reset all
           </button>
         </form>
       </div>
-      <div class="panel-body p-0">
+      <div class="p-0">
         {% if not budgets %}
-          <div class="text-secondary p-3 small">
+          <div class="text-muted-foreground p-4 text-xs">
             No team budgets initialized. Click <em>Init new</em> to seed
             every team at the current per-team budget.
           </div>
         {% else %}
-        <table class="table table-sm dense-table mb-0" style="font-size:.83rem">
+        <table class="table si-dense mb-0" style="font-size:.83rem">
           <thead>
             <tr>
               <th>Team</th>
-              <th class="text-end">Total</th>
-              <th class="text-end">Spent</th>
-              <th class="text-end">Remaining</th>
+              <th class="text-right">Total</th>
+              <th class="text-right">Spent</th>
+              <th class="text-right">Remaining</th>
             </tr>
           </thead>
           <tbody>
@@ -133,11 +133,11 @@
             <tr>
               <td>
                 <a href="{{ url_for('team_detail', team_id=b.team_id) }}">{{ b.abbrev }}</a>
-                <span class="text-secondary small">· {{ b.name }}</span>
+                <span class="text-muted-foreground text-xs">· {{ b.name }}</span>
               </td>
-              <td class="text-end" style="font-family:monospace">ƒ{{ "{:,}".format(b.total_budget) }}</td>
-              <td class="text-end" style="font-family:monospace">ƒ{{ "{:,}".format(b.spent) }}</td>
-              <td class="text-end" style="font-family:monospace">
+              <td class="text-right" style="font-family:monospace">ƒ{{ "{:,}".format(b.total_budget) }}</td>
+              <td class="text-right" style="font-family:monospace">ƒ{{ "{:,}".format(b.spent) }}</td>
+              <td class="text-right" style="font-family:monospace">
                 <strong>ƒ{{ "{:,}".format(b.remaining) }}</strong>
               </td>
             </tr>

@@ -7,20 +7,7 @@
    mode follows the app's theme toggle. Single-file, no build step; the rest
    of the app stays on Bootstrap untouched.
    --------------------------------------------------------------------------- #}
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = {
-    darkMode: ['selector', '[data-theme="dark"]'],
-    theme: {
-      extend: {
-        fontFamily: {
-          sans: ['Inter', 'system-ui', 'sans-serif'],
-          mono: ['JetBrains Mono', 'SF Mono', 'monospace'],
-        },
-      },
-    },
-  };
-</script>
+
 
 <style>
   /* Scope: reset Bootstrap's body / form element baselines that fight
@@ -66,8 +53,8 @@
   {% with msgs = get_flashed_messages(with_categories=true) %}
     {% for cat, m in msgs %}
     <div class="mb-4 rounded-lg border px-4 py-3 text-sm
-                {{ 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300' if cat=='error'
-                   else 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300' }}">
+ {{ 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300' if cat=='error'
+ else 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300' }}">
       {{ m }}
     </div>
     {% endfor %}
@@ -165,8 +152,8 @@
             <div class="flex flex-wrap gap-1 mt-1.5">
               {% for k, v in p.biases.items() %}
               <span class="text-[0.65rem] px-1.5 py-0.5 rounded-full border font-mono
-                           {{ 'text-emerald-700 border-emerald-300 dark:text-emerald-400 dark:border-emerald-700' if v > 0
-                              else 'text-rose-700 border-rose-300 dark:text-rose-400 dark:border-rose-700' }}">
+ {{ 'text-emerald-700 border-emerald-300 dark:text-emerald-400 dark:border-emerald-700' if v > 0
+ else 'text-rose-700 border-rose-300 dark:text-rose-400 dark:border-rose-700' }}">
                 {{ attr_labels.get(k, k) }}&nbsp;{{ '+' if v > 0 else '' }}{{ v }}
               </span>
               {% endfor %}

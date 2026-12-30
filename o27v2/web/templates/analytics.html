@@ -2,20 +2,20 @@
 {% block title %}Analytics{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Analytics</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Analytics</h1>
+    <div class="text-muted-foreground text-xs">
       SABR-flavoured context-tier metrics ·
       {{ games_played }} games played ·
       {% if xwoba %}{{ xwoba.leaders|length }} qualifying batters (≥{{ min_pa }} PA){% endif %}
     </div>
   </div>
-  <div class="d-flex align-items-end gap-2">
+  <div class="flex items-end gap-2">
     {% if leagues %}
     <form method="get" class="mb-0">
-      <label class="text-secondary small d-block">League environment</label>
-      <select name="league" class="form-select form-select-sm" style="width:auto"
+      <label class="text-muted-foreground text-xs block">League environment</label>
+      <select name="league" class="select" style="width:auto"
               onchange="this.form.submit()">
         {% for lg in leagues %}
         <option value="{{ lg }}" {% if lg == selected_league %}selected{% endif %}>{{ lg }}</option>
@@ -23,42 +23,42 @@
       </select>
     </form>
     {% endif %}
-    <a class="btn btn-sm btn-outline-secondary"
+    <a class="btn" data-variant="outline" data-size="sm"
        href="{{ url_for('analytics', format='json', league=selected_league) }}">JSON</a>
   </div>
 </div>
 
 {% if games_played == 0 %}
-<div class="panel panel-body text-center text-secondary">
-  No games played yet. Use <span class="badge bg-success">Sim Today</span> in the top bar.
+<div class="si-block text-center text-muted-foreground">
+  No games played yet. Use <span class="badge" data-variant="secondary">Sim Today</span> in the top bar.
 </div>
 {% else %}
 
 {# ============================================================
    1. RE24-O27 — Run Expectancy Matrix
    ============================================================ #}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>RE24-O27 · Run Expectancy by (bases, outs)</span>
-    <span class="ms-auto sub">{{ '%d' | format(re_table.n_events) }} events ·
+    <span class="ms-auto si-m">{{ '%d' | format(re_table.n_events) }} events ·
       {{ re_table.n_halves }} halves · league-avg runs/half =
-      <span class="num">{{ '%.2f' | format(re_table.league_avg_runs_per_half) }}</span>
+      <span class="si-num">{{ '%.2f' | format(re_table.league_avg_runs_per_half) }}</span>
     </span>
   </div>
-  <div class="panel-body">
-    <div class="text-secondary small mb-2">
+  <div>
+    <div class="text-muted-foreground text-xs mb-2">
       Each cell shows expected runs scored from this state to end-of-half.
       Outs are bucketed in 3s (the engine's natural arc). Read across a row
       to see how RE decays as outs accumulate; read down a column to see
       how RE rises with runners on base.
     </div>
-    <div class="table-responsive">
-      <table class="table dense-table sortable">
+    <div class="table-container">
+      <table class="table si-dense sortable">
         <thead>
           <tr>
             <th>Bases</th>
             {% for ob in range(9) %}
-            <th class="num" data-nosort>
+            <th class="si-num" data-nosort>
               {{ {0:'0-2',1:'3-5',2:'6-8',3:'9-11',4:'12-14',5:'15-17',6:'18-20',7:'21-23',8:'24-26'}[ob] }}
             </th>
             {% endfor %}
@@ -71,15 +71,15 @@
             {% for ob in range(9) %}
               {% set cell = re_table.matrix.get(b, {}).get(ob) %}
               {% if cell %}
-              <td class="num" title="n = {{ cell.n }}"
+              <td class="si-num" title="n = {{ cell.n }}"
                   data-sort-value="{{ cell.re }}">
                 {{ '%.2f' | format(cell.re) }}
-                <span class="text-secondary" style="font-size:.65rem">
+                <span class="text-muted-foreground" style="font-size:.65rem">
                   ({{ cell.n }})
                 </span>
               </td>
               {% else %}
-              <td class="num text-secondary">—</td>
+              <td class="si-num text-muted-foreground">—</td>
               {% endif %}
             {% endfor %}
           </tr>
@@ -96,55 +96,55 @@
    ============================================================ #}
 {% if bunting and bunting.league.bunt_att > 0 %}
 {% set L = bunting.league %}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>Bunting rates · league barometer</span>
-    <span class="ms-auto sub">{{ L.bunt_att }} bunts · {{ '%.2f' | format(100 * L.bunt_pct_pa) }}% of PA</span>
+    <span class="ms-auto si-m">{{ L.bunt_att }} bunts · {{ '%.2f' | format(100 * L.bunt_pct_pa) }}% of PA</span>
   </div>
-  <div class="panel-body">
+  <div>
     {# Headline league rates. #}
-    <div class="row g-2 mb-3">
-      <div class="col-6 col-md-3">
-        <div class="text-secondary small">Bunt rate (% of PA)</div>
-        <div class="num fw-bold" style="font-size:1.25rem">{{ '%.2f' | format(100 * L.bunt_pct_pa) }}%</div>
+    <div class="grid grid-cols-12 gap-4 mb-4">
+      <div class="col-span-6 md:col-span-3">
+        <div class="text-muted-foreground text-xs">Bunt rate (% of PA)</div>
+        <div class="si-num font-semibold" style="font-size:1.25rem">{{ '%.2f' | format(100 * L.bunt_pct_pa) }}%</div>
       </div>
-      <div class="col-6 col-md-3">
-        <div class="text-secondary small">Bunt-hit rate</div>
-        <div class="num fw-bold" style="font-size:1.25rem">{{ '%.1f' | format(100 * L.bunt_hit_rate) }}%</div>
+      <div class="col-span-6 md:col-span-3">
+        <div class="text-muted-foreground text-xs">Bunt-hit rate</div>
+        <div class="si-num font-semibold" style="font-size:1.25rem">{{ '%.1f' | format(100 * L.bunt_hit_rate) }}%</div>
       </div>
-      <div class="col-6 col-md-3">
-        <div class="text-secondary small">Squeeze share of bunts</div>
-        <div class="num fw-bold" style="font-size:1.25rem">{{ '%.1f' | format(100 * L.sqz_share) }}%</div>
+      <div class="col-span-6 md:col-span-3">
+        <div class="text-muted-foreground text-xs">Squeeze share of bunts</div>
+        <div class="si-num font-semibold" style="font-size:1.25rem">{{ '%.1f' | format(100 * L.sqz_share) }}%</div>
       </div>
-      <div class="col-6 col-md-3" title="RE24-O27 run value vs expected scoring, per 100 bunts. Positive = bunts added runs.">
-        <div class="text-secondary small">Run value / 100 bunts (RE24)</div>
-        <div class="num fw-bold" style="font-size:1.25rem;color:{% if L.rv_per_100 > 0 %}var(--good){% elif L.rv_per_100 < 0 %}var(--bad){% else %}inherit{% endif %}">{{ '%+.1f' | format(L.rv_per_100) }}</div>
+      <div class="col-span-6 md:col-span-3" title="RE24-O27 run value vs expected scoring, per 100 bunts. Positive = bunts added runs.">
+        <div class="text-muted-foreground text-xs">Run value / 100 bunts (RE24)</div>
+        <div class="si-num font-semibold" style="font-size:1.25rem;color:{% if L.rv_per_100 > 0 %}var(--good){% elif L.rv_per_100 < 0 %}var(--bad){% else %}inherit{% endif %}">{{ '%+.1f' | format(L.rv_per_100) }}</div>
       </div>
     </div>
 
     {# Pitcher vs position split — O27 has no DH, so the pitcher is the
        classic sacrifice bunter and carries a distinct rate. #}
-    <div class="table-responsive">
-      <table class="table dense-table mb-0">
+    <div class="table-container">
+      <table class="table si-dense mb-0">
         <thead>
           <tr>
             <th>Split</th>
-            <th class="num">Bunts</th>
-            <th class="num">Bunt%PA</th>
-            <th class="num">Hit%</th>
-            <th class="num">Sac share</th>
-            <th class="num">Sqz share</th>
+            <th class="si-num">Bunts</th>
+            <th class="si-num">Bunt%PA</th>
+            <th class="si-num">Hit%</th>
+            <th class="si-num">Sac share</th>
+            <th class="si-num">Sqz share</th>
           </tr>
         </thead>
         <tbody>
           {% for label, R in [('Pitchers', bunting.pitchers), ('Position players', bunting.position)] %}
           <tr>
             <td>{{ label }}</td>
-            <td class="num">{{ R.bunt_att }}</td>
-            <td class="num">{{ '%.2f' | format(100 * R.bunt_pct_pa) }}%</td>
-            <td class="num">{{ '%.1f' | format(100 * R.bunt_hit_rate) }}%</td>
-            <td class="num">{{ '%.1f' | format(100 * R.sac_share) }}%</td>
-            <td class="num">{{ '%.1f' | format(100 * R.sqz_share) }}%</td>
+            <td class="si-num">{{ R.bunt_att }}</td>
+            <td class="si-num">{{ '%.2f' | format(100 * R.bunt_pct_pa) }}%</td>
+            <td class="si-num">{{ '%.1f' | format(100 * R.bunt_hit_rate) }}%</td>
+            <td class="si-num">{{ '%.1f' | format(100 * R.sac_share) }}%</td>
+            <td class="si-num">{{ '%.1f' | format(100 * R.sqz_share) }}%</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -153,29 +153,29 @@
 
     {# Per-team — who's leading the small-ball charge. #}
     {% if bunting.teams %}
-    <div class="table-responsive mt-3">
-      <table class="table dense-table sortable mb-0">
+    <div class="table-container mt-4">
+      <table class="table si-dense sortable mb-0">
         <thead>
           <tr>
             <th>Team</th>
-            <th class="num">Bunts</th>
-            <th class="num">Bunt%PA</th>
-            <th class="num">Hit%</th>
-            <th class="num">Sac share</th>
-            <th class="num">Sqz share</th>
-            <th class="num" title="RE24-O27 run value per 100 bunts">RV/100</th>
+            <th class="si-num">Bunts</th>
+            <th class="si-num">Bunt%PA</th>
+            <th class="si-num">Hit%</th>
+            <th class="si-num">Sac share</th>
+            <th class="si-num">Sqz share</th>
+            <th class="si-num" title="RE24-O27 run value per 100 bunts">RV/100</th>
           </tr>
         </thead>
         <tbody>
           {% for t in bunting.teams %}
           <tr>
-            <td><a href="{{ url_for('team_detail', team_id=t.team_id) }}" class="team-abbrev">{{ t.team_abbrev }}</a></td>
-            <td class="num">{{ t.bunt_att }}</td>
-            <td class="num" data-sort-value="{{ t.bunt_pct_pa }}">{{ '%.2f' | format(100 * t.bunt_pct_pa) }}%</td>
-            <td class="num" data-sort-value="{{ t.bunt_hit_rate }}">{{ '%.1f' | format(100 * t.bunt_hit_rate) }}%</td>
-            <td class="num" data-sort-value="{{ t.sac_share }}">{{ '%.1f' | format(100 * t.sac_share) }}%</td>
-            <td class="num" data-sort-value="{{ t.sqz_share }}">{{ '%.1f' | format(100 * t.sqz_share) }}%</td>
-            <td class="num" data-sort-value="{{ t.rv_per_100 }}"
+            <td><a href="{{ url_for('team_detail', team_id=t.team_id) }}" class="si-b">{{ t.team_abbrev }}</a></td>
+            <td class="si-num">{{ t.bunt_att }}</td>
+            <td class="si-num" data-sort-value="{{ t.bunt_pct_pa }}">{{ '%.2f' | format(100 * t.bunt_pct_pa) }}%</td>
+            <td class="si-num" data-sort-value="{{ t.bunt_hit_rate }}">{{ '%.1f' | format(100 * t.bunt_hit_rate) }}%</td>
+            <td class="si-num" data-sort-value="{{ t.sac_share }}">{{ '%.1f' | format(100 * t.sac_share) }}%</td>
+            <td class="si-num" data-sort-value="{{ t.sqz_share }}">{{ '%.1f' | format(100 * t.sqz_share) }}%</td>
+            <td class="si-num" data-sort-value="{{ t.rv_per_100 }}"
                 style="color:{% if t.rv_per_100 > 0 %}var(--good){% elif t.rv_per_100 < 0 %}var(--bad){% else %}inherit{% endif %}">{{ '%+.1f' | format(t.rv_per_100) }}</td>
           </tr>
           {% endfor %}
@@ -183,7 +183,7 @@
       </table>
     </div>
     {% endif %}
-    <div class="text-secondary small mt-2">
+    <div class="text-muted-foreground text-xs mt-2">
       Bunt-hit rate = bunt singles ÷ bunts. Sac share = runners advanced or
       squeezed home ÷ bunts. Productive = reached base or moved a runner.
       RV/100 = RE24-O27 run value (RE after − RE before + runs) per 100 bunts;
@@ -196,23 +196,23 @@
 {# ============================================================
    2. RE by outs-remaining — 1-D curve
    ============================================================ #}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>RE by outs-remaining · 1-D curve</span>
-    <span class="ms-auto sub">expected future runs given outs already recorded</span>
+    <span class="ms-auto si-m">expected future runs given outs already recorded</span>
   </div>
-  <div class="panel-body">
-    <div class="text-secondary small mb-2">
+  <div>
+    <div class="text-muted-foreground text-xs mb-2">
       The "how much offence is left?" curve. Anchors GSc / xRA scaling and
       gives one number for any leverage-aware context.
     </div>
-    <div class="table-responsive">
-      <table class="table dense-table">
+    <div class="table-container">
+      <table class="table si-dense">
         <thead>
           <tr>
             <th>Outs done</th>
             {% for r in re_curve.curve %}
-            <th class="num">{{ r.outs_so_far }}</th>
+            <th class="si-num">{{ r.outs_so_far }}</th>
             {% endfor %}
           </tr>
         </thead>
@@ -220,19 +220,19 @@
           <tr>
             <td>Outs left</td>
             {% for r in re_curve.curve %}
-            <td class="num">{{ r.outs_remaining }}</td>
+            <td class="si-num">{{ r.outs_remaining }}</td>
             {% endfor %}
           </tr>
           <tr>
             <td>RE</td>
             {% for r in re_curve.curve %}
-            <td class="num fw-bold">{{ '%.2f' | format(r.re) }}</td>
+            <td class="si-num font-semibold">{{ '%.2f' | format(r.re) }}</td>
             {% endfor %}
           </tr>
           <tr>
-            <td class="text-secondary">n</td>
+            <td class="text-muted-foreground">n</td>
             {% for r in re_curve.curve %}
-            <td class="num text-secondary">{{ r.n }}</td>
+            <td class="si-num text-muted-foreground">{{ r.n }}</td>
             {% endfor %}
           </tr>
         </tbody>
@@ -248,17 +248,17 @@
 {% set ww = lin_w.woba_weights %}
 {% set gc = lin_w.gsc_coeffs %}
 {% set rv = lin_w.rv %}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>Linear weights · empirical run values driving wOBA + Game Score</span>
-    <span class="ms-auto sub">{{ lin_w.n_events }} BIP events ·
-      league RE/half = <span class="num">{{ '%.2f' | format(lin_w.league_re_start) }}</span> ·
-      league wOBA = league OBP = <span class="num">{{ '%.3f' | format(lin_w.league_obp) }}</span>
-      <span class="text-secondary">(by construction)</span>
+    <span class="ms-auto si-m">{{ lin_w.n_events }} BIP events ·
+      league RE/half = <span class="si-num">{{ '%.2f' | format(lin_w.league_re_start) }}</span> ·
+      league wOBA = league OBP = <span class="si-num">{{ '%.3f' | format(lin_w.league_obp) }}</span>
+      <span class="text-muted-foreground">(by construction)</span>
     </span>
   </div>
-  <div class="panel-body">
-    <div class="text-secondary small mb-2">
+  <div>
+    <div class="text-muted-foreground text-xs mb-2">
       Each event's run value is derived from the RE matrix above:
       <code>RV(event) = runs_scored + RE(state_after) − RE(state_before)</code>,
       averaged across all BIP events. BB / HBP go analytically (forced-runner
@@ -269,19 +269,19 @@
       per run, replacing the MLB-tuned penalty constants in
       <code>_pitcher_game_score</code>).
     </div>
-    <div class="row g-3">
-      <div class="col-md-4">
+    <div class="grid grid-cols-12 gap-4">
+      <div class="col-span-12 md:col-span-4">
         <h4>Event run values</h4>
-        <table class="table dense-table">
+        <table class="table si-dense">
           <thead>
-            <tr><th>Event</th><th class="num">RV (runs)</th></tr>
+            <tr><th>Event</th><th class="si-num">RV (runs)</th></tr>
           </thead>
           <tbody>
             {% for evt in ['HR','3B','2B','1B','BB','HBP','STAY','K_over_out','out'] %}
               {% if rv.get(evt) is not none %}
               <tr>
                 <td>{{ '2C' if evt == 'STAY' else evt }}</td>
-                <td class="num fw-bold"
+                <td class="si-num font-semibold"
                     style="color:{% if rv[evt] > 0 %}var(--good){% elif rv[evt] < 0 %}var(--bad){% else %}inherit{% endif %}">
                   {{ '%+.3f' | format(rv[evt]) }}
                 </td>
@@ -290,22 +290,22 @@
             {% endfor %}
           </tbody>
         </table>
-        <div class="text-secondary small">
+        <div class="text-muted-foreground text-xs">
           Out RV is negative (an out costs the offense ~0.4 runs vs
           prior expectation). 2C is the empirical RV of a credited
           Second-Chance event — broken out from 1B so the single's value
           reflects true singles only.
         </div>
       </div>
-      <div class="col-md-4">
+      <div class="col-span-12 md:col-span-4">
         <h4>wOBA weights (OBP-scaled)</h4>
-        <table class="table dense-table">
+        <table class="table si-dense">
           <thead>
             <tr>
               <th>Event</th>
-              <th class="num">O27 refit</th>
-              <th class="num">MLB default</th>
-              <th class="num">Δ%</th>
+              <th class="si-num">O27 refit</th>
+              <th class="si-num">MLB default</th>
+              <th class="si-num">Δ%</th>
             </tr>
           </thead>
           <tbody>
@@ -318,14 +318,14 @@
                 {% set mlb = mlb_woba.get(evt) %}
                 <tr>
                   <td>{{ '2C' if evt == 'STAY' else evt }}</td>
-                  <td class="num fw-bold">{{ '%.3f' | format(fit) }}</td>
+                  <td class="si-num font-semibold">{{ '%.3f' | format(fit) }}</td>
                   {% if mlb is none %}
-                    <td class="num text-secondary">—</td>
-                    <td class="num text-secondary">—</td>
+                    <td class="si-num text-muted-foreground">—</td>
+                    <td class="si-num text-muted-foreground">—</td>
                   {% else %}
                     {% set delta_pct = (fit - mlb) / mlb * 100 %}
-                    <td class="num text-secondary">{{ '%.3f' | format(mlb) }}</td>
-                    <td class="num"
+                    <td class="si-num text-muted-foreground">{{ '%.3f' | format(mlb) }}</td>
+                    <td class="si-num"
                         style="color:{% if delta_pct > 5 %}var(--good){% elif delta_pct < -5 %}var(--bad){% else %}inherit{% endif %}">
                       {{ '%+.0f' | format(delta_pct) }}%
                     </td>
@@ -335,7 +335,7 @@
             {% endfor %}
           </tbody>
         </table>
-        <div class="text-secondary small">
+        <div class="text-muted-foreground text-xs">
           High-RPG environment: walks and singles gain ground over MLB
           (bases are full more often, so each free baserunner is worth
           more). HR's marginal value shrinks because singles + walks
@@ -347,14 +347,14 @@
           value on /leaders and /analytics.
         </div>
       </div>
-      <div class="col-md-4">
+      <div class="col-span-12 md:col-span-4">
         <h4>Game Score coefficients</h4>
-        <table class="table dense-table">
+        <table class="table si-dense">
           <thead>
             <tr>
               <th>Term</th>
-              <th class="num">O27 refit</th>
-              <th class="num">MLB</th>
+              <th class="si-num">O27 refit</th>
+              <th class="si-num">MLB</th>
             </tr>
           </thead>
           <tbody>
@@ -365,16 +365,16 @@
                             'H', 'HR_over_H', 'BB', 'ER', 'UER'] %}
               <tr>
                 <td>{{ term }}</td>
-                <td class="num fw-bold">{{ '%.2f' | format(gc[term]) }}</td>
-                <td class="num text-secondary">{{ mlb_gsc[term] }}</td>
+                <td class="si-num font-semibold">{{ '%.2f' | format(gc[term]) }}</td>
+                <td class="si-num text-muted-foreground">{{ mlb_gsc[term] }}</td>
               </tr>
             {% endfor %}
           </tbody>
         </table>
         {% if gsc_summary %}
-        <div class="text-secondary small">
+        <div class="text-muted-foreground text-xs">
           League starter GSc dist over {{ gsc_summary.n }} outings:
-          mean = <span class="num fw-bold">{{ gsc_summary.mean }}</span>
+          mean = <span class="si-num font-semibold">{{ gsc_summary.mean }}</span>
           (target 50, auto-tuned via <code>base</code>),
           p25/p50/p75 = {{ gsc_summary.p25 }} / {{ gsc_summary.median }} /
           {{ gsc_summary.p75 }}, range [{{ gsc_summary.min }},
@@ -390,21 +390,21 @@
 {# ============================================================
    3. Expected wOBA — strip BABIP variance via contact quality
    ============================================================ #}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>Expected wOBA · contact-quality model</span>
-    <span class="ms-auto sub">league wOBA = <span class="num">{{ '%.3f' | format(xwoba.league_woba) }}</span>
-      · league xwOBA = <span class="num">{{ '%.3f' | format(xwoba.league_xwoba) }}</span>
-      <span class="text-secondary">(must match — calibration check)</span>
+    <span class="ms-auto si-m">league wOBA = <span class="si-num">{{ '%.3f' | format(xwoba.league_woba) }}</span>
+      · league xwOBA = <span class="si-num">{{ '%.3f' | format(xwoba.league_xwoba) }}</span>
+      <span class="text-muted-foreground">(must match — calibration check)</span>
     </span>
   </div>
-  <div class="panel-body">
-    <div class="row g-3">
-      <div class="col-md-4">
+  <div>
+    <div class="grid grid-cols-12 gap-4">
+      <div class="col-span-12 md:col-span-4">
         <h4>Contact-quality table</h4>
-        <table class="table dense-table">
+        <table class="table si-dense">
           <thead>
-            <tr><th>Quality</th><th class="num">n BIP</th><th class="num">xwOBA / BIP</th></tr>
+            <tr><th>Quality</th><th class="si-num">n BIP</th><th class="si-num">xwOBA / BIP</th></tr>
           </thead>
           <tbody>
             {% set order = ['hard', 'medium', 'weak', None] %}
@@ -413,33 +413,33 @@
               {% if v %}
               <tr>
                 <td>{{ q if q else '(unknown)' }}</td>
-                <td class="num">{{ v.n }}</td>
-                <td class="num fw-bold">{{ '%.3f' | format(v.xwoba_per_bip) }}</td>
+                <td class="si-num">{{ v.n }}</td>
+                <td class="si-num font-semibold">{{ '%.3f' | format(v.xwoba_per_bip) }}</td>
               </tr>
               {% endif %}
             {% endfor %}
           </tbody>
         </table>
-        <div class="text-secondary small">
+        <div class="text-muted-foreground text-xs">
           Per-BIP wOBA points expected from each quality bin. Linear-weight
           scaffolding: weights are O27-empirical (derived from this
           league's RE matrix in <code>linear_weights.py</code>), not MLB
           defaults. League wOBA = league OBP by construction.
         </div>
       </div>
-      <div class="col-md-8">
+      <div class="col-span-12 md:col-span-8">
         <h4>Top 15 by xwOBA</h4>
-        <div class="table-responsive mb-3">
-          <table class="table dense-table sortable">
+        <div class="table-container mb-4">
+          <table class="table si-dense sortable">
             <thead>
               <tr>
                 <th>#</th>
                 <th>Player</th>
                 <th>Tm</th>
-                <th class="num">PA</th>
-                <th class="num">wOBA</th>
-                <th class="num">xwOBA</th>
-                <th class="num">Δ</th>
+                <th class="si-num">PA</th>
+                <th class="si-num">wOBA</th>
+                <th class="si-num">xwOBA</th>
+                <th class="si-num">Δ</th>
               </tr>
             </thead>
             <tbody>
@@ -447,11 +447,11 @@
               <tr>
                 <td>{{ loop.index }}</td>
                 <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a></td>
-                <td><span class="team-abbrev">{{ r.team_abbrev }}</span></td>
-                <td class="num">{{ r.pa }}</td>
-                <td class="num">{{ '%.3f' | format(r.woba) }}</td>
-                <td class="num fw-bold">{{ '%.3f' | format(r.xwoba) }}</td>
-                <td class="num"
+                <td><span class="si-b">{{ r.team_abbrev }}</span></td>
+                <td class="si-num">{{ r.pa }}</td>
+                <td class="si-num">{{ '%.3f' | format(r.woba) }}</td>
+                <td class="si-num font-semibold">{{ '%.3f' | format(r.xwoba) }}</td>
+                <td class="si-num"
                     style="color:{% if r.woba_minus_xwoba > 0.020 %}var(--bad){% elif r.woba_minus_xwoba < -0.020 %}var(--good){% else %}inherit{% endif %}">
                   {{ '%+.3f' | format(r.woba_minus_xwoba) }}
                 </td>
@@ -463,50 +463,50 @@
 
         <h4>Biggest BABIP swings · Δ = wOBA − xwOBA</h4>
         {% set hot = xwoba.leaders | sort(attribute='woba_minus_xwoba', reverse=true) %}
-        <div class="row g-2">
-          <div class="col-md-6">
-            <div class="text-secondary small mb-1">
+        <div class="grid grid-cols-12 gap-4">
+          <div class="col-span-12 md:col-span-6">
+            <div class="text-muted-foreground text-xs mb-1">
               Hot bats — production above contact (regression candidates)
             </div>
-            <table class="table dense-table">
+            <table class="table si-dense">
               <thead>
-                <tr><th>Player</th><th>Tm</th><th class="num">PA</th>
-                    <th class="num">wOBA</th><th class="num">xwOBA</th>
-                    <th class="num">Δ</th></tr>
+                <tr><th>Player</th><th>Tm</th><th class="si-num">PA</th>
+                    <th class="si-num">wOBA</th><th class="si-num">xwOBA</th>
+                    <th class="si-num">Δ</th></tr>
               </thead>
               <tbody>
                 {% for r in hot[:7] %}
                 <tr>
                   <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a></td>
-                  <td><span class="team-abbrev">{{ r.team_abbrev }}</span></td>
-                  <td class="num">{{ r.pa }}</td>
-                  <td class="num">{{ '%.3f' | format(r.woba) }}</td>
-                  <td class="num">{{ '%.3f' | format(r.xwoba) }}</td>
-                  <td class="num fw-bold" style="color:var(--bad)">{{ '%+.3f' | format(r.woba_minus_xwoba) }}</td>
+                  <td><span class="si-b">{{ r.team_abbrev }}</span></td>
+                  <td class="si-num">{{ r.pa }}</td>
+                  <td class="si-num">{{ '%.3f' | format(r.woba) }}</td>
+                  <td class="si-num">{{ '%.3f' | format(r.xwoba) }}</td>
+                  <td class="si-num font-semibold" style="color:var(--bad)">{{ '%+.3f' | format(r.woba_minus_xwoba) }}</td>
                 </tr>
                 {% endfor %}
               </tbody>
             </table>
           </div>
-          <div class="col-md-6">
-            <div class="text-secondary small mb-1">
+          <div class="col-span-12 md:col-span-6">
+            <div class="text-muted-foreground text-xs mb-1">
               Cold bats — contact above production (ceiling above headline wOBA)
             </div>
-            <table class="table dense-table">
+            <table class="table si-dense">
               <thead>
-                <tr><th>Player</th><th>Tm</th><th class="num">PA</th>
-                    <th class="num">wOBA</th><th class="num">xwOBA</th>
-                    <th class="num">Δ</th></tr>
+                <tr><th>Player</th><th>Tm</th><th class="si-num">PA</th>
+                    <th class="si-num">wOBA</th><th class="si-num">xwOBA</th>
+                    <th class="si-num">Δ</th></tr>
               </thead>
               <tbody>
                 {% for r in hot[-7:] | reverse %}
                 <tr>
                   <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a></td>
-                  <td><span class="team-abbrev">{{ r.team_abbrev }}</span></td>
-                  <td class="num">{{ r.pa }}</td>
-                  <td class="num">{{ '%.3f' | format(r.woba) }}</td>
-                  <td class="num">{{ '%.3f' | format(r.xwoba) }}</td>
-                  <td class="num fw-bold" style="color:var(--good)">{{ '%+.3f' | format(r.woba_minus_xwoba) }}</td>
+                  <td><span class="si-b">{{ r.team_abbrev }}</span></td>
+                  <td class="si-num">{{ r.pa }}</td>
+                  <td class="si-num">{{ '%.3f' | format(r.woba) }}</td>
+                  <td class="si-num">{{ '%.3f' | format(r.xwoba) }}</td>
+                  <td class="si-num font-semibold" style="color:var(--good)">{{ '%+.3f' | format(r.woba_minus_xwoba) }}</td>
                 </tr>
                 {% endfor %}
               </tbody>
@@ -521,54 +521,54 @@
 {# ============================================================
    4. Pythagorean exponent re-fit
    ============================================================ #}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>Pythagorean exponent · empirically refit for O27</span>
-    <span class="ms-auto sub">{{ pythag.n_teams }} teams ·
-      k* = <span class="num fw-bold">{{ pythag.fitted_exponent }}</span>
+    <span class="ms-auto si-m">{{ pythag.n_teams }} teams ·
+      k* = <span class="si-num font-semibold">{{ pythag.fitted_exponent }}</span>
       vs MLB default 1.83 ·
       RMSE {{ pythag.fitted_rmse }} (cut {{ pythag.improvement_pct }}%)
     </span>
   </div>
-  <div class="panel-body">
-    <div class="text-secondary small mb-2">
+  <div>
+    <div class="text-muted-foreground text-xs mb-2">
       Bill James's exponent (1.83) was fit to MLB's ~9 R/G run environment.
       O27 sits at ~22 R/G; the win/loss curve sharpens, so the optimal
       exponent is much higher. The fitted value comes from a 1-D ternary
       search minimising SSE in win-percentage prediction across the league.
     </div>
-    <div class="table-responsive">
-      <table class="table dense-table sortable">
+    <div class="table-container">
+      <table class="table si-dense sortable">
         <thead>
           <tr>
             <th>Tm</th>
-            <th class="num">G</th>
-            <th class="num">W</th>
-            <th class="num">RS</th>
-            <th class="num">RA</th>
-            <th class="num">W%</th>
-            <th class="num">Pythag W (1.83)</th>
-            <th class="num">Luck (1.83)</th>
-            <th class="num">Pythag W (k*)</th>
-            <th class="num fw-bold">Luck (k*)</th>
+            <th class="si-num">G</th>
+            <th class="si-num">W</th>
+            <th class="si-num">RS</th>
+            <th class="si-num">RA</th>
+            <th class="si-num">W%</th>
+            <th class="si-num">Pythag W (1.83)</th>
+            <th class="si-num">Luck (1.83)</th>
+            <th class="si-num">Pythag W (k*)</th>
+            <th class="si-num font-semibold">Luck (k*)</th>
           </tr>
         </thead>
         <tbody>
           {% for t in pythag.residuals %}
           <tr>
-            <td><a class="team-abbrev" href="{{ url_for('team_detail', team_id=t.team_id) }}">{{ t.abbrev }}</a></td>
-            <td class="num">{{ t.gp }}</td>
-            <td class="num">{{ t.w }}</td>
-            <td class="num">{{ t.r }}</td>
-            <td class="num">{{ t.ra }}</td>
-            <td class="num">{{ '%.3f' | format(t.win_pct) }}</td>
-            <td class="num">{{ '%.1f' | format(t.pythag_w_default) }}</td>
-            <td class="num"
+            <td><a class="si-b" href="{{ url_for('team_detail', team_id=t.team_id) }}">{{ t.abbrev }}</a></td>
+            <td class="si-num">{{ t.gp }}</td>
+            <td class="si-num">{{ t.w }}</td>
+            <td class="si-num">{{ t.r }}</td>
+            <td class="si-num">{{ t.ra }}</td>
+            <td class="si-num">{{ '%.3f' | format(t.win_pct) }}</td>
+            <td class="si-num">{{ '%.1f' | format(t.pythag_w_default) }}</td>
+            <td class="si-num"
                 style="color:{% if t.luck_default > 5 %}var(--good){% elif t.luck_default < -5 %}var(--bad){% else %}inherit{% endif %}">
               {{ '%+.1f' | format(t.luck_default) }}
             </td>
-            <td class="num">{{ '%.1f' | format(t.pythag_w_fitted) }}</td>
-            <td class="num fw-bold"
+            <td class="si-num">{{ '%.1f' | format(t.pythag_w_fitted) }}</td>
+            <td class="si-num font-semibold"
                 style="color:{% if t.luck_fitted > 5 %}var(--good){% elif t.luck_fitted < -5 %}var(--bad){% else %}inherit{% endif %}">
               {{ '%+.1f' | format(t.luck_fitted) }}
             </td>
@@ -577,7 +577,7 @@
         </tbody>
       </table>
     </div>
-    <div class="text-secondary small mt-1">
+    <div class="text-muted-foreground text-xs mt-1">
       Sorted by |Luck (k*)|. With the fitted exponent the residuals
       generally compress vs. the default — the teams that still appear
       with double-digit luck are the genuine sequencing outliers.
@@ -589,22 +589,22 @@
    5. BaseRuns — sequencing / cluster-luck decomposition
    ============================================================ #}
 {% if base_runs and base_runs.n_teams %}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>BaseRuns · sequencing luck on offense and defense</span>
-    <span class="ms-auto sub">{{ base_runs.n_teams }} teams ·
-      fitted B = (<span class="num fw-bold">{{ base_runs.fitted_coeffs[0] }}</span>·TB
-      <span class="num fw-bold">{{ '%+.3f' | format(base_runs.fitted_coeffs[1]) }}</span>·H
-      <span class="num fw-bold">{{ '%+.3f' | format(base_runs.fitted_coeffs[2]) }}</span>·HR
-      <span class="num fw-bold">{{ '%+.3f' | format(base_runs.fitted_coeffs[3]) }}</span>·(BB+HBP))
+    <span class="ms-auto si-m">{{ base_runs.n_teams }} teams ·
+      fitted B = (<span class="si-num font-semibold">{{ base_runs.fitted_coeffs[0] }}</span>·TB
+      <span class="si-num font-semibold">{{ '%+.3f' | format(base_runs.fitted_coeffs[1]) }}</span>·H
+      <span class="si-num font-semibold">{{ '%+.3f' | format(base_runs.fitted_coeffs[2]) }}</span>·HR
+      <span class="si-num font-semibold">{{ '%+.3f' | format(base_runs.fitted_coeffs[3]) }}</span>·(BB+HBP))
       vs MLB (1.4·TB −0.6·H −3·HR +0.1·(BB+HBP)) · SSE cut {{ base_runs.improvement_pct }}%
     </span>
   </div>
-  <div class="panel-body">
-    <div class="text-secondary small mb-2">
+  <div>
+    <div class="text-muted-foreground text-xs mb-2">
       BaseRuns predicts runs scored from raw event counts (H, 2B, 3B, HR,
       BB, HBP, AB) with no information about the order events arrived in.
-      The residual <span class="fw-bold">actual − predicted</span> is
+      The residual <span class="font-semibold">actual − predicted</span> is
       therefore pure sequencing/cluster luck — hits-with-RISP timing,
       double-play avoidance, runner distribution. Applied to opposing
       offenses it gives sequencing luck on defense; the net is a clean
@@ -617,52 +617,52 @@
       default and fitted shows how much of the apparent "luck" was
       actually environment shape mis-fit.
     </div>
-    <div class="table-responsive">
-      <table class="table dense-table sortable">
+    <div class="table-container">
+      <table class="table si-dense sortable">
         <thead>
           <tr>
             <th rowspan="2">Tm</th>
-            <th class="num" rowspan="2">RS</th>
-            <th class="num" rowspan="2">RA</th>
-            <th class="num text-center" colspan="3">MLB-default coeffs</th>
-            <th class="num text-center" colspan="3">Refit coeffs (O27)</th>
+            <th class="si-num" rowspan="2">RS</th>
+            <th class="si-num" rowspan="2">RA</th>
+            <th class="si-num text-center" colspan="3">MLB-default coeffs</th>
+            <th class="si-num text-center" colspan="3">Refit coeffs (O27)</th>
           </tr>
           <tr>
-            <th class="num">Off</th>
-            <th class="num">Def</th>
-            <th class="num">Net</th>
-            <th class="num">Off</th>
-            <th class="num">Def</th>
-            <th class="num fw-bold">Net</th>
+            <th class="si-num">Off</th>
+            <th class="si-num">Def</th>
+            <th class="si-num">Net</th>
+            <th class="si-num">Off</th>
+            <th class="si-num">Def</th>
+            <th class="si-num font-semibold">Net</th>
           </tr>
         </thead>
         <tbody>
           {% for t in base_runs.teams %}
           <tr>
-            <td><a class="team-abbrev" href="{{ url_for('team_detail', team_id=t.team_id) }}">{{ t.abbrev }}</a></td>
-            <td class="num">{{ t.rs }}</td>
-            <td class="num">{{ t.ra }}</td>
-            <td class="num"
+            <td><a class="si-b" href="{{ url_for('team_detail', team_id=t.team_id) }}">{{ t.abbrev }}</a></td>
+            <td class="si-num">{{ t.rs }}</td>
+            <td class="si-num">{{ t.ra }}</td>
+            <td class="si-num"
                 style="color:{% if t.bsr_off_def > 5 %}var(--good){% elif t.bsr_off_def < -5 %}var(--bad){% else %}inherit{% endif %}">
               {{ '%+.1f' | format(t.bsr_off_def) }}
             </td>
-            <td class="num"
+            <td class="si-num"
                 style="color:{% if t.bsr_def_def > 5 %}var(--bad){% elif t.bsr_def_def < -5 %}var(--good){% else %}inherit{% endif %}">
               {{ '%+.1f' | format(t.bsr_def_def) }}
             </td>
-            <td class="num"
+            <td class="si-num"
                 style="color:{% if t.bsr_total_def > 8 %}var(--good){% elif t.bsr_total_def < -8 %}var(--bad){% else %}inherit{% endif %}">
               {{ '%+.1f' | format(t.bsr_total_def) }}
             </td>
-            <td class="num"
+            <td class="si-num"
                 style="color:{% if t.bsr_off_fit > 5 %}var(--good){% elif t.bsr_off_fit < -5 %}var(--bad){% else %}inherit{% endif %}">
               {{ '%+.1f' | format(t.bsr_off_fit) }}
             </td>
-            <td class="num"
+            <td class="si-num"
                 style="color:{% if t.bsr_def_fit > 5 %}var(--bad){% elif t.bsr_def_fit < -5 %}var(--good){% else %}inherit{% endif %}">
               {{ '%+.1f' | format(t.bsr_def_fit) }}
             </td>
-            <td class="num fw-bold"
+            <td class="si-num font-semibold"
                 style="color:{% if t.bsr_total_fit > 8 %}var(--good){% elif t.bsr_total_fit < -8 %}var(--bad){% else %}inherit{% endif %}">
               {{ '%+.1f' | format(t.bsr_total_fit) }}
             </td>
@@ -671,7 +671,7 @@
         </tbody>
       </table>
     </div>
-    <div class="text-secondary small mt-1">
+    <div class="text-muted-foreground text-xs mt-1">
       Sorted by |Net (refit)|. Off = RS − RS<sub>BsR</sub> (positive = clustered hits well).
       Def = RA − RA<sub>BsR</sub> (positive = opponents clustered against
       you — unlucky on D). Net = Off − Def. Both passes re-center to
@@ -689,48 +689,48 @@
    XO CROSSOVER · Calibration panel (BLOCKING)
    ============================================================ #}
 {% if xo_calib_rows %}
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>XO Crossover · Calibration</span>
-    <span class="ms-auto sub">
+    <span class="ms-auto si-m">
       MLB-anchor mean + sd vs O27 league mean + sd. By construction the
       XO map sends O27 league mean → MLB anchor mean exactly and matches
       the spread — these rows are the sourcing health check.
     </span>
   </div>
-  <div class="panel-body">
-    <div class="text-secondary small mb-2">
+  <div>
+    <div class="text-muted-foreground text-xs mb-2">
       Method: <code>xo = MLB_mean + ((value − O27_mean) / O27_sd) · MLB_sd</code>.
       The linear-ratio rescaling was rejected for spread collapse — z-anchoring
       preserves rank AND spread. If any row's O27 sd is 0 (insufficient
       qualifying players), that stat falls through to the native value.
     </div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table sortable mb-0">
+    <div class="table-container">
+    <table class="table si-dense sortable mb-0">
       <thead><tr>
         <th>Stat</th>
-        <th class="num" title="O27 league mean (mean-of-per-player-rate, qualified players)">O27 mean</th>
-        <th class="num" title="O27 league population sd over qualified players">O27 sd</th>
-        <th class="num" title="MLB anchor mean (target of the z-anchor map)">MLB mean</th>
-        <th class="num" title="MLB anchor sd (target spread of the z-anchor map)">MLB sd</th>
-        <th class="num" title="OK if at least 2 qualifying players (otherwise XO falls through to native value)">Health</th>
+        <th class="si-num" title="O27 league mean (mean-of-per-player-rate, qualified players)">O27 mean</th>
+        <th class="si-num" title="O27 league population sd over qualified players">O27 sd</th>
+        <th class="si-num" title="MLB anchor mean (target of the z-anchor map)">MLB mean</th>
+        <th class="si-num" title="MLB anchor sd (target spread of the z-anchor map)">MLB sd</th>
+        <th class="si-num" title="OK if at least 2 qualifying players (otherwise XO falls through to native value)">Health</th>
       </tr></thead>
       <tbody>
         {% set _grouped = ([("Pitching", true)] + [("Batting", false)]) %}
         {% for group_name, is_pit in _grouped %}
-        <tr class="text-secondary small"><td colspan="6" style="background:rgba(255,255,255,0.03)"><strong>{{ group_name }}</strong></td></tr>
+        <tr class="text-muted-foreground text-xs"><td colspan="6" style="background:rgba(255,255,255,0.03)"><strong>{{ group_name }}</strong></td></tr>
         {% for r in xo_calib_rows if r.is_pitching == is_pit %}
         <tr>
           <td><strong>{{ r.label }}</strong></td>
-          <td class="num mono">{{ '%.3f'|format(r.o27_mean) }}</td>
-          <td class="num mono">{{ '%.3f'|format(r.o27_sd) }}</td>
-          <td class="num mono">{{ '%.3f'|format(r.anchor_mean) }}</td>
-          <td class="num mono">{{ '%.3f'|format(r.anchor_sd) }}</td>
-          <td class="num">
+          <td class="si-num">{{ '%.3f'|format(r.o27_mean) }}</td>
+          <td class="si-num">{{ '%.3f'|format(r.o27_sd) }}</td>
+          <td class="si-num">{{ '%.3f'|format(r.anchor_mean) }}</td>
+          <td class="si-num">{{ '%.3f'|format(r.anchor_sd) }}</td>
+          <td class="si-num">
             {% if r.mean_ok %}
               <span style="color:var(--good)">OK</span>
             {% else %}
-              <span class="text-secondary">N/A</span>
+              <span class="text-muted-foreground">N/A</span>
             {% endif %}
           </td>
         </tr>
@@ -739,7 +739,7 @@
       </tbody>
     </table>
     </div>
-    <div class="text-secondary small mt-2">
+    <div class="text-muted-foreground text-xs mt-2">
       <strong>Walk-Back Stop% has no MLB analog</strong> and is therefore not
       z-anchored. It's surfaced natively on the pitcher card and the leaders
       page as the O27-rule strand rate for the post-HR rule-placed runner.
@@ -750,4 +750,8 @@
 
 {% endif %}{# /games_played > 0 #}
 
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='si/groups.js') }}"></script>
+<script>siGroups({blocks: '.si-main > .si-block', title: '.si-title', label: 'Analysis sections'});</script>
 {% endblock %}

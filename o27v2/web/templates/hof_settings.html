@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}HOF Settings{% endblock %}
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-2">
-  <h2 class="mb-0">Hall of Fame — Settings</h2>
-  <a href="{{ url_for('hall_of_fame') }}" class="btn btn-sm btn-outline-primary">← Hall of Fame</a>
+<div class="flex items-center justify-between mb-2">
+  <h1 class="mb-0">Hall of Fame — Settings</h1>
+  <a href="{{ url_for('hall_of_fame') }}" class="btn" data-variant="outline" data-size="sm">← Hall of Fame</a>
 </div>
-<div class="text-secondary small mb-3" style="line-height:1.45">
+<div class="text-muted-foreground text-xs mb-4" style="line-height:1.45">
   Tune the points model and the induction gates. Changes are saved to this league and take
   effect immediately on the candidate board. <strong>Save</strong> just stores the values.
   <strong>Save &amp; Recompute</strong> additionally inducts anyone who now qualifies (use after
@@ -16,21 +16,21 @@
 
 <form method="post" action="{{ url_for('hof_settings_post') }}">
   {% for group_label, items in fields %}
-  <div class="dense mb-3">
-    <div class="panel-title">{{ group_label }}</div>
+  <div class="si-block mb-4">
+    <div class="si-title">{{ group_label }}</div>
     <div class="p-2">
-      <div class="row g-3">
+      <div class="grid grid-cols-12 gap-4">
         {% for key, label in items %}
-        <div class="col-12 col-md-6 col-lg-4">
-          <label class="form-label small mb-0" for="f-{{ key }}">{{ label }}</label>
+        <div class="col-span-12 md:col-span-6 lg:col-span-4">
+          <label class="label text-xs mb-0" for="f-{{ key }}">{{ label }}</label>
           <input type="number"
                  id="f-{{ key }}" name="{{ key }}"
                  value="{{ cfg[key] }}"
                  step="{{ '1' if key in int_keys else '0.05' }}"
                  min="0"
-                 class="form-control form-control-sm"
+                 class="input"
                  style="max-width:140px">
-          <div class="text-secondary" style="font-size:.72rem">default {{ defaults[key] }}</div>
+          <div class="text-muted-foreground" style="font-size:.72rem">default {{ defaults[key] }}</div>
         </div>
         {% endfor %}
       </div>
@@ -38,33 +38,33 @@
   </div>
   {% endfor %}
 
-  <div class="dense mb-3">
-    <div class="panel-title">Ink categories</div>
+  <div class="si-block mb-4">
+    <div class="si-title">Ink categories</div>
     <div class="p-2">
-      <div class="text-secondary small mb-2">
+      <div class="text-muted-foreground text-xs mb-2">
         Which leaderboard categories count as leading the league (black ink) or a top-10
         finish (gray ink). Only categories the season archive stores are listed.
       </div>
-      <div class="row g-3">
-        <div class="col-12 col-md-6">
-          <div class="fw-bold small mb-1">Batting</div>
+      <div class="grid grid-cols-12 gap-4">
+        <div class="col-span-12 md:col-span-6">
+          <div class="font-semibold text-xs mb-1">Batting</div>
           {% for key, label in all_batting_cats %}
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" type="checkbox" id="bc-{{ key }}"
+          <div class="flex items-center gap-2 inline-flex">
+            <input type="checkbox" id="bc-{{ key }}"
                    name="major_batting_cats" value="{{ key }}"
                    {% if key in batting_cats %}checked{% endif %}>
-            <label class="form-check-label small" for="bc-{{ key }}">{{ label }}</label>
+            <label class="label text-xs" for="bc-{{ key }}">{{ label }}</label>
           </div>
           {% endfor %}
         </div>
-        <div class="col-12 col-md-6">
-          <div class="fw-bold small mb-1">Pitching</div>
+        <div class="col-span-12 md:col-span-6">
+          <div class="font-semibold text-xs mb-1">Pitching</div>
           {% for key, label in all_pitching_cats %}
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" type="checkbox" id="pc-{{ key }}"
+          <div class="flex items-center gap-2 inline-flex">
+            <input type="checkbox" id="pc-{{ key }}"
                    name="major_pitching_cats" value="{{ key }}"
                    {% if key in pitching_cats %}checked{% endif %}>
-            <label class="form-check-label small" for="pc-{{ key }}">{{ label }}</label>
+            <label class="label text-xs" for="pc-{{ key }}">{{ label }}</label>
           </div>
           {% endfor %}
         </div>
@@ -72,16 +72,16 @@
     </div>
   </div>
 
-  <div class="dense mb-3">
-    <div class="p-2 d-flex flex-wrap gap-2 align-items-center">
-      <button type="submit" name="action" value="save" class="btn btn-sm btn-primary">Save</button>
-      <button type="submit" name="action" value="save_recompute" class="btn btn-sm btn-outline-primary">Save &amp; Recompute</button>
-      <button type="submit" name="action" value="save_rebuild" class="btn btn-sm btn-outline-warning"
+  <div class="si-block mb-4">
+    <div class="p-2 flex flex-wrap gap-2 items-center">
+      <button type="submit" name="action" value="save" class="btn" data-variant="primary" data-size="sm">Save</button>
+      <button type="submit" name="action" value="save_recompute" class="btn" data-variant="outline" data-size="sm">Save &amp; Recompute</button>
+      <button type="submit" name="action" value="save_rebuild" class="btn" data-variant="outline" data-size="sm"
               onclick="return confirm('Rebuild wipes the league Hall and automatic team inductions (manual picks are kept) and re-evaluates from scratch. Continue?');">Save &amp; Rebuild</button>
-      <button type="submit" name="action" value="reset" class="btn btn-sm btn-outline-danger ms-auto"
+      <button type="submit" name="action" value="reset" class="btn ms-auto" data-variant="outline" data-size="sm"
               onclick="return confirm('Reset all HOF settings to their shipped defaults?');">Reset to Defaults</button>
     </div>
-    <div class="px-2 pb-2 text-secondary small">
+    <div class="px-2 pb-2 text-muted-foreground text-xs">
       League Hall currently has <strong>{{ league_count }}</strong> member(s).
     </div>
   </div>

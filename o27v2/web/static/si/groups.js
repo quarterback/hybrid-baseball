@@ -16,7 +16,8 @@ function siGroups(opt) {
   } else {
     document.querySelectorAll(opt.blocks).forEach(function (b) {
       var t = b.querySelector(opt.title);
-      groups.push({ label: t ? t.textContent.trim() : '', nodes: [b] });
+      var label = ''; if (t) { var c = t.cloneNode(true); c.querySelectorAll('.si-m, .sub, small').forEach(function (x) { x.remove(); }); label = c.textContent.trim(); }
+      groups.push({ label: label, nodes: [b] });
     });
   }
   if (groups.length < 2) return;

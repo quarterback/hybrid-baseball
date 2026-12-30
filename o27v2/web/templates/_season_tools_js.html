@@ -96,21 +96,21 @@
     if (!s.seasons || !s.seasons.length) return '';
     const rows = s.seasons.map(x => {
       const inv = (x.invariant_fail > 0)
-        ? `<span class="strk-l">${x.invariant_pass}p / ${x.invariant_fail}F</span>`
-        : `<span class="strk-w">${x.invariant_pass} pass</span>`;
+        ? `<span class="si-loss">${x.invariant_pass}p / ${x.invariant_fail}F</span>`
+        : `<span class="si-win">${x.invariant_pass} pass</span>`;
       return `<tr>
-        <td class="num">${escapeHtml(x.season_number)}</td>
-        <td class="num text-secondary">${escapeHtml(x.year || '—')}</td>
-        <td class="num text-secondary">${escapeHtml(x.seed)}</td>
-        <td class="num">${escapeHtml(x.games_simmed)}</td>
-        <td><span class="team-abbrev">${escapeHtml(x.champion_abbrev || '—')}</span> ${escapeHtml(x.champion_name || '')}</td>
-        <td class="num">${escapeHtml(x.champion_w)}-${escapeHtml(x.champion_l)}</td>
-        <td class="num">${inv}</td>
+        <td class="si-num">${escapeHtml(x.season_number)}</td>
+        <td class="si-num text-muted-foreground">${escapeHtml(x.year || '—')}</td>
+        <td class="si-num text-muted-foreground">${escapeHtml(x.seed)}</td>
+        <td class="si-num">${escapeHtml(x.games_simmed)}</td>
+        <td><span class="si-b">${escapeHtml(x.champion_abbrev || '—')}</span> ${escapeHtml(x.champion_name || '')}</td>
+        <td class="si-num">${escapeHtml(x.champion_w)}-${escapeHtml(x.champion_l)}</td>
+        <td class="si-num">${inv}</td>
       </tr>`;
     }).join('');
-    return `<table class="table dense-table mb-0"><thead><tr>
-      <th class="num">#</th><th class="num">Year</th><th class="num">Seed</th>
-      <th class="num">Games</th><th>Champion</th><th class="num">Record</th><th class="num">Inv</th>
+    return `<table class="table si-dense mb-0"><thead><tr>
+      <th class="si-num">#</th><th class="si-num">Year</th><th class="si-num">Seed</th>
+      <th class="si-num">Games</th><th>Champion</th><th class="si-num">Record</th><th class="si-num">Inv</th>
     </tr></thead><tbody>${rows}</tbody></table>`;
   }
 
@@ -147,10 +147,10 @@
         msStart.disabled = false;
         msStart.textContent = 'Run Now';
         if (s.current_phase === 'done') {
-          msPhase.innerHTML = '<span class="strk-w">Done ✓ — redirecting to Season History…</span>';
+          msPhase.innerHTML = '<span class="si-win">Done ✓ — redirecting to Season History…</span>';
           setTimeout(() => { window.location.href = '/seasons'; }, 1200);
         } else if (s.current_phase === 'error') {
-          msResults.innerHTML += `<div class="strk-l mt-2 small">Run failed: ${escapeHtml(s.error || 'unknown error')}</div>`;
+          msResults.innerHTML += `<div class="si-loss mt-2 text-xs">Run failed: ${escapeHtml(s.error || 'unknown error')}</div>`;
         }
       }
     } catch (e) { /* ignore transient poll failure */ }

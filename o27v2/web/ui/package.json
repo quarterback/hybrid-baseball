@@ -1,0 +1,13 @@
+{
+  "name": "super-innings-ui",
+  "private": true,
+  "description": "Builds static/si/app.css: Tailwind utilities used by the templates plus the Basecoat components.",
+  "scripts": {
+    "build": "tailwindcss -i app.css -o ../static/si/app.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "basecoat-css": "1.5.2",
+    "tailwindcss": "^4.3.5"
+  }
+}
