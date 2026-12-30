@@ -1,16 +1,19 @@
 # Reference material for the interface rebuild
 
-What is in this folder, where each item came from, and what it is for. Read `docs/design-direction.md` first; it tells the agent how to use all of this.
+Start with the [current research](league-navigation-research.md), [information architecture](../information-architecture.md) and [navigation behavior](../navigation-behavior.md). They supersede conflicting instructions in earlier briefs. Keep compatible design and build guidance.
 
 ## Documents
 
 | File | What it is | Source |
 | --- | --- | --- |
-| `../design-direction.md` | The directive for the UI rebuild: rules, the menu with every existing page placed in it, each screen, CapSpace, build choices, order of work, done criteria. | Written December 2026 from an inventory of the app's routes, sports league sites, information heavy games, and the research below. |
+| [Earlier design direction](../design-direction.md) | Prior decisions covering rules, the menu with every existing page placed in it, each screen, CapSpace, build choices, order of work, done criteria. | Written December 2026 from an inventory of the app's routes, sports league sites, information heavy games, and the research below. |
+| [Information architecture](../information-architecture.md) | Report ownership, scope, existing paths and coverage checks. | Design direction and repository review, December 2026. |
+| [Navigation behavior](../navigation-behavior.md) | History, date handling, simulation, CapSpace and acceptance tests. | Design direction and repository review, December 2026. |
+| [League navigation research](league-navigation-research.md) | Professional sports sites, consumer dashboards, simulation games and sportsbook return paths. | Linked sources and repository findings, December 2026. |
 | `sim-ui-research.md` | Research pass on compact baseball sim interfaces from 1984 to 1998: Full Count Baseball, MicroLeague Baseball, Earl Weaver Baseball, Pursue the Pennant and Diamond Mind, Strat-O-Matic Computer Baseball, APBA Baseball for Windows, HardBall III, Tony La Russa Baseball 3, Front Page Sports Baseball Pro, Baseball Mogul. Twelve devices with their modern form, the failures to avoid, and the changes they force. | Period manuals (MicroLeague 1984 DOS manual), Computer Gaming World reviews (1985 Full Count, 1993 Strat-O-Matic), the SABR Baseball Gaming and Tuatara Software retro review series including the Tom Tippett interview, GameSpot's 1997 Baseball Mogul review, MobyGames, and the screenshots in this folder. |
 | `super-innings-compact-brief.md` | A second brief from a separate agent that ran its own research pass: one screen for daily scores and box score, a one table Today, a three phase line score by out ranges, keyboard and focus behavior, acceptance tests against its own prototype league. | Written by another agent in December 2026 and supplied by the repo owner. Cites the Earl Weaver Baseball manual, the Tony La Russa Baseball II manual, the Tuatara Software Front Page Sports review, and Microsoft's interface principles and list and detail guidance. Its prototype HTML is not in the repo. |
 
-The two briefs differed on the shell, the front page, the sim command and Watch mode. `design-direction.md` records the outcome: a two row top menu, a Home page of standings and top players, Sim day, and no Watch mode.
+The earlier briefs remain available for context. See the [conflict decisions](../design-direction.md#which-instructions-apply) before using their examples.
 
 ## Earlier material already in the repo
 

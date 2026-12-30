@@ -3,11 +3,25 @@
 Mockups: https://claude.ai/artifact/3BeaQdpQUHWqy6cXPQpMsq
 Tokens and components: https://claude.ai/artifact/22tPSGyq4WJDjhmZiyeDPV
 
-## What this app is
+## Which instructions apply
+
+The [league navigation research](reference/league-navigation-research.md), [information architecture](information-architecture.md) and [navigation behavior specification](navigation-behavior.md) supersede earlier briefs wherever they conflict, including the original proposal below. Use the information architecture for content and routes and the navigation specification for interaction and testing. Keep compatible visual and build decisions.
+
+| Topic | Current instruction |
+| --- | --- |
+| Home | Show all clubs in the selected scope, plus one selectable batting list and one selectable pitching list with up to five entries each. Respect the save’s league structure. |
+| Results | Use **Results** for the daily scores and schedule section. Keep daily matchups off Home. Browse dates independently of the simulation clock. |
+| Game | Return to the actual source, which may be Results, a player log, a team schedule or a bet. |
+| CapSpace | Use the full section for account and fantasy activity. Offer a contextual slip for an eligible game. Closing the slip cancels an unsubmitted selection and restores the underlying report. Keep the bet history linked to the exact game. |
+| Delivery | Follow the checks and delivery order in the navigation specification. Retain routes, records and existing save behavior. |
+
+## Earlier proposal
+
+### What this app is
 
 A baseball simulator that is only simulated. Games are simmed one at a time or together, and the user reads what happened. CapSpace, the play money betting and fantasy section, is the one place where the user acts on the games. The product ships as a desktop app. A phone version comes later.
 
-## Rules
+### Rules
 
 1. Each section answers one kind of question. A page shows only what belongs to its section.
 2. Home shows standings and top players. It carries no game list, recap, banner or settings.
@@ -18,7 +32,7 @@ A baseball simulator that is only simulated. Games are simmed one at a time or t
 7. No field view, 3D, animation of plays or Watch mode.
 8. Each desktop screen fits 1440 by 900. Long tables scroll inside the page with the header row in view.
 
-## Menu
+### Menu
 
 The top row holds the sections, find, settings, CapSpace, the league date and Sim day. The menu beside Sim day holds the longer sims. The second row holds the pages in the current section.
 
@@ -37,7 +51,7 @@ The top row holds the sections, find, settings, CapSpace, the league date and Si
 
 Postseason stats is a season filter on Leaders. Export links stay on the page they export, inside a menu. Existing addresses keep working.
 
-## Screens
+### Screens
 
 - **Home.** Six division tables with W, L and GB. Top three players in home runs, runs batted in, hits and pitching strikeouts.
 - **Scores.** One day at a time, with seven dates in a row and arrows. Each game is two lines: team, record, runs. The winner is bold. A finished game opens its box score.
@@ -53,11 +67,11 @@ Postseason stats is a season filter on Leaders. Export links stay on the page th
 - **Names and rules.** League names, division names, team form, power play and cricket batting order for each league.
 - **Phone.** Home, Scores, Stats, Teams and More along the bottom. Standings show one league at a time.
 
-## CapSpace
+### CapSpace
 
 The CapSpace button opens a panel at the right of whatever page is showing. On Scores, prices appear beside the unplayed games, with Winner or Total runs selected above the list. Choosing a price fills the bet slip. The slip keeps its contents when the panel closes and when the user moves to another page. The panel shows the balance. A game link inside CapSpace opens that game in the main area and leaves the panel open. The fantasy contests need the full width; they open in the main area under the normal menu.
 
-## Build
+### Build
 
 - Keep Flask and Jinja. The desktop build stays a single Python package.
 - Use Basecoat for components. It provides shadcn styled components without React and has a prebuilt stylesheet and Jinja templates. Vendor its files as Bootstrap is vendored now. Replace Bootstrap screen by screen.
@@ -67,7 +81,7 @@ The CapSpace button opens a panel at the right of whatever page is showing. On S
 - Grid: 12 columns, 24px gutters, 40px margins.
 - Sentence case everywhere. No label above a heading and no caption under one.
 
-## Order of work
+### Order of work
 
 1. The two row menu around the existing pages, with every page in the map reachable.
 2. Home and Scores.
@@ -78,7 +92,7 @@ The CapSpace button opens a panel at the right of whatever page is showing. On S
 
 Each step ships with the app working. Remove the boot overlay and the CapSpace banner in step 1.
 
-## Done
+### Done
 
 - Every route in the map opens from the menu in two choices or fewer, apart from single games, players and teams.
 - CapSpace opens and closes from any page without changing the page, date, filters or scroll position.
