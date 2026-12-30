@@ -1293,17 +1293,20 @@ def _pitcher_wl_map_compute(through_game: dict | None = None) -> dict[int, dict[
     # Aggregate per pitcher across phases so a starter who also threw a
     # super-inning is judged on his whole line — and so the decision matches
     # _game_decision_pids exactly (both group the same way).
+    # `ps` is a subquery here, and SELECT * does not carry the implicit rowid:
+    # newer SQLite rejects `ps.rowid` outright ("no such column"), so read
+    # `ps.id`, the INTEGER PRIMARY KEY that IS the rowid.
     rows = db.fetchall(
         f"""SELECT ps.game_id, ps.team_id, ps.player_id,
                   SUM(ps.outs_recorded) AS outs,
                   SUM(ps.er)            AS er,
-                  MIN(ps.rowid)         AS rowid,
+                  MIN(ps.id)            AS rowid,
                   g.winner_id
              FROM (SELECT * FROM game_pitcher_stats WHERE COALESCE(is_playoff,0) = 0) ps
              JOIN games g ON g.id = ps.game_id
             {where}
             GROUP BY ps.game_id, ps.team_id, ps.player_id
-            ORDER BY ps.game_id, ps.team_id, MIN(ps.rowid)""",
+            ORDER BY ps.game_id, ps.team_id, MIN(ps.id)""",
         params,
     )
 
