@@ -23,6 +23,17 @@ them: the spine that the AARs hang off.
 
 ## The arc
 
+### Interface rebuild — research and direction (2026-12-30)
+
+- **Research and direction for the UI rebuild.** The interface had not been
+  redesigned since the May retheme. This run added the research on 1984–1998
+  baseball sim interfaces, the design direction document, the Front Page Sports
+  reference screenshots, and an index of all of it with sources, and recorded
+  the design system and screen mockups kept outside the repo.
+  [AAR](aar-ui-research-and-design-direction.md) ·
+  [Direction](design-direction.md) · [Research](reference/sim-ui-research.md) ·
+  [Reference index](reference/README.md)
+
 ### Phase 0 — Genesis (early May)
 
 The idea predates the repo by years. The bet: take cricket's T20 move — a
