@@ -68,3 +68,30 @@ re-run for the one-line SQL change.
 
 Unsigned builds (each OS warns once; the readme covers it). Mac is Apple
 silicon only. Updates are a fresh download; saves live outside the app.
+
+## Addendum: the app icon and the Superinnings mark
+
+The downloaded app showed the generic program icon, and the site's own tab
+icon was still the old navy tile reading "O27". Both now use one mark chosen
+by the owner from four drafts: a white S between two seams on the UI's red
+(`--si-mauve`, `#b0413e`).
+
+- `_APP_ICON_SVG` in `o27v2/web/app.py` is the new mark. The S is the
+  wordmark face (PP Formula Extended Bold) drawn as an outline, because a
+  browser will not load a web font for a tab icon. The old lettering only
+  ever rendered in a fallback font for that reason.
+- `desktop/icon-source.png` is a 1024 square render of the same drawing.
+  `desktop/make_icons.py` (Pillow only) turns it into `desktop/icon.ico` and
+  `desktop/icon.icns`; `desktop/superinnings.spec` gives each build its file.
+
+**Checked:** `/icon.svg` and the manifest answer 200 with the new mark; both
+icon files reopen with every size (16 to 256 for Windows, 16 to 1024 for
+Mac); the mark was looked at by eye at 256, 48, 32 and 16 pixels. After
+merge, the icon is read back out of both finished zips.
+
+**Not checked:** the icon on a real Windows or Mac desktop. **Not changed:**
+the manifest's `theme_color` and `background_color`, which are still the old
+navy and cream. The owner offered a different typeface for the S; the mark is
+one outline, so swapping it is a redraw of `_APP_ICON_SVG` and the source
+picture.
+

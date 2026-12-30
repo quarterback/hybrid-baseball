@@ -44,3 +44,11 @@ Build a bundle locally:
     pyinstaller desktop/superinnings.spec --noconfirm
 
 The result lands in `dist/Superinnings` (and `dist/Superinnings.app` on Mac).
+
+## The icon
+
+The app carries the Superinnings mark, the same one the site shows in a
+browser tab. The icon files live in `desktop/`; to change the mark, replace
+`desktop/icon-source.png` with a new 1024 pixel square and run
+`python3 desktop/make_icons.py`.
+

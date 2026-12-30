@@ -50,6 +50,15 @@ def _package_assets(pkg):
     return out
 
 
+# The app icon: the same mark the website uses as its own icon. Windows
+# reads the .ico, Mac the .icns. Both are built by desktop/make_icons.py.
+if sys.platform == "darwin":
+    ICON = os.path.join(SPECPATH, "icon.icns")
+elif sys.platform == "win32":
+    ICON = os.path.join(SPECPATH, "icon.ico")
+else:
+    ICON = None
+
 datas = []
 for pkg in ("o27", "o27v2", "o27audio"):
     datas += _package_assets(pkg)
@@ -83,7 +92,7 @@ exe = EXE(
     strip=False,
     upx=False,
     console=False,
-    icon=None,
+    icon=ICON,
 )
 
 coll = COLLECT(
@@ -99,7 +108,7 @@ if sys.platform == "darwin":
     app = BUNDLE(
         coll,
         name="Superinnings.app",
-        icon=None,
+        icon=ICON,
         bundle_identifier="com.superinnings.game",
         info_plist={
             "NSHighResolutionCapable": True,
