@@ -1,37 +1,37 @@
 {% extends "base.html" %}
 {% block title %}Auction{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-center mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">IPL-Style Auction</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">IPL-Style Auction</h1>
+    <div class="text-muted-foreground text-xs">
       Vickrey (second-price) bid resolution. Each team protects N keepers; the rest go to auction. Highest valuer wins, pays second-highest + 1.
     </div>
   </div>
-  <div class="d-flex flex-wrap gap-2">
+  <div class="flex flex-wrap gap-2">
     {% if auction %}
-      <a class="btn btn-sm btn-outline-info" href="{{ url_for('auction_live_view') }}" title="IPL-style replay with animated bidding">
+      <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('auction_live_view') }}" title="IPL-style replay with animated bidding">
         ▶ Watch the auction
       </a>
     {% endif %}
     {% if has_league %}
-      <button id="run-recon-btn" class="btn btn-outline-warning btn-sm"
+      <button id="run-recon-btn" class="btn" data-variant="outline" data-size="sm"
               title="Run the Phase E post-auction trade reconciliation: surface blockbuster, star-for-star, 3-team cycle, surplus, and arbitrage trades that the auction can't unwind on its own. Iterative — every fire rescans state so no double-dips.">
         ⇄ Run trade reconciliation
       </button>
-      <button id="run-roster-cut-btn" class="btn btn-outline-warning btn-sm"
+      <button id="run-roster-cut-btn" class="btn" data-variant="outline" data-size="sm"
               title="Roster cut day. Trim every team from the 50-slot draft cap back to the 47-slot regular-season cap. Releases the lowest-overall reserves to the FA pool — actives are never cut. Run this AFTER any post-auction trades.">
         ✂ Roster cut day
       </button>
-      <button id="run-names-backfill-btn" class="btn btn-outline-warning btn-sm"
+      <button id="run-names-backfill-btn" class="btn" data-variant="outline" data-size="sm"
               title="Buckshot fix for existing junk player names — empty/NULL names from old freshman classes, sports-club abbreviations like 'CB FF' or 'PSV Arias', and common-noun junk like 'Roscoe sisters'. Idempotent.">
         🔫 Backfill junk names
       </button>
-      <button id="run-full-cycle-btn" class="btn btn-outline-warning btn-sm"
+      <button id="run-full-cycle-btn" class="btn" data-variant="outline" data-size="sm"
               title="Mid-season testing: import every unsigned college graduate into the FA pool, run an FA signing round, then run the pro auction, then enforce the 47-player roster cap — all in one shot. Lets you exercise the college → pro pipeline without waiting for season rollover.">
         ⇩ Full off-season cycle
       </button>
-      <button id="run-auction-btn" class="btn btn-warning btn-sm">
+      <button id="run-auction-btn" class="btn" data-variant="outline" data-size="sm">
         {% if auction %}Re-run Auction{% else %}Run Auction{% endif %}
       </button>
     {% endif %}
@@ -39,62 +39,62 @@
 </div>
 
 {% if not has_league %}
-<div class="dense" style="padding:18px;text-align:center">
-  <div class="text-secondary">No active league. Create one from <a href="{{ url_for('new_league_get') }}">+ League</a> to enable the auction.</div>
+<div class="si-block" style="padding:18px;text-align:center">
+  <div class="text-muted-foreground">No active league. Create one from <a href="{{ url_for('new_league_get') }}">+ League</a> to enable the auction.</div>
 </div>
 {% elif not auction %}
-<div class="dense mb-3" style="padding:18px;text-align:center">
-  <div class="text-secondary mb-2">No auction has been run yet for this season.</div>
+<div class="si-block mb-4" style="padding:18px;text-align:center">
+  <div class="text-muted-foreground mb-2">No auction has been run yet for this season.</div>
   {% if config_summary %}
-  <div class="small text-secondary">
+  <div class="text-xs text-muted-foreground">
     Config: <strong>{{ config_summary.keepers_per_team or 3 }}</strong> keepers/team
       &nbsp;·&nbsp; {{ (config_summary.team_purse or 2000000000) | money }} purse
       &nbsp;·&nbsp; min bid {{ (config_summary.min_bid or 5000000) | money }}
   </div>
   {% else %}
-  <div class="small text-secondary">
+  <div class="text-xs text-muted-foreground">
     Using default auction settings (3 keepers/team, ƒ200 cr purse, ƒ50 lakh min bid).
   </div>
   {% endif %}
 </div>
 
 {% if preview %}
-<div class="dense mb-3">
-  <div class="panel-title">
+<div class="si-block mb-4">
+  <div class="si-title">
     Eligibility preview
-    <span class="text-secondary small ms-2">
+    <span class="text-muted-foreground text-xs ms-2">
       Who's in play before you fire the auction.
       <a href="{{ url_for('free_agents') }}">FA pool</a> stays separate — only rostered non-keepers go through the bidding loop.
     </span>
   </div>
-  <div class="row g-2 mb-2 text-secondary small">
-    <div class="col-md-3">Projected keepers: <strong style="color:var(--text)">{{ preview.n_keepers }}</strong></div>
-    <div class="col-md-3">Eligible auction pool: <strong style="color:var(--text)">{{ preview.n_pool }}</strong></div>
-    <div class="col-md-3">Current FA pool: <strong style="color:var(--text)">{{ preview.n_free_agents }}</strong></div>
-    <div class="col-md-3">Teams: <strong style="color:var(--text)">{{ preview.keepers|length }}</strong></div>
+  <div class="grid grid-cols-12 gap-4 mb-2 text-muted-foreground text-xs">
+    <div class="col-span-12 md:col-span-3">Projected keepers: <strong style="color:var(--text)">{{ preview.n_keepers }}</strong></div>
+    <div class="col-span-12 md:col-span-3">Eligible auction pool: <strong style="color:var(--text)">{{ preview.n_pool }}</strong></div>
+    <div class="col-span-12 md:col-span-3">Current FA pool: <strong style="color:var(--text)">{{ preview.n_free_agents }}</strong></div>
+    <div class="col-span-12 md:col-span-3">Teams: <strong style="color:var(--text)">{{ preview.keepers|length }}</strong></div>
   </div>
 </div>
 
-<div class="dense mb-3">
-  <div class="panel-title">
+<div class="si-block mb-4">
+  <div class="si-title">
     Projected keepers (top {{ (config_summary.keepers_per_team if config_summary else 3) or 3 }} per team)
-    <span class="text-secondary small ms-2">Top-overall on each roster — won't be auctioned.</span>
+    <span class="text-muted-foreground text-xs ms-2">Top-overall on each roster — won't be auctioned.</span>
   </div>
-  <div class="row g-2">
+  <div class="grid grid-cols-12 gap-4">
     {% for t in preview.keepers %}
-      <div class="col-md-6 col-lg-4">
-        <div class="panel" style="padding:8px 12px;height:100%">
-          <div class="fw-bold small mb-1">
-            <span class="team-abbrev">{{ t.team_abbrev }}</span>
-            <span class="text-secondary ms-1">{{ t.team_name }}</span>
+      <div class="col-span-12 md:col-span-6 lg:col-span-4">
+        <div class="si-block" style="padding:8px 12px;height:100%">
+          <div class="font-semibold text-xs mb-1">
+            <span class="si-b">{{ t.team_abbrev }}</span>
+            <span class="text-muted-foreground ms-1">{{ t.team_name }}</span>
           </div>
           <ul class="mb-0" style="font-size:.82rem;padding-left:18px">
             {% for p in t.players %}
               <li>
                 <a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>
-                <span class="text-secondary">— {{ p.position }}{% if p.is_pitcher %} (P){% endif %} · {{ p.overall }}</span>
+                <span class="text-muted-foreground">— {{ p.position }}{% if p.is_pitcher %} (P){% endif %} · {{ p.overall }}</span>
                 {% if p.college %}
-                  <span class="text-secondary small ms-1" title="Signed from {{ p.college.name }}">🎓 {{ p.college.short }}</span>
+                  <span class="text-muted-foreground text-xs ms-1" title="Signed from {{ p.college.name }}">🎓 {{ p.college.short }}</span>
                 {% endif %}
               </li>
             {% endfor %}
@@ -105,29 +105,29 @@
   </div>
 </div>
 
-<div class="dense mb-3">
-  <div class="panel-title">
+<div class="si-block mb-4">
+  <div class="si-title">
     Eligible auction pool ({{ preview.n_pool }})
-    <span class="text-secondary small ms-2">Every rostered non-keeper. These players will be cut to FA, then re-auctioned.</span>
+    <span class="text-muted-foreground text-xs ms-2">Every rostered non-keeper. These players will be cut to FA, then re-auctioned.</span>
   </div>
   <details>
-    <summary class="text-secondary small" style="cursor:pointer">Show by team</summary>
-    <div class="row g-2 mt-2">
+    <summary class="text-muted-foreground text-xs" style="cursor:pointer">Show by team</summary>
+    <div class="grid grid-cols-12 gap-4 mt-2">
       {% for t in preview.pool %}
-        <div class="col-md-6 col-lg-4">
-          <div class="panel" style="padding:8px 12px;height:100%">
-            <div class="fw-bold small mb-1">
-              <span class="team-abbrev">{{ t.team_abbrev }}</span>
-              <span class="text-secondary ms-1">{{ t.team_name }}</span>
-              <span class="text-secondary small ms-1">({{ t.players|length }})</span>
+        <div class="col-span-12 md:col-span-6 lg:col-span-4">
+          <div class="si-block" style="padding:8px 12px;height:100%">
+            <div class="font-semibold text-xs mb-1">
+              <span class="si-b">{{ t.team_abbrev }}</span>
+              <span class="text-muted-foreground ms-1">{{ t.team_name }}</span>
+              <span class="text-muted-foreground text-xs ms-1">({{ t.players|length }})</span>
             </div>
             <ul class="mb-0" style="font-size:.78rem;padding-left:18px;max-height:240px;overflow:auto">
               {% for p in t.players %}
                 <li>
                   <a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>
-                  <span class="text-secondary">— {{ p.position }}{% if p.is_pitcher %} (P){% endif %} · {{ p.overall }}{% if not p.is_active %} · res{% endif %}</span>
+                  <span class="text-muted-foreground">— {{ p.position }}{% if p.is_pitcher %} (P){% endif %} · {{ p.overall }}{% if not p.is_active %} · res{% endif %}</span>
                   {% if p.college %}
-                    <span class="text-secondary small ms-1" title="Signed from {{ p.college.name }}">🎓 {{ p.college.short }}</span>
+                    <span class="text-muted-foreground text-xs ms-1" title="Signed from {{ p.college.name }}">🎓 {{ p.college.short }}</span>
                   {% endif %}
                 </li>
               {% endfor %}
@@ -139,99 +139,99 @@
   </details>
 </div>
 
-<div class="dense mb-3">
-  <div class="panel-title">
+<div class="si-block mb-4">
+  <div class="si-title">
     Free-agent pool ({{ preview.n_free_agents }})
-    <span class="text-secondary small ms-2">Not auctioned. The FA signing round (Step 2 of the full cycle) clears these first.
+    <span class="text-muted-foreground text-xs ms-2">Not auctioned. The FA signing round (Step 2 of the full cycle) clears these first.
       <a href="{{ url_for('free_agents') }}">Browse the full FA list →</a>
     </span>
   </div>
   {% if preview.free_agents %}
   <details>
-    <summary class="text-secondary small" style="cursor:pointer">Show top 100 by overall</summary>
-    <table class="table table-sm dense-table mb-0 mt-2" style="font-size:.85rem">
+    <summary class="text-muted-foreground text-xs" style="cursor:pointer">Show top 100 by overall</summary>
+    <table class="table si-dense mb-0 mt-2" style="font-size:.85rem">
       <thead><tr>
-        <th class="num">#</th>
+        <th class="si-num">#</th>
         <th>Player</th>
         <th>Pos</th>
-        <th class="num">Overall</th>
+        <th class="si-num">Overall</th>
       </tr></thead>
       <tbody>
         {% for p in preview.free_agents[:100] %}
           <tr>
-            <td class="num text-secondary">{{ loop.index }}</td>
+            <td class="si-num text-muted-foreground">{{ loop.index }}</td>
             <td>
               <a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>
               {% if p.college %}
-                <span class="text-secondary small ms-1" title="Signed from {{ p.college.name }}">🎓 {{ p.college.short }}</span>
+                <span class="text-muted-foreground text-xs ms-1" title="Signed from {{ p.college.name }}">🎓 {{ p.college.short }}</span>
               {% endif %}
             </td>
             <td>{{ p.position }}{% if p.is_pitcher %} (P){% endif %}</td>
-            <td class="num">{{ p.overall }}</td>
+            <td class="si-num">{{ p.overall }}</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
   </details>
   {% else %}
-  <div class="text-secondary small">FA pool is empty.</div>
+  <div class="text-muted-foreground text-xs">FA pool is empty.</div>
   {% endif %}
 </div>
 {% endif %}
 
 {% else %}
 
-  <div class="dense mb-4">
-    <div class="panel-title">Season {{ auction.season }} — Summary</div>
-    <div class="row g-2 mb-2 text-secondary small">
-      <div class="col-md-3">Keepers retained: <strong style="color:var(--text)">{{ auction.keepers|length }}</strong></div>
-      <div class="col-md-3">Players sold: <strong style="color:var(--text)">{{ auction.results|selectattr('winner_team_id')|list|length }}</strong></div>
-      <div class="col-md-3">Players unsold: <strong style="color:var(--text)">{{ auction.results|rejectattr('winner_team_id')|list|length }}</strong></div>
-      <div class="col-md-3">Total auction lots: <strong style="color:var(--text)">{{ auction.results|length }}</strong></div>
+  <div class="si-block mb-6">
+    <div class="si-title">Season {{ auction.season }} — Summary</div>
+    <div class="grid grid-cols-12 gap-4 mb-2 text-muted-foreground text-xs">
+      <div class="col-span-12 md:col-span-3">Keepers retained: <strong style="color:var(--text)">{{ auction.keepers|length }}</strong></div>
+      <div class="col-span-12 md:col-span-3">Players sold: <strong style="color:var(--text)">{{ auction.results|selectattr('winner_team_id')|list|length }}</strong></div>
+      <div class="col-span-12 md:col-span-3">Players unsold: <strong style="color:var(--text)">{{ auction.results|rejectattr('winner_team_id')|list|length }}</strong></div>
+      <div class="col-span-12 md:col-span-3">Total auction lots: <strong style="color:var(--text)">{{ auction.results|length }}</strong></div>
     </div>
   </div>
 
-  <div class="dense mb-4">
-    <div class="panel-title">Top 30 sales by winning bid</div>
-    <table class="table table-sm dense-table sortable mb-0">
+  <div class="si-block mb-6">
+    <div class="si-title">Top 30 sales by winning bid</div>
+    <table class="table si-dense sortable mb-0">
       <thead><tr>
-        <th class="num">#</th>
+        <th class="si-num">#</th>
         <th>Player</th>
         <th>Pos</th>
         <th>Won by</th>
-        <th class="num">Winning bid</th>
-        <th class="num" title="Highest losing bid">2nd</th>
+        <th class="si-num">Winning bid</th>
+        <th class="si-num" title="Highest losing bid">2nd</th>
         <th title="Final owner — if a sellback trade fired post-Vickrey, the player ended up here. Trade price shown below.">Final owner</th>
       </tr></thead>
       <tbody>
         {% for r in auction.results[:30] %}
           <tr>
-            <td class="num text-secondary">{{ loop.index }}</td>
+            <td class="si-num text-muted-foreground">{{ loop.index }}</td>
             <td>
               {{ r.player_name }}
               {% if r.college %}
-                <span class="text-secondary small ms-1" title="Signed from {{ r.college.name }}">🎓 {{ r.college.short }}</span>
+                <span class="text-muted-foreground text-xs ms-1" title="Signed from {{ r.college.name }}">🎓 {{ r.college.short }}</span>
               {% endif %}
             </td>
             <td>{{ r.position }}</td>
             <td>
               {% if r.winner_abbrev %}
-                <span class="team-abbrev">{{ r.winner_abbrev }}</span>
-                <span class="text-secondary small ms-1">{{ r.winner_name }}</span>
+                <span class="si-b">{{ r.winner_abbrev }}</span>
+                <span class="text-muted-foreground text-xs ms-1">{{ r.winner_name }}</span>
               {% else %}
-                <span class="text-secondary">unsold</span>
+                <span class="text-muted-foreground">unsold</span>
               {% endif %}
             </td>
-            <td class="num fw-bold">{% if r.winning_bid %}{{ r.winning_bid | money }}{% else %}—{% endif %}</td>
-            <td class="num text-secondary">{% if r.second_bid %}{{ r.second_bid | money }}{% else %}—{% endif %}</td>
+            <td class="si-num font-semibold">{% if r.winning_bid %}{{ r.winning_bid | money }}{% else %}—{% endif %}</td>
+            <td class="si-num text-muted-foreground">{% if r.second_bid %}{{ r.second_bid | money }}{% else %}—{% endif %}</td>
             <td>
               {% if r.traded_to_abbrev %}
-                <span style="color:var(--accent)" title="Sellback trade: {{ r.winner_abbrev }} flipped this player to {{ r.traded_to_abbrev }}.">⇄ <span class="team-abbrev">{{ r.traded_to_abbrev }}</span></span>
-                <span class="text-secondary small ms-1">{{ r.trade_price | money }}</span>
+                <span style="color:var(--accent)" title="Sellback trade: {{ r.winner_abbrev }} flipped this player to {{ r.traded_to_abbrev }}.">⇄ <span class="si-b">{{ r.traded_to_abbrev }}</span></span>
+                <span class="text-muted-foreground text-xs ms-1">{{ r.trade_price | money }}</span>
               {% elif r.winner_abbrev %}
-                <span class="text-secondary small">—</span>
+                <span class="text-muted-foreground text-xs">—</span>
               {% else %}
-                <span class="text-secondary small">—</span>
+                <span class="text-muted-foreground text-xs">—</span>
               {% endif %}
             </td>
           </tr>
@@ -241,15 +241,15 @@
   </div>
 
   {% if recon_trades %}
-  <div class="dense mb-4">
-    <div class="panel-title">
+  <div class="si-block mb-6">
+    <div class="si-title">
       Post-auction trade reconciliation
-      <span class="text-secondary small ms-2">
+      <span class="text-muted-foreground text-xs ms-2">
         Blockbuster / star-for-star / 3-cycle / surplus / arbitrage trades that
         unwound depth-chart pathologies after the auction cleared.
       </span>
     </div>
-    <table class="table table-sm dense-table mb-0" style="font-size:.85rem">
+    <table class="table si-dense mb-0" style="font-size:.85rem">
       <thead><tr>
         <th>Date</th>
         <th>Trade</th>
@@ -257,14 +257,14 @@
       <tbody>
         {% for t in recon_trades %}
           <tr>
-            <td class="text-secondary small" style="white-space:nowrap">{{ t.date }}</td>
+            <td class="text-muted-foreground text-xs" style="white-space:nowrap">{{ t.date }}</td>
             <td>
               <div>{{ t.detail }}</div>
               {% if t.moves %}
-                <div class="text-secondary small mt-1">
+                <div class="text-muted-foreground text-xs mt-1">
                   Arrived:
                   {% for m in t.moves %}
-                    <span class="team-abbrev">{{ m.team_abbrev or '—' }}</span>
+                    <span class="si-b">{{ m.team_abbrev or '—' }}</span>
                     ←
                     {{ m.player_name }}{% if m.player_position %} ({{ m.player_position }}){% endif %}{% if not loop.last %} &nbsp;·&nbsp; {% endif %}
                   {% endfor %}
@@ -278,23 +278,23 @@
   </div>
   {% endif %}
 
-  <div class="dense mb-4">
-    <div class="panel-title">Keepers by team</div>
-    <div class="row g-2">
+  <div class="si-block mb-6">
+    <div class="si-title">Keepers by team</div>
+    <div class="grid grid-cols-12 gap-4">
       {% set keepers_by_team = {} %}
       {% for k in auction.keepers %}
         {% set _ = keepers_by_team.setdefault(k.team_abbrev ~ ' — ' ~ k.team_name, []).append(k) %}
       {% endfor %}
       {% for team_label, ks in keepers_by_team.items() %}
-        <div class="col-md-6 col-lg-4">
-          <div class="panel" style="padding:8px 12px;height:100%">
-            <div class="fw-bold small mb-1">{{ team_label }}</div>
+        <div class="col-span-12 md:col-span-6 lg:col-span-4">
+          <div class="si-block" style="padding:8px 12px;height:100%">
+            <div class="font-semibold text-xs mb-1">{{ team_label }}</div>
             <ul class="mb-0" style="font-size:.82rem;padding-left:18px">
               {% for k in ks %}
                 <li>{{ k.player_name }}
-                  <span class="text-secondary">— {{ k.position }}{% if k.is_pitcher %} (P){% endif %}</span>
+                  <span class="text-muted-foreground">— {{ k.position }}{% if k.is_pitcher %} (P){% endif %}</span>
                   {% if k.college %}
-                    <span class="text-secondary small ms-1" title="Signed from {{ k.college.name }}">🎓 {{ k.college.short }}</span>
+                    <span class="text-muted-foreground text-xs ms-1" title="Signed from {{ k.college.name }}">🎓 {{ k.college.short }}</span>
                   {% endif %}
                 </li>
               {% endfor %}

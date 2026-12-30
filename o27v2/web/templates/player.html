@@ -1,74 +1,52 @@
 {% extends "base.html" %}
 {% block title %}{{ player.name }}{% endblock %}
 {% block content %}
+{% import "_si.html" as si %}
 
 {% macro grade_chip(grade) -%}
   {% set g = grade or 50 %}
-  {% if g >= 81 %}{% set cls = "bg-warning text-dark" %}{% set lbl = "Elite+" %}
-  {% elif g >= 75 %}{% set cls = "bg-warning text-dark" %}{% set lbl = "Elite" %}
-  {% elif g >= 65 %}{% set cls = "bg-success" %}{% set lbl = "Excellent" %}
-  {% elif g >= 60 %}{% set cls = "bg-success" %}{% set lbl = "Very Good" %}
-  {% elif g >= 55 %}{% set cls = "bg-primary" %}{% set lbl = "Good" %}
-  {% elif g >= 50 %}{% set cls = "bg-primary" %}{% set lbl = "Above Avg" %}
-  {% elif g >= 45 %}{% set cls = "bg-secondary" %}{% set lbl = "Average" %}
-  {% elif g >= 40 %}{% set cls = "bg-secondary" %}{% set lbl = "Below Avg" %}
-  {% elif g >= 30 %}{% set cls = "bg-danger" %}{% set lbl = "Replacement" %}
-  {% else %}{% set cls = "bg-danger" %}{% set lbl = "Sub-Repl" %}{% endif %}
-  <span class="badge {{ cls }}" style="min-width:2.4rem">{{ g }}</span>
-  <span class="text-secondary small ms-1">{{ lbl }}</span>
+  {% if g >= 81 %}{% set cls = "si-bg-warn" %}{% set lbl = "Elite+" %}
+  {% elif g >= 75 %}{% set cls = "si-bg-warn" %}{% set lbl = "Elite" %}
+  {% elif g >= 65 %}{% set cls = "si-bg-win" %}{% set lbl = "Excellent" %}
+  {% elif g >= 60 %}{% set cls = "si-bg-win" %}{% set lbl = "Very Good" %}
+  {% elif g >= 55 %}{% set cls = "" %}{% set lbl = "Good" %}
+  {% elif g >= 50 %}{% set cls = "" %}{% set lbl = "Above Avg" %}
+  {% elif g >= 45 %}{% set cls = "" %}{% set lbl = "Average" %}
+  {% elif g >= 40 %}{% set cls = "" %}{% set lbl = "Below Avg" %}
+  {% elif g >= 30 %}{% set cls = "si-bg-loss" %}{% set lbl = "Replacement" %}
+  {% else %}{% set cls = "si-bg-loss" %}{% set lbl = "Sub-Repl" %}{% endif %}
+  <span class="badge {{ cls }}" data-variant="secondary" style="min-width:2.4rem">{{ g }}</span>
+  <span class="text-muted-foreground text-xs ms-1">{{ lbl }}</span>
 {%- endmacro %}
 
 {% macro rating_row(label, grade, hint='') -%}
   <tr>
-    <td class="text-secondary">{{ label }}</td>
+    <td class="text-muted-foreground">{{ label }}</td>
     <td>{{ grade_chip(grade) }}</td>
-    {% if hint %}<td class="text-secondary small">{{ hint }}</td>{% else %}<td></td>{% endif %}
+    {% if hint %}<td class="text-muted-foreground text-xs">{{ hint }}</td>{% else %}<td></td>{% endif %}
   </tr>
 {%- endmacro %}
 
-<nav aria-label="breadcrumb" class="mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <ol class="breadcrumb small mb-0">
-    <li class="breadcrumb-item"><a href="{{ url_for('players') }}">Players</a></li>
-    {% if player.team_id %}
-    <li class="breadcrumb-item"><a href="{{ url_for('team_detail', team_id=player.team_id) }}">{{ player.team_name }}</a></li>
-    {% else %}
-    <li class="breadcrumb-item"><a href="{{ url_for('free_agents') }}">Free Agents</a></li>
-    {% endif %}
-    <li class="breadcrumb-item active">{{ player.name }}</li>
-  </ol>
-  <div class="d-flex gap-2 flex-wrap">
-    <button class="btn btn-sm btn-outline-secondary" type="button" id="add-to-compare"
-            data-id="{{ player.id }}" data-name="{{ player.name }}"
-            title="Add to compare basket (bottom-right)">
-      <span aria-hidden="true">＋</span> Compare
-    </button>
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ url_for('distributions', highlight=player.id) }}"
-       title="See where this player sits on every league distribution">
-      📈 On distributions
-    </a>
-    <button class="copy-md btn btn-sm btn-outline-secondary"
-            data-md-url="{{ url_for('player_detail_export', player_id=player.id) }}"
-            title="Copy player season card as markdown">
-      Copy as MD
-    </button>
-    <a class="btn btn-sm btn-outline-primary"
-       href="{{ url_for('player_o27i', player_id=player.id) }}"
-       title="O27 Index — percentile rankings">O27i</a>
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ url_for('player_detail', player_id=player.id, format='json') }}">JSON</a>
+<div class="si-grid" style="margin-bottom:12px">
+  <div class="si-head">
+    <a class="si-b" href="{{ url_for('team_detail', team_id=player.team_id) if player.team_id else url_for('free_agents') }}" style="display:inline-flex;align-items:center;gap:2px"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75"><path d="m15 5-7 7 7 7"/></svg>{{ player.team_name if player.team_id else 'Free agents' }}</a>
+    <nav class="si-links si-end" aria-label="{{ player.name }} pages" style="margin:0">
+      <button class="si-lkb" type="button" id="add-to-compare" data-id="{{ player.id }}" data-name="{{ player.name }}"><span aria-hidden="true"></span><span>Add to compare</span></button>
+      <a href="{{ url_for('distributions', highlight=player.id) }}">Place in league distributions</a>
+      <a href="{{ url_for('player_o27i', player_id=player.id) }}">O27 Index</a>
+      <button class="copy-md si-lkb" data-md-url="{{ url_for('player_detail_export', player_id=player.id) }}">Copy as Markdown</button>
+      <a href="{{ url_for('player_detail', player_id=player.id, format='json') }}">JSON</a>
+    </nav>
   </div>
-</nav>
+</div>
 <script>
 (function () {
   const btn = document.getElementById('add-to-compare');
   if (!btn || !window.O27Compare) return;
   function refresh() {
     const inBasket = window.O27Compare.list().some(p => p.id === parseInt(btn.dataset.id, 10));
-    btn.classList.toggle('btn-primary', inBasket);
-    btn.classList.toggle('btn-outline-secondary', !inBasket);
-    btn.firstChild.textContent = inBasket ? '✓ ' : '＋ ';
-    btn.lastChild.textContent = inBasket ? 'In basket' : 'Compare';
+    btn.setAttribute('aria-pressed', inBasket ? 'true' : 'false');
+    btn.lastChild.textContent = inBasket ? 'Remove from compare' : 'Add to compare';
   }
   btn.addEventListener('click', () => {
     const id = parseInt(btn.dataset.id, 10);
@@ -84,58 +62,45 @@
 </script>
 
 {# ======================== HEADER ======================== #}
-<div class="panel panel-body mb-3" style="padding:14px 16px">
-  <div class="d-flex flex-wrap align-items-baseline gap-3">
-    <h2 class="mb-0" style="font-size:1.6rem;font-weight:800">{% if player.country %}<span class="player-flag" title="{{ player.country }}">{{ player.country | flag }}</span> {% endif %}{% if player.secondary_country %}<span class="player-flag" title="Also eligible for {{ player.secondary_country }} (dual national)">{{ player.secondary_country | flag }}</span> {% endif %}{{ player.name }}</h2>
-    {% if player.is_pitcher %}<span class="badge bg-info">PITCHER</span>{% endif %}
-    <span class="text-secondary">{{ player.position }}</span>
-    {% if player.team_id %}
-    <a href="{{ url_for('team_detail', team_id=player.team_id) }}" class="team-abbrev" style="font-size:1rem">{{ player.team_abbrev }}</a>
-    {% else %}
-    <span class="badge bg-secondary" style="font-size:.85rem" title="Unrostered — in the free-agent pool">Free Agent</span>
-    {% endif %}
-    <span class="text-secondary small" style="font-size:1rem">{{ overall_chip(player) }}</span>
-    <span class="text-secondary small">Age <strong class="text-dark">{{ player.age }}</strong>{% if player.birthday %} <span title="Birthday (cosmetic)">({{ player.birthday }})</span>{% endif %}</span>
-    {% if player.hometown %}<span class="text-secondary small">Born <strong class="text-dark">{{ player.hometown }}</strong>{% if player.country %}, {{ player.country }}{% endif %}</span>{% endif %}
-    <span class="text-secondary small">Bats <strong class="text-dark">{{ player.bats or '—' }}</strong> · Throws <strong class="text-dark">{{ player.throws or '—' }}</strong></span>
-    {% if player.salary %}
-    <span class="text-secondary small" title="What this player is paid — the persisted contract on the wage ledger. Toggle the pill to view in USD or EUR.">
-      Salary <strong style="color:var(--text)">{{ player.salary | money }}</strong>
-    </span>
-    {% endif %}
-    {% if player_est_value is defined %}
-    <span class="text-secondary small" title="What this player is worth right now — a live market value from current skill, age, role, and archetype, independent of his contract. Toggle the pill to view in USD or EUR.">
-      Est. value {{ player_est_value | money }}
+<div class="si-block">
+  <div class="si-head" style="gap:8px 32px;align-items:flex-end">
+    <h1>{% if player.country %}<span class="player-flag" title="{{ player.country }}">{{ player.country | flag }}</span> {% endif %}{{ player.name }}</h1>
+    <div class="si-fs">
+      {% call si.field('Team') %}{% if player.team_id %}{{ si.club(player.team_id, player.team_abbrev, player.team_name) }}{% else %}Free agent{% endif %}{% endcall %}
+      {% call si.field('Position') %}{{ player.position }}{% if player.is_pitcher %}, pitcher{% endif %}{% endcall %}
+      {% call si.field('Overall') %}{{ overall_chip(player) }}{% endcall %}
+      {% call si.field('Age') %}{{ player.age }}{% if player.birthday %}, born {{ player.birthday }}{% endif %}{% endcall %}
+      {% if player.hometown %}{% call si.field('From') %}{{ player.hometown }}{% if player.country %}, {{ player.country }}{% endif %}{% endcall %}{% endif %}
+      {% call si.field('Bats') %}{{ {'L': 'Left', 'R': 'Right', 'S': 'Switch'}.get(player.bats, player.bats or '') }}{% endcall %}
+      {% call si.field('Throws') %}{{ {'L': 'Left', 'R': 'Right'}.get(player.throws, player.throws or '') }}{% endcall %}
+      {% if player.salary %}{% call si.field('Salary') %}{{ player.salary | money }}{% endcall %}{% endif %}
+      {% if player_est_value is defined %}
+{% call si.field("Estimated value") %}{{ player_est_value | money }}
       {% if player_value_pct is not none and player_value_pct != 0 %}
         {% if player_value_pct > 0 %}
-        <span class="badge" style="background:rgba(26,138,60,.14);color:var(--good);font-weight:700"
+        <span class="badge" data-variant="secondary" 
               title="Worth more than his salary — a bargain for the team. Est. value exceeds the contract by {{ player_value_surplus_label }}.">
           +{{ player_value_pct }}% vs salary
         </span>
         {% else %}
-        <span class="badge" style="background:rgba(229,37,31,.12);color:var(--bad);font-weight:700"
+        <span class="badge" data-variant="secondary" 
               title="Paid more than his market value — an overpay. The contract exceeds Est. value by {{ player_value_surplus_label }}.">
           {{ player_value_pct }}% vs salary
         </span>
         {% endif %}
       {% endif %}
-    </span>
+    {% endcall %}
     {% endif %}
-    {% if current_league %}
-    <span class="badge" style="background:var(--bg-warm);color:var(--text);border:1px solid var(--border-soft)"
-          title="The league this player currently plays in{% if current_style_label %}, and its playing-style profile{% endif %}.">
-      {{ current_league }}{% if current_style_label %} · {{ current_style_label }}{% endif %}
-    </span>
-    {% endif %}
+      {% if current_league %}{% call si.field('League') %}{{ current_league }}{% if current_style_label %}, {{ current_style_label }}{% endif %}{% endcall %}{% endif %}
+    </div>
   </div>
-
   {% if transfer_leagues %}
-  <div class="mt-2 pt-2" style="border-top:1px dashed var(--border-soft)">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      <span class="text-secondary small" title="Move this player to another team — including a league with a different playing style — and watch how his stats change in a new environment.">
+  <div class="mt-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-muted-foreground text-xs" title="Move this player to another team — including a league with a different playing style — and watch how his stats change in a new environment.">
         Promote / transfer to:
       </span>
-      <select id="transfer-team" class="form-select form-select-sm" style="width:auto;max-width:320px">
+      <select id="transfer-team" class="select" style="width:auto;max-width:320px">
         <option value="">Choose a team…</option>
         {% for lg in transfer_leagues %}
         <optgroup label="{{ lg.league }}{% if lg.style_label %} — {{ lg.style_label }}{% endif %}">
@@ -145,15 +110,15 @@
         </optgroup>
         {% endfor %}
       </select>
-      <button id="transfer-btn" type="button" class="btn btn-sm btn-primary" disabled>Transfer</button>
-      <span id="transfer-msg" class="small text-secondary"></span>
+      <button id="transfer-btn" type="button" class="btn" data-variant="primary" data-size="sm" disabled>Transfer</button>
+      <span id="transfer-msg" class="text-xs text-muted-foreground"></span>
     </div>
   </div>
 
   {% if college_origin %}
   {# College origin card — surfaces when this pro signed out of the college tier. #}
-  <div class="panel mb-3" style="padding:12px 16px;background:var(--bg-soft)">
-    <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
+  <div class="si-block mb-4" style="padding:12px 16px;background:var(--bg-soft)">
+    <div class="flex justify-between items-baseline flex-wrap gap-2">
       <div>
         <strong>Signed from college</strong> ·
         <a href="{{ url_for('college_program_view', program_id=college_origin.program_id) }}">{{ college_origin.program_name }}</a>
@@ -163,7 +128,7 @@
       </div>
     </div>
     {% if college_origin.career %}
-      <div class="d-flex flex-wrap gap-4 mt-2 small">
+      <div class="flex flex-wrap gap-6 mt-2 text-xs">
         {% set bc = college_origin.career.get('batting') %}
         {% if bc %}
           <div>
@@ -205,10 +170,10 @@
         });
         var data = await r.json();
         if (!data.ok) throw new Error(data.error || 'transfer failed');
-        msg.innerHTML = '<span class="strk-w">' + data.message + ' Reloading…</span>';
+        msg.innerHTML = '<span class="si-win">' + data.message + ' Reloading…</span>';
         setTimeout(function () { window.location.reload(); }, 900);
       } catch (err) {
-        msg.innerHTML = '<span class="strk-l">Failed: ' + err.message + '</span>';
+        msg.innerHTML = '<span class="si-loss">Failed: ' + err.message + '</span>';
         btn.disabled = false;
       }
     });
@@ -217,45 +182,45 @@
   {% endif %}
   {# Headline stat strip — large numbers, monospace, b-ref feel #}
   {% if bt_totals or pt_totals %}
-  <div class="d-flex flex-wrap gap-4 mt-3 pt-3" style="border-top:1px solid var(--border-soft)">
+  <div class="flex flex-wrap gap-6 mt-4 pt-4" style="border-top:1px solid var(--border-soft)">
     {% if bt_totals %}
-    <div><div class="score-label">PAVG</div><div class="num fw-bold" style="font-size:1.35rem">{{ '%.3f'|format(bt_totals.pavg) }}</div></div>
+    <div><div class="si-label">PAVG</div><div class="si-num font-semibold" style="font-size:1.35rem">{{ '%.3f'|format(bt_totals.pavg) }}</div></div>
     <div>
-      <div class="score-label">OPS+</div>
-      <div class="num fw-bold" style="font-size:1.35rem"
+      <div class="si-label">OPS+</div>
+      <div class="si-num font-semibold" style="font-size:1.35rem"
            title="OPS+ normalized within {{ bt_totals.ops_plus_scope or 'league' }} this season — 100 = league/tier average, 120 = 20% above the offense this player actually played in.">
         {{ bt_totals.ops_plus|round|int }}
       </div>
       {% if bt_totals.ops_plus_scope %}
-      <div class="score-label" style="font-size:0.7rem; opacity:0.6">vs {{ bt_totals.ops_plus_scope }} avg</div>
+      <div class="si-label" style="font-size:0.7rem; opacity:0.6">vs {{ bt_totals.ops_plus_scope }} avg</div>
       {% endif %}
     </div>
     <div title="Park-adjusted league-relative runs created — 100 = league avg AT THIS PARK; strips park bias from the readout. PF {{ '%.3f'|format(bt_totals.park_factor or 1.0) }}.">
-      <div class="score-label">wRC+</div>
-      <div class="num fw-bold" style="font-size:1.35rem">{{ (bt_totals.wrc_plus or 100)|round|int }}</div>
+      <div class="si-label">wRC+</div>
+      <div class="si-num font-semibold" style="font-size:1.35rem">{{ (bt_totals.wrc_plus or 100)|round|int }}</div>
     </div>
-    <div><div class="score-label">HR</div><div class="num fw-bold" style="font-size:1.35rem">{{ bt_totals.hr }}</div></div>
-    <div><div class="score-label">RBI</div><div class="num fw-bold" style="font-size:1.35rem">{{ bt_totals.rbi }}</div></div>
-    <div><div class="score-label">bWAR</div><div class="num fw-bold" style="font-size:1.35rem">{{ '%.2f'|format(bt_totals.war) }}</div></div>
+    <div><div class="si-label">HR</div><div class="si-num font-semibold" style="font-size:1.35rem">{{ bt_totals.hr }}</div></div>
+    <div><div class="si-label">RBI</div><div class="si-num font-semibold" style="font-size:1.35rem">{{ bt_totals.rbi }}</div></div>
+    <div><div class="si-label">bWAR</div><div class="si-num font-semibold" style="font-size:1.35rem">{{ '%.2f'|format(bt_totals.war) }}</div></div>
     {% endif %}
     {% if pt_totals %}
     {% if bt_totals %}<div style="border-left:1px solid var(--border-soft)"></div>{% endif %}
-    <div><div class="score-label">W-L</div><div class="num fw-bold" style="font-size:1.35rem">{{ pt_totals.w or 0 }}-{{ pt_totals.l or 0 }}</div></div>
+    <div><div class="si-label">W-L</div><div class="si-num font-semibold" style="font-size:1.35rem">{{ pt_totals.w or 0 }}-{{ pt_totals.l or 0 }}</div></div>
     <div title="Park-adjusted league-relative xRA — 100 = league avg AT THIS PARK; higher = better. PF {{ '%.3f'|format(pt_totals.park_factor or 1.0) }}.">
-      <div class="score-label">xRA+</div>
-      <div class="num fw-bold" style="font-size:1.35rem">{{ (pt_totals.wera_plus or 100)|round|int }}</div>
+      <div class="si-label">xRA+</div>
+      <div class="si-num font-semibold" style="font-size:1.35rem">{{ (pt_totals.wera_plus or 100)|round|int }}</div>
     </div>
     <div title="Z-score-normalized Game Score (100 / 15 scale). Cross-league-size comparable in both mean AND spread.">
-      <div class="score-label">GSc Idx</div>
-      <div class="num fw-bold" style="font-size:1.35rem">{{ (pt_totals.gsc_index or 100)|round|int }}</div>
+      <div class="si-label">GSc Idx</div>
+      <div class="si-num font-semibold" style="font-size:1.35rem">{{ (pt_totals.gsc_index or 100)|round|int }}</div>
     </div>
-    <div title="Expected Runs Allowed — non-negative linear weights, anchored to league RA/27"><div class="score-label">xRA</div><div class="num fw-bold" style="font-size:1.35rem">{{ '%.2f'|format(pt_totals.xra) }}</div></div>
-    <div><div class="score-label">K</div><div class="num fw-bold" style="font-size:1.35rem">{{ pt_totals.k }}</div></div>
-    <div><div class="score-label">pWAR</div><div class="num fw-bold" style="font-size:1.35rem">{{ '%.2f'|format(pt_totals.war) }}</div></div>
+    <div title="Expected Runs Allowed — non-negative linear weights, anchored to league RA/27"><div class="si-label">xRA</div><div class="si-num font-semibold" style="font-size:1.35rem">{{ '%.2f'|format(pt_totals.xra) }}</div></div>
+    <div><div class="si-label">K</div><div class="si-num font-semibold" style="font-size:1.35rem">{{ pt_totals.k }}</div></div>
+    <div><div class="si-label">pWAR</div><div class="si-num font-semibold" style="font-size:1.35rem">{{ '%.2f'|format(pt_totals.war) }}</div></div>
     {% endif %}
   </div>
   {% else %}
-  <div class="mt-3 pt-3 text-secondary small" style="border-top:1px solid var(--border-soft)">
+  <div class="mt-4 pt-4 text-muted-foreground text-xs" style="border-top:1px solid var(--border-soft)">
     No game stats yet for this player.
   </div>
   {% endif %}
@@ -263,132 +228,128 @@
 
 {# ======================== TABS ======================== #}
 {% set default_tab = 'pitching' if (pt_totals and not bt_totals) else 'batting' %}
-<ul class="nav nav-tabs mb-3" role="tablist">
+<div class="tabs">
+<nav role="tablist" aria-orientation="horizontal">
   {% if bt_totals %}
-  <li class="nav-item"><button class="nav-link {% if default_tab == 'batting' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-batting">Batting</button></li>
+  <button type="button" role="tab" id="tab-batting-tab" aria-controls="tab-batting" aria-selected="{% if default_tab == 'batting' %}true{% else %}false{% endif %}">Batting</button>
   {% endif %}
   {% if pt_totals %}
-  <li class="nav-item"><button class="nav-link {% if default_tab == 'pitching' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-pitching">Pitching</button></li>
+  <button type="button" role="tab" id="tab-pitching-tab" aria-controls="tab-pitching" aria-selected="{% if default_tab == 'pitching' %}true{% else %}false{% endif %}">Pitching</button>
   {% endif %}
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-fielding">Fielding</button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-splits">Splits</button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-ratings">Ratings</button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-gamelog">Game Log</button></li>
+  <button type="button" role="tab" id="tab-fielding-tab" aria-controls="tab-fielding" aria-selected="false">Fielding</button>
+  <button type="button" role="tab" id="tab-splits-tab" aria-controls="tab-splits" aria-selected="false">Splits</button>
+  <button type="button" role="tab" id="tab-ratings-tab" aria-controls="tab-ratings" aria-selected="false">Ratings</button>
+  <button type="button" role="tab" id="tab-gamelog-tab" aria-controls="tab-gamelog" aria-selected="false">Game Log</button>
   {% if bt_playoff or pt_playoff %}
-  <li class="nav-item">
-    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-postseason"
-            title="Postseason stats — computed only from playoff games, kept separate from the regular-season totals above">
+  
+    <button type="button" role="tab" id="tab-postseason-tab" aria-controls="tab-postseason" aria-selected="false" title="Postseason stats — computed only from playoff games, kept separate from the regular-season totals above">
       Postseason
     </button>
-  </li>
+  
   {% endif %}
-  <li class="nav-item">
-    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-transactions"
-            title="Roster history — signings, trades, transfers, injuries">
-      Transactions{% if transactions %} <span class="badge bg-secondary">{{ transactions|length }}</span>{% endif %}
+  
+    <button type="button" role="tab" id="tab-transactions-tab" aria-controls="tab-transactions" aria-selected="false" title="Roster history — signings, trades, transfers, injuries">
+      Transactions{% if transactions %} <span class="badge" data-variant="secondary">{{ transactions|length }}</span>{% endif %}
     </button>
-  </li>
+  
   {% if (bt_totals and bt_totals.xo) or (pt_totals and pt_totals.xo) %}
-  <li class="nav-item">
-    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-xo"
-            title="Crossover (XO): O27 rate stats z-anchored to MLB mean and spread. Same rank as native — only the numbers translate.">
+  
+    <button type="button" role="tab" id="tab-xo-tab" aria-controls="tab-xo" aria-selected="false" title="Crossover (XO): O27 rate stats z-anchored to MLB mean and spread. Same rank as native — only the numbers translate.">
       XO Crossover
     </button>
-  </li>
+  
   {% endif %}
-</ul>
-
-<div class="tab-content">
+</nav>
 
 {# ======================== BATTING TAB ======================== #}
 {% if bt_totals %}
-<div class="tab-pane fade {% if default_tab == 'batting' %}show active{% endif %}" id="tab-batting">
+<div role="tabpanel" id="tab-batting" aria-labelledby="tab-batting-tab" tabindex="0"{% if not (default_tab == 'batting') %} hidden{% endif %}>
 
-  <div class="dense mb-3">
-    <div class="panel-title">Standard Batting</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Standard Batting</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num">G</th><th class="num">PA</th><th class="num">AB</th>
-        <th class="num">R</th><th class="num">H</th>
-        <th class="num">2B</th><th class="num">3B</th><th class="num">HR</th>
-        <th class="num">RBI</th><th class="num">BB</th><th class="num">SO</th>
-        <th class="num">HBP</th><th class="num">SB</th><th class="num">CS</th><th class="num">FO</th>
-        <th class="num" title="Plate Average — H/PA">PAVG</th>
-        <th class="num">OBP</th><th class="num">SLG</th><th class="num">OPS</th>
+        <th class="si-num">G</th><th class="si-num">PA</th><th class="si-num">AB</th>
+        <th class="si-num">R</th><th class="si-num">H</th>
+        <th class="si-num">2B</th><th class="si-num">3B</th><th class="si-num">HR</th>
+        <th class="si-num">RBI</th><th class="si-num">BB</th><th class="si-num">SO</th>
+        <th class="si-num">HBP</th><th class="si-num">SB</th><th class="si-num">CS</th><th class="si-num">FO</th>
+        <th class="si-num" title="Plate Average — H/PA">PAVG</th>
+        <th class="si-num">OBP</th><th class="si-num">SLG</th><th class="si-num">OPS</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num">{{ bt_totals.g }}</td>
-        <td class="num">{{ bt_totals.pa }}</td>
-        <td class="num">{{ bt_totals.ab }}</td>
-        <td class="num">{{ bt_totals.r }}</td>
-        <td class="num fw-bold">{{ bt_totals.h }}</td>
-        <td class="num">{{ bt_totals.d2 }}</td>
-        <td class="num">{{ bt_totals.d3 }}</td>
-        <td class="num">{{ bt_totals.hr }}</td>
-        <td class="num">{{ bt_totals.rbi }}</td>
-        <td class="num">{{ bt_totals.bb }}</td>
-        <td class="num">{{ bt_totals.k }}</td>
-        <td class="num">{{ bt_totals.hbp }}</td>
-        <td class="num">{{ bt_totals.sb }}</td>
-        <td class="num">{{ bt_totals.cs }}</td>
-        <td class="num">{{ bt_totals.fo }}</td>
-        <td class="num fw-bold">{{ '%.3f'|format(bt_totals.pavg) }}</td>
-        <td class="num">{{ '%.3f'|format(bt_totals.obp) }}</td>
-        <td class="num">{{ '%.3f'|format(bt_totals.slg) }}</td>
-        <td class="num fw-bold">{{ '%.3f'|format(bt_totals.ops) }}</td>
+        <td class="si-num">{{ bt_totals.g }}</td>
+        <td class="si-num">{{ bt_totals.pa }}</td>
+        <td class="si-num">{{ bt_totals.ab }}</td>
+        <td class="si-num">{{ bt_totals.r }}</td>
+        <td class="si-num font-semibold">{{ bt_totals.h }}</td>
+        <td class="si-num">{{ bt_totals.d2 }}</td>
+        <td class="si-num">{{ bt_totals.d3 }}</td>
+        <td class="si-num">{{ bt_totals.hr }}</td>
+        <td class="si-num">{{ bt_totals.rbi }}</td>
+        <td class="si-num">{{ bt_totals.bb }}</td>
+        <td class="si-num">{{ bt_totals.k }}</td>
+        <td class="si-num">{{ bt_totals.hbp }}</td>
+        <td class="si-num">{{ bt_totals.sb }}</td>
+        <td class="si-num">{{ bt_totals.cs }}</td>
+        <td class="si-num">{{ bt_totals.fo }}</td>
+        <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.pavg) }}</td>
+        <td class="si-num">{{ '%.3f'|format(bt_totals.obp) }}</td>
+        <td class="si-num">{{ '%.3f'|format(bt_totals.slg) }}</td>
+        <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.ops) }}</td>
       </tr></tbody>
     </table>
     </div>
   </div>
 
-  <div class="dense mb-3">
-    <div class="panel-title">Advanced Batting</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Advanced Batting</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="H/AB — secondary 2C-profile metric, can exceed 1.000 thanks to multi-hit ABs">BAVG</th>
-        <th class="num" title="BAVG - PAVG; quantifies 2C-driven hit value">Δ2C</th>
-        <th class="num">ISO</th>
-        <th class="num">BABIP</th>
-        <th class="num">K%</th><th class="num">BB%</th><th class="num">HR%</th>
-        <th class="num">BB/K</th>
-        <th class="num">wOBA</th>
-        <th class="num" title="OPS relative to league avg (100 = avg)">OPS+</th>
-        <th class="num" title="wOBA relative to league avg (100 = avg)">wOBA+</th>
-        <th class="num" title="Park-adjusted league-relative runs created (100 = league avg at this park)">wRC+</th>
-        <th class="num" title="Second-Chance ABs — chose 2C over run on contact">2C</th>
-        <th class="num" title="Hits credited on 2C events">2C-H</th>
-        <th class="num" title="2C events that produced a credited hit. Talent-weighted via eye vs pitcher.command on 2nd+ swing.">2C-Conv%</th>
-        <th class="num" title="RBI driven by 2C events">2C-RBI</th>
-        <th class="num" title="Share of total RBI driven by 2C — elite contact hitters should exceed league mean">2C-RBI%</th>
-        <th class="num" title="RBI per 2C event">2C-RBI/2C</th>
-        <th class="num" title="Foul-out rate — share of PAs ending in 3-foul out">FO%</th>
-        <th class="num" title="Multi-hit AB rate — share of ABs with 2+ credited hits">MhAB%</th>
-        <th class="num" title="SB success rate on attempts">SB%</th>
+        <th class="si-num" title="H/AB — secondary 2C-profile metric, can exceed 1.000 thanks to multi-hit ABs">BAVG</th>
+        <th class="si-num" title="BAVG - PAVG; quantifies 2C-driven hit value">Δ2C</th>
+        <th class="si-num">ISO</th>
+        <th class="si-num">BABIP</th>
+        <th class="si-num">K%</th><th class="si-num">BB%</th><th class="si-num">HR%</th>
+        <th class="si-num">BB/K</th>
+        <th class="si-num">wOBA</th>
+        <th class="si-num" title="OPS relative to league avg (100 = avg)">OPS+</th>
+        <th class="si-num" title="wOBA relative to league avg (100 = avg)">wOBA+</th>
+        <th class="si-num" title="Park-adjusted league-relative runs created (100 = league avg at this park)">wRC+</th>
+        <th class="si-num" title="Second-Chance ABs — chose 2C over run on contact">2C</th>
+        <th class="si-num" title="Hits credited on 2C events">2C-H</th>
+        <th class="si-num" title="2C events that produced a credited hit. Talent-weighted via eye vs pitcher.command on 2nd+ swing.">2C-Conv%</th>
+        <th class="si-num" title="RBI driven by 2C events">2C-RBI</th>
+        <th class="si-num" title="Share of total RBI driven by 2C — elite contact hitters should exceed league mean">2C-RBI%</th>
+        <th class="si-num" title="RBI per 2C event">2C-RBI/2C</th>
+        <th class="si-num" title="Foul-out rate — share of PAs ending in 3-foul out">FO%</th>
+        <th class="si-num" title="Multi-hit AB rate — share of ABs with 2+ credited hits">MhAB%</th>
+        <th class="si-num" title="SB success rate on attempts">SB%</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num fw-bold">{{ '%.3f'|format(bt_totals.bavg) }}</td>
-        <td class="num">{{ '%+.3f'|format(bt_totals.stay_diff) }}</td>
-        <td class="num">{{ '%.3f'|format(bt_totals.iso) }}</td>
-        <td class="num">{{ '%.3f'|format(bt_totals.babip) }}</td>
-        <td class="num">{{ '%.1f'|format(bt_totals.k_pct * 100) }}%</td>
-        <td class="num">{{ '%.1f'|format(bt_totals.bb_pct * 100) }}%</td>
-        <td class="num">{{ '%.1f'|format(bt_totals.hr_pct * 100) }}%</td>
-        <td class="num">{{ '%.2f'|format(bt_totals.bb_k) }}</td>
-        <td class="num fw-bold">{{ '%.3f'|format(bt_totals.woba) }}</td>
-        <td class="num">{{ bt_totals.ops_plus|round|int }}</td>
-        <td class="num">{{ bt_totals.woba_plus|round|int }}</td>
-        <td class="num fw-bold">{{ (bt_totals.wrc_plus or 100)|round|int }}</td>
-        <td class="num">{{ bt_totals.stays or 0 }}</td>
-        <td class="num">{{ bt_totals.stay_hits or 0 }}</td>
-        <td class="num">{{ '%.1f'|format(bt_totals.stay_conv_pct * 100) }}%</td>
-        <td class="num">{{ bt_totals.stay_rbi or 0 }}</td>
-        <td class="num">{{ '%.1f'|format(bt_totals.stay_rbi_pct * 100) }}%</td>
-        <td class="num">{{ '%.2f'|format(bt_totals.stay_rbi_per_stay) }}</td>
-        <td class="num">{{ '%.1f'|format(bt_totals.fo_pct * 100) }}%</td>
-        <td class="num">{{ '%.1f'|format(bt_totals.mhab_pct * 100) }}%</td>
-        <td class="num">{% if (bt_totals.sb + bt_totals.cs) > 0 %}{{ '%.1f'|format(bt_totals.sb_pct * 100) }}%{% else %}—{% endif %}</td>
+        <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.bavg) }}</td>
+        <td class="si-num">{{ '%+.3f'|format(bt_totals.stay_diff) }}</td>
+        <td class="si-num">{{ '%.3f'|format(bt_totals.iso) }}</td>
+        <td class="si-num">{{ '%.3f'|format(bt_totals.babip) }}</td>
+        <td class="si-num">{{ '%.1f'|format(bt_totals.k_pct * 100) }}%</td>
+        <td class="si-num">{{ '%.1f'|format(bt_totals.bb_pct * 100) }}%</td>
+        <td class="si-num">{{ '%.1f'|format(bt_totals.hr_pct * 100) }}%</td>
+        <td class="si-num">{{ '%.2f'|format(bt_totals.bb_k) }}</td>
+        <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.woba) }}</td>
+        <td class="si-num">{{ bt_totals.ops_plus|round|int }}</td>
+        <td class="si-num">{{ bt_totals.woba_plus|round|int }}</td>
+        <td class="si-num font-semibold">{{ (bt_totals.wrc_plus or 100)|round|int }}</td>
+        <td class="si-num">{{ bt_totals.stays or 0 }}</td>
+        <td class="si-num">{{ bt_totals.stay_hits or 0 }}</td>
+        <td class="si-num">{{ '%.1f'|format(bt_totals.stay_conv_pct * 100) }}%</td>
+        <td class="si-num">{{ bt_totals.stay_rbi or 0 }}</td>
+        <td class="si-num">{{ '%.1f'|format(bt_totals.stay_rbi_pct * 100) }}%</td>
+        <td class="si-num">{{ '%.2f'|format(bt_totals.stay_rbi_per_stay) }}</td>
+        <td class="si-num">{{ '%.1f'|format(bt_totals.fo_pct * 100) }}%</td>
+        <td class="si-num">{{ '%.1f'|format(bt_totals.mhab_pct * 100) }}%</td>
+        <td class="si-num">{% if (bt_totals.sb + bt_totals.cs) > 0 %}{{ '%.1f'|format(bt_totals.sb_pct * 100) }}%{% else %}—{% endif %}</td>
       </tr></tbody>
     </table>
     </div>
@@ -397,27 +358,27 @@
   {# Clutch — performance with runners in scoring position (2B/3B at the PA's
      start). PA-denominated like the headline rates. RISP-Conv = RBI per RISP
      plate appearance, the runner cash-in rate. #}
-  <div class="dense mb-3">
-    <div class="panel-title">Clutch · RISP</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Clutch · RISP</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="RISP plate appearances">RISP PA</th>
-        <th class="num" title="Batting average (H/PA) with runners in scoring position">RISP-AVG</th>
-        <th class="num" title="On-base percentage with RISP">RISP-OBP</th>
-        <th class="num" title="Slugging with RISP">RISP-SLG</th>
-        <th class="num" title="OPS with RISP">RISP-OPS</th>
-        <th class="num" title="RBI driven in with RISP">RISP-RBI</th>
-        <th class="num" title="RBI per RISP plate appearance — the cash-in rate">RISP-Conv</th>
+        <th class="si-num" title="RISP plate appearances">RISP PA</th>
+        <th class="si-num" title="Batting average (H/PA) with runners in scoring position">RISP-AVG</th>
+        <th class="si-num" title="On-base percentage with RISP">RISP-OBP</th>
+        <th class="si-num" title="Slugging with RISP">RISP-SLG</th>
+        <th class="si-num" title="OPS with RISP">RISP-OPS</th>
+        <th class="si-num" title="RBI driven in with RISP">RISP-RBI</th>
+        <th class="si-num" title="RBI per RISP plate appearance — the cash-in rate">RISP-Conv</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num">{{ bt_totals.risp_pa or 0 }}</td>
-        <td class="num fw-bold">{{ '%.3f'|format(bt_totals.risp_pavg or 0) }}</td>
-        <td class="num">{{ '%.3f'|format(bt_totals.risp_obp or 0) }}</td>
-        <td class="num">{{ '%.3f'|format(bt_totals.risp_slg or 0) }}</td>
-        <td class="num fw-bold">{{ '%.3f'|format(bt_totals.risp_ops or 0) }}</td>
-        <td class="num">{{ bt_totals.risp_rbi or 0 }}</td>
-        <td class="num">{{ '%.2f'|format(bt_totals.risp_conv or 0) }}</td>
+        <td class="si-num">{{ bt_totals.risp_pa or 0 }}</td>
+        <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.risp_pavg or 0) }}</td>
+        <td class="si-num">{{ '%.3f'|format(bt_totals.risp_obp or 0) }}</td>
+        <td class="si-num">{{ '%.3f'|format(bt_totals.risp_slg or 0) }}</td>
+        <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.risp_ops or 0) }}</td>
+        <td class="si-num">{{ bt_totals.risp_rbi or 0 }}</td>
+        <td class="si-num">{{ '%.2f'|format(bt_totals.risp_conv or 0) }}</td>
       </tr></tbody>
     </table>
     </div>
@@ -426,23 +387,23 @@
   {# Small Ball — bunting production across all four play types. SH = successful
      sacrifices; Bunt H = bunt singles (subset of hits); Sqz / Sqz RBI = squeeze
      plays and the runs they drove in from third. #}
-  <div class="dense mb-3">
-    <div class="panel-title">Small Ball · Bunting</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Small Ball · Bunting</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="Sacrifice bunts (a PA, not an AB)">SH</th>
-        <th class="num" title="Total bunt plate appearances (all types)">Bunts</th>
-        <th class="num" title="Bunt singles (drag / sac beaten out / squeeze legged out)">Bunt H</th>
-        <th class="num" title="Squeeze attempts (suicide or safety)">Sqz</th>
-        <th class="num" title="Runs driven home from third on a squeeze">Sqz RBI</th>
+        <th class="si-num" title="Sacrifice bunts (a PA, not an AB)">SH</th>
+        <th class="si-num" title="Total bunt plate appearances (all types)">Bunts</th>
+        <th class="si-num" title="Bunt singles (drag / sac beaten out / squeeze legged out)">Bunt H</th>
+        <th class="si-num" title="Squeeze attempts (suicide or safety)">Sqz</th>
+        <th class="si-num" title="Runs driven home from third on a squeeze">Sqz RBI</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num fw-bold">{{ bt_totals.sh or 0 }}</td>
-        <td class="num">{{ bt_totals.bunt_att or 0 }}</td>
-        <td class="num">{{ bt_totals.bunt_hits or 0 }}</td>
-        <td class="num">{{ bt_totals.sqz or 0 }}</td>
-        <td class="num">{{ bt_totals.sqz_rbi or 0 }}</td>
+        <td class="si-num font-semibold">{{ bt_totals.sh or 0 }}</td>
+        <td class="si-num">{{ bt_totals.bunt_att or 0 }}</td>
+        <td class="si-num">{{ bt_totals.bunt_hits or 0 }}</td>
+        <td class="si-num">{{ bt_totals.sqz or 0 }}</td>
+        <td class="si-num">{{ bt_totals.sqz_rbi or 0 }}</td>
       </tr></tbody>
     </table>
     </div>
@@ -454,59 +415,59 @@
      gained by runners during this batter's PAs (MLB Total Bases concept
      applied to runner movement). Rolls in advancement from 2C,
      run-chosen hits, BB-force, and sac bunts. #}
-  <div class="dense mb-3">
-    <div class="panel-title">Runner Advancement</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Runner Advancement</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="Rate at which the runner who started on FIRST BASE advanced or scored during this batter's PA (binary success)">1B%</th>
-        <th class="num" title="Successful 1B-runner advances / opportunities with a runner on first base">1B</th>
-        <th class="num" title="Rate at which the runner who started on SECOND BASE advanced to third or scored during this batter's PA">2B%</th>
-        <th class="num" title="Successful 2B-runner advances / opportunities with a runner on second base">2B</th>
-        <th class="num" title="Rate at which the runner who started on THIRD BASE scored during this batter's PA">3B%</th>
-        <th class="num" title="Successful 3B-runner advances / opportunities with a runner on third base">3B</th>
-        <th class="num" title="Overall runner advancement rate across all PAs with any runner on base">All%</th>
-        <th class="num" title="Runners Advanced — graded total bases gained by runners (MLB Total Bases concept applied to runner movement). 1B→2B = +1, 1B→home = +3, etc.">RAD</th>
-        <th class="num" title="Total Runner Influence = total bases + RAD. The counting stat for moving runners; credits the advance even when a teammate strands the runner (where RBI would not).">TRI</th>
+        <th class="si-num" title="Rate at which the runner who started on FIRST BASE advanced or scored during this batter's PA (binary success)">1B%</th>
+        <th class="si-num" title="Successful 1B-runner advances / opportunities with a runner on first base">1B</th>
+        <th class="si-num" title="Rate at which the runner who started on SECOND BASE advanced to third or scored during this batter's PA">2B%</th>
+        <th class="si-num" title="Successful 2B-runner advances / opportunities with a runner on second base">2B</th>
+        <th class="si-num" title="Rate at which the runner who started on THIRD BASE scored during this batter's PA">3B%</th>
+        <th class="si-num" title="Successful 3B-runner advances / opportunities with a runner on third base">3B</th>
+        <th class="si-num" title="Overall runner advancement rate across all PAs with any runner on base">All%</th>
+        <th class="si-num" title="Runners Advanced — graded total bases gained by runners (MLB Total Bases concept applied to runner movement). 1B→2B = +1, 1B→home = +3, etc.">RAD</th>
+        <th class="si-num" title="Total Runner Influence = total bases + RAD. The counting stat for moving runners; credits the advance even when a teammate strands the runner (where RBI would not).">TRI</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num fw-bold">{% if bt_totals.adv_1b_pct is not none %}{{ '%.1f'|format(bt_totals.adv_1b_pct * 100) }}%{% else %}—{% endif %}</td>
-        <td class="num">{{ bt_totals.adv_adv_1b or 0 }}/{{ bt_totals.adv_op_1b or 0 }}</td>
-        <td class="num fw-bold">{% if bt_totals.adv_2b_pct is not none %}{{ '%.1f'|format(bt_totals.adv_2b_pct * 100) }}%{% else %}—{% endif %}</td>
-        <td class="num">{{ bt_totals.adv_adv_2b or 0 }}/{{ bt_totals.adv_op_2b or 0 }}</td>
-        <td class="num fw-bold">{% if bt_totals.adv_3b_pct is not none %}{{ '%.1f'|format(bt_totals.adv_3b_pct * 100) }}%{% else %}—{% endif %}</td>
-        <td class="num">{{ bt_totals.adv_adv_3b or 0 }}/{{ bt_totals.adv_op_3b or 0 }}</td>
-        <td class="num fw-bold">{% if bt_totals.adv_total_pct is not none %}{{ '%.1f'|format(bt_totals.adv_total_pct * 100) }}%{% else %}—{% endif %}</td>
-        <td class="num fw-bold">{{ bt_totals.rad_total or 0 }}</td>
-        <td class="num fw-bold">{{ bt_totals.tri or 0 }}</td>
+        <td class="si-num font-semibold">{% if bt_totals.adv_1b_pct is not none %}{{ '%.1f'|format(bt_totals.adv_1b_pct * 100) }}%{% else %}—{% endif %}</td>
+        <td class="si-num">{{ bt_totals.adv_adv_1b or 0 }}/{{ bt_totals.adv_op_1b or 0 }}</td>
+        <td class="si-num font-semibold">{% if bt_totals.adv_2b_pct is not none %}{{ '%.1f'|format(bt_totals.adv_2b_pct * 100) }}%{% else %}—{% endif %}</td>
+        <td class="si-num">{{ bt_totals.adv_adv_2b or 0 }}/{{ bt_totals.adv_op_2b or 0 }}</td>
+        <td class="si-num font-semibold">{% if bt_totals.adv_3b_pct is not none %}{{ '%.1f'|format(bt_totals.adv_3b_pct * 100) }}%{% else %}—{% endif %}</td>
+        <td class="si-num">{{ bt_totals.adv_adv_3b or 0 }}/{{ bt_totals.adv_op_3b or 0 }}</td>
+        <td class="si-num font-semibold">{% if bt_totals.adv_total_pct is not none %}{{ '%.1f'|format(bt_totals.adv_total_pct * 100) }}%{% else %}—{% endif %}</td>
+        <td class="si-num font-semibold">{{ bt_totals.rad_total or 0 }}</td>
+        <td class="si-num font-semibold">{{ bt_totals.tri or 0 }}</td>
       </tr></tbody>
     </table>
     </div>
   </div>
 
-  <div class="dense mb-3">
-    <div class="panel-title">Value (Batting)</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Value (Batting)</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="Offensive runs above replacement">oVORP</th>
-        <th class="num" title="Offensive WAR">oWAR</th>
-        <th class="num" title="Position-aware defense rating (0-1)">Def</th>
-        <th class="num" title="Defensive Runs Saved (extrapolated to position-value baseline)">DRS</th>
-        <th class="num" title="Defensive WAR contribution">dWAR</th>
-        <th class="num" title="WPA — sum of Win Probability Added across his PAs. Positive = his bat moved the needle.">WPA</th>
-        <th class="num" title="Average Leverage Index across his PAs. 1.0 = league norm; >1 = sees disproportionately high-stakes PAs.">LI</th>
-        <th class="num" title="Total WAR (offense + defense)">WAR</th>
+        <th class="si-num" title="Offensive runs above replacement">oVORP</th>
+        <th class="si-num" title="Offensive WAR">oWAR</th>
+        <th class="si-num" title="Position-aware defense rating (0-1)">Def</th>
+        <th class="si-num" title="Defensive Runs Saved (extrapolated to position-value baseline)">DRS</th>
+        <th class="si-num" title="Defensive WAR contribution">dWAR</th>
+        <th class="si-num" title="WPA — sum of Win Probability Added across his PAs. Positive = his bat moved the needle.">WPA</th>
+        <th class="si-num" title="Average Leverage Index across his PAs. 1.0 = league norm; >1 = sees disproportionately high-stakes PAs.">LI</th>
+        <th class="si-num" title="Total WAR (offense + defense)">WAR</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num">{{ '%.1f'|format(bt_totals.vorp) }}</td>
-        <td class="num">{{ '%.2f'|format(bt_totals.war_off) }}</td>
-        <td class="num">{{ '%.3f'|format(bt_totals.pos_def) }}</td>
-        <td class="num">{{ '%+.1f'|format(bt_totals.drs) }}</td>
-        <td class="num">{{ '%+.2f'|format(bt_totals.dwar) }}</td>
-        <td class="num">{% if bt_totals.wpa is not none %}{{ '%+.2f'|format(bt_totals.wpa) }}{% else %}—{% endif %}</td>
-        <td class="num">{% if bt_totals.li_avg is not none %}{{ '%.2f'|format(bt_totals.li_avg) }}{% else %}—{% endif %}</td>
-        <td class="num fw-bold">{{ '%.2f'|format(bt_totals.war) }}</td>
+        <td class="si-num">{{ '%.1f'|format(bt_totals.vorp) }}</td>
+        <td class="si-num">{{ '%.2f'|format(bt_totals.war_off) }}</td>
+        <td class="si-num">{{ '%.3f'|format(bt_totals.pos_def) }}</td>
+        <td class="si-num">{{ '%+.1f'|format(bt_totals.drs) }}</td>
+        <td class="si-num">{{ '%+.2f'|format(bt_totals.dwar) }}</td>
+        <td class="si-num">{% if bt_totals.wpa is not none %}{{ '%+.2f'|format(bt_totals.wpa) }}{% else %}—{% endif %}</td>
+        <td class="si-num">{% if bt_totals.li_avg is not none %}{{ '%.2f'|format(bt_totals.li_avg) }}{% else %}—{% endif %}</td>
+        <td class="si-num font-semibold">{{ '%.2f'|format(bt_totals.war) }}</td>
       </tr></tbody>
     </table>
     </div>
@@ -516,139 +477,139 @@
 
 {# ======================== PITCHING TAB ======================== #}
 {% if pt_totals %}
-<div class="tab-pane fade {% if default_tab == 'pitching' %}show active{% endif %}" id="tab-pitching">
+<div role="tabpanel" id="tab-pitching" aria-labelledby="tab-pitching-tab" tabindex="0"{% if not (default_tab == 'pitching') %} hidden{% endif %}>
 
-  <div class="dense mb-3">
-    <div class="panel-title">Standard Pitching</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Standard Pitching</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num">G</th><th class="num" title="Games started">GS</th>
-        <th class="num">W</th><th class="num">L</th>
-        <th class="num">BF</th><th class="num">Outs</th>
-        <th class="num">H</th><th class="num">R</th><th class="num">ER</th>
-        <th class="num">BB</th><th class="num">SO</th><th class="num">HR</th>
-        <th class="num">HBP</th><th class="num">UER</th>
-        <th class="num">SB</th><th class="num">CS</th><th class="num">FO</th>
-        <th class="num" title="Pitches thrown">P</th>
+        <th class="si-num">G</th><th class="si-num" title="Games started">GS</th>
+        <th class="si-num">W</th><th class="si-num">L</th>
+        <th class="si-num">BF</th><th class="si-num">Outs</th>
+        <th class="si-num">H</th><th class="si-num">R</th><th class="si-num">ER</th>
+        <th class="si-num">BB</th><th class="si-num">SO</th><th class="si-num">HR</th>
+        <th class="si-num">HBP</th><th class="si-num">UER</th>
+        <th class="si-num">SB</th><th class="si-num">CS</th><th class="si-num">FO</th>
+        <th class="si-num" title="Pitches thrown">P</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num">{{ pt_totals.g }}</td>
-        <td class="num">{{ pt_totals.gs or 0 }}</td>
-        <td class="num">{{ pt_totals.w or 0 }}</td>
-        <td class="num">{{ pt_totals.l or 0 }}</td>
-        <td class="num">{{ pt_totals.bf }}</td>
-        <td class="num">{{ pt_totals.outs }}</td>
-        <td class="num">{{ pt_totals.h }}</td>
-        <td class="num">{{ pt_totals.r }}</td>
-        <td class="num">{{ pt_totals.er }}</td>
-        <td class="num">{{ pt_totals.bb }}</td>
-        <td class="num fw-bold">{{ pt_totals.k }}</td>
-        <td class="num">{{ pt_totals.hr_allowed }}</td>
-        <td class="num">{{ pt_totals.hbp_allowed }}</td>
-        <td class="num">{{ pt_totals.uer }}</td>
-        <td class="num">{{ pt_totals.sb_allowed }}</td>
-        <td class="num">{{ pt_totals.cs_caught }}</td>
-        <td class="num">{{ pt_totals.fo_induced }}</td>
-        <td class="num">{{ pt_totals.pitches }}</td>
+        <td class="si-num">{{ pt_totals.g }}</td>
+        <td class="si-num">{{ pt_totals.gs or 0 }}</td>
+        <td class="si-num">{{ pt_totals.w or 0 }}</td>
+        <td class="si-num">{{ pt_totals.l or 0 }}</td>
+        <td class="si-num">{{ pt_totals.bf }}</td>
+        <td class="si-num">{{ pt_totals.outs }}</td>
+        <td class="si-num">{{ pt_totals.h }}</td>
+        <td class="si-num">{{ pt_totals.r }}</td>
+        <td class="si-num">{{ pt_totals.er }}</td>
+        <td class="si-num">{{ pt_totals.bb }}</td>
+        <td class="si-num font-semibold">{{ pt_totals.k }}</td>
+        <td class="si-num">{{ pt_totals.hr_allowed }}</td>
+        <td class="si-num">{{ pt_totals.hbp_allowed }}</td>
+        <td class="si-num">{{ pt_totals.uer }}</td>
+        <td class="si-num">{{ pt_totals.sb_allowed }}</td>
+        <td class="si-num">{{ pt_totals.cs_caught }}</td>
+        <td class="si-num">{{ pt_totals.fo_induced }}</td>
+        <td class="si-num">{{ pt_totals.pitches }}</td>
       </tr></tbody>
     </table>
     </div>
   </div>
 
-  <div class="dense mb-3">
-    <div class="panel-title">Result-Tier (xRA / Decay)</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Result-Tier (xRA / Decay)</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="Expected Runs Allowed — non-negative linear weights, anchored to league RA/27. Lower better.">xRA</th>
-        <th class="num" title="Drift-corrected late-arc fade (points). 0 = matches league norm; positive = fades worse than lineup-cycle drift; negative = holds up better than league.">Decay</th>
+        <th class="si-num" title="Expected Runs Allowed — non-negative linear weights, anchored to league RA/27. Lower better.">xRA</th>
+        <th class="si-num" title="Drift-corrected late-arc fade (points). 0 = matches league norm; positive = fades worse than lineup-cycle drift; negative = holds up better than league.">Decay</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num fw-bold">{{ '%.2f'|format(pt_totals.xra) }}</td>
-        <td class="num">{% if pt_totals.decay_known %}{{ '%+.1f'|format(pt_totals.decay) }}{% else %}—{% endif %}</td>
+        <td class="si-num font-semibold">{{ '%.2f'|format(pt_totals.xra) }}</td>
+        <td class="si-num">{% if pt_totals.decay_known %}{{ '%+.1f'|format(pt_totals.decay) }}{% else %}—{% endif %}</td>
       </tr></tbody>
     </table>
     </div>
   </div>
 
-  <div class="dense mb-3">
-    <div class="panel-title">Workload</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Workload</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="Average per-appearance Game Score (50 = league avg)">GSc avg</th>
-        <th class="num" title="Outs Share — average per appearance, % of a 27-out half">OS%</th>
-        <th class="num" title="Outs Share Plus — league-relative (100 = league avg)">OS+</th>
-        <th class="num" title="Average Outs Reached — outs / G">AOR</th>
+        <th class="si-num" title="Average per-appearance Game Score (50 = league avg)">GSc avg</th>
+        <th class="si-num" title="Outs Share — average per appearance, % of a 27-out half">OS%</th>
+        <th class="si-num" title="Outs Share Plus — league-relative (100 = league avg)">OS+</th>
+        <th class="si-num" title="Average Outs Reached — outs / G">AOR</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num fw-bold">{{ '%.1f'|format(pt_totals.gsc_avg or 0) }}</td>
-        <td class="num">{{ '%.0f'|format((pt_totals.os_pct or 0) * 100) }}%</td>
-        <td class="num">{{ (pt_totals.os_plus or 100)|round|int }}</td>
-        <td class="num">{{ '%.1f'|format(pt_totals.aor or 0) }}</td>
+        <td class="si-num font-semibold">{{ '%.1f'|format(pt_totals.gsc_avg or 0) }}</td>
+        <td class="si-num">{{ '%.0f'|format((pt_totals.os_pct or 0) * 100) }}%</td>
+        <td class="si-num">{{ (pt_totals.os_plus or 100)|round|int }}</td>
+        <td class="si-num">{{ '%.1f'|format(pt_totals.aor or 0) }}</td>
       </tr></tbody>
     </table>
     </div>
   </div>
 
-  <div class="dense mb-3">
-    <div class="panel-title">Per-Batter Rates &amp; Opponent Profile</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Per-Batter Rates &amp; Opponent Profile</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="(K + foul-outs) / BF — O27 K% includes foul-outs">K%</th>
-        <th class="num">BB%</th>
-        <th class="num">HR%</th>
-        <th class="num" title="Opponent batting average — H / (BF - BB - HBP)">oAVG</th>
-        <th class="num" title="BABIP allowed — (H-HR) / (AB_faced - K - HR)">BABIP</th>
-        <th class="num" title="Outs per pitch — efficiency">O/P</th>
-        <th class="num" title="Pitches per BF — patience-induced workload">P/BF</th>
-        <th class="num" title="Foul-outs induced per BF (3-foul rule)">FO%</th>
+        <th class="si-num" title="(K + foul-outs) / BF — O27 K% includes foul-outs">K%</th>
+        <th class="si-num">BB%</th>
+        <th class="si-num">HR%</th>
+        <th class="si-num" title="Opponent batting average — H / (BF - BB - HBP)">oAVG</th>
+        <th class="si-num" title="BABIP allowed — (H-HR) / (AB_faced - K - HR)">BABIP</th>
+        <th class="si-num" title="Outs per pitch — efficiency">O/P</th>
+        <th class="si-num" title="Pitches per BF — patience-induced workload">P/BF</th>
+        <th class="si-num" title="Foul-outs induced per BF (3-foul rule)">FO%</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num">{{ '%.1f'|format(pt_totals.k_pct * 100) }}%</td>
-        <td class="num">{{ '%.1f'|format(pt_totals.bb_pct * 100) }}%</td>
-        <td class="num">{{ '%.1f'|format(pt_totals.hr_pct * 100) }}%</td>
-        <td class="num">{{ '%.3f'|format(pt_totals.oavg) }}</td>
-        <td class="num">{{ '%.3f'|format(pt_totals.babip_allowed) }}</td>
-        <td class="num">{{ '%.3f'|format(pt_totals.outs_per_pitch) }}</td>
-        <td class="num">{{ '%.2f'|format(pt_totals.p_per_bf) }}</td>
-        <td class="num">{{ '%.1f'|format(pt_totals.fo_pct_pit * 100) }}%</td>
+        <td class="si-num">{{ '%.1f'|format(pt_totals.k_pct * 100) }}%</td>
+        <td class="si-num">{{ '%.1f'|format(pt_totals.bb_pct * 100) }}%</td>
+        <td class="si-num">{{ '%.1f'|format(pt_totals.hr_pct * 100) }}%</td>
+        <td class="si-num">{{ '%.3f'|format(pt_totals.oavg) }}</td>
+        <td class="si-num">{{ '%.3f'|format(pt_totals.babip_allowed) }}</td>
+        <td class="si-num">{{ '%.3f'|format(pt_totals.outs_per_pitch) }}</td>
+        <td class="si-num">{{ '%.2f'|format(pt_totals.p_per_bf) }}</td>
+        <td class="si-num">{{ '%.1f'|format(pt_totals.fo_pct_pit * 100) }}%</td>
       </tr></tbody>
     </table>
     </div>
   </div>
 
-  <div class="dense mb-3">
-    <div class="panel-title">Walk-Back &amp; MLB-Readable Rates</div>
-    <p class="text-secondary small mb-2" style="padding:0 1rem">
+  <div class="si-block mb-4">
+    <div class="si-title">Walk-Back &amp; MLB-Readable Rates</div>
+    <p class="text-muted-foreground text-xs mb-2" style="padding:0 1rem">
       Walk-Back Stop% measures how often this pitcher strands the
       post-HR rule-placed runner on 3B. The bonus run, when it scores,
       is unearned (Manfred-runner precedent) and is excluded from ERA
       but charged to runs allowed (and thus to xRA).
     </p>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="Walk-Back PAs faced (one per HR allowed by this pitching staff while this pitcher was on the mound for the next PA)">WB-F</th>
-        <th class="num" title="Walk-Back runs allowed (subset of WB-F where the bonus runner was driven home)">WB-R</th>
-        <th class="num" title="(WB-F − WB-R) / WB-F. Strand rate for the rule-placed Walk-Back runner; higher = better. Skews to K/weak-contact arms.">Stop%</th>
-        <th class="num" title="MLB-readable ERA (raw er × 27 / outs; same as XO-anchor input but pre-rescale)">ERA</th>
-        <th class="num" title="MLB-readable WHIP">WHIP</th>
-        <th class="num" title="MLB-readable K/9">K/9</th>
-        <th class="num" title="MLB-readable BB/9">BB/9</th>
-        <th class="num" title="MLB-readable HR/9">HR/9</th>
+        <th class="si-num" title="Walk-Back PAs faced (one per HR allowed by this pitching staff while this pitcher was on the mound for the next PA)">WB-F</th>
+        <th class="si-num" title="Walk-Back runs allowed (subset of WB-F where the bonus runner was driven home)">WB-R</th>
+        <th class="si-num" title="(WB-F − WB-R) / WB-F. Strand rate for the rule-placed Walk-Back runner; higher = better. Skews to K/weak-contact arms.">Stop%</th>
+        <th class="si-num" title="MLB-readable ERA (raw er × 27 / outs; same as XO-anchor input but pre-rescale)">ERA</th>
+        <th class="si-num" title="MLB-readable WHIP">WHIP</th>
+        <th class="si-num" title="MLB-readable K/9">K/9</th>
+        <th class="si-num" title="MLB-readable BB/9">BB/9</th>
+        <th class="si-num" title="MLB-readable HR/9">HR/9</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num mono">{{ pt_totals.wb_faced or 0 }}</td>
-        <td class="num mono">{{ pt_totals.wb_runs or 0 }}</td>
-        <td class="num mono">{% if pt_totals.wb_faced %}{{ '%.0f'|format((pt_totals.wb_stop_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
-        <td class="num mono">{{ '%.2f'|format(pt_totals.era or 0) }}</td>
-        <td class="num mono">{{ '%.2f'|format(pt_totals.whip or 0) }}</td>
-        <td class="num mono">{{ '%.1f'|format(pt_totals.k9 or 0) }}</td>
-        <td class="num mono">{{ '%.1f'|format(pt_totals.bb9 or 0) }}</td>
-        <td class="num mono">{{ '%.1f'|format(pt_totals.hr9 or 0) }}</td>
+        <td class="si-num">{{ pt_totals.wb_faced or 0 }}</td>
+        <td class="si-num">{{ pt_totals.wb_runs or 0 }}</td>
+        <td class="si-num">{% if pt_totals.wb_faced %}{{ '%.0f'|format((pt_totals.wb_stop_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
+        <td class="si-num">{{ '%.2f'|format(pt_totals.era or 0) }}</td>
+        <td class="si-num">{{ '%.2f'|format(pt_totals.whip or 0) }}</td>
+        <td class="si-num">{{ '%.1f'|format(pt_totals.k9 or 0) }}</td>
+        <td class="si-num">{{ '%.1f'|format(pt_totals.bb9 or 0) }}</td>
+        <td class="si-num">{{ '%.1f'|format(pt_totals.hr9 or 0) }}</td>
       </tr></tbody>
     </table>
     </div>
@@ -658,57 +619,57 @@
      half. IR-Stop% = cleanup skill on inherited runners; gmLI = leverage at
      entry (who gets the high-stakes calls); Late ER/BF = run prevention in the
      final arc (outs 19-27); LateK% = arc-3 strikeout rate. #}
-  <div class="dense mb-3">
-    <div class="panel-title">Relief &amp; Finisher</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Relief &amp; Finisher</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="Runners on base when this pitcher entered (inherited)">IR</th>
-        <th class="num" title="Inherited runners that scored against him">IR-Sc</th>
-        <th class="num" title="(IR − IR-Sc) / IR. Share of inherited runners stranded; higher = better.">IR-Stop%</th>
-        <th class="num" title="Average Leverage Index at the moment he entered a game — who gets the high-stakes calls. 1.0 = league norm.">gmLI</th>
-        <th class="num" title="Earned runs per batter faced in the final arc (outs 19-27); lower = better finisher.">Late ER/BF</th>
-        <th class="num" title="Arc-3 strikeout rate (outs 19-27, incl. foul-outs)">LateK%</th>
-        <th class="num" title="Terminal Outs — outs recorded entering with a lead, never relinquishing it, and finishing the game. Scales with the back-stage-finisher role.">TO</th>
-        <th class="num" title="Quality Finishes — games entered and sealed with 9+ final outs while never trailing.">QF</th>
-        <th class="num" title="Lead-Retention Average — share of lead-entries he held (never let the lead be tied/lost on his watch), as a rate.">LRA</th>
+        <th class="si-num" title="Runners on base when this pitcher entered (inherited)">IR</th>
+        <th class="si-num" title="Inherited runners that scored against him">IR-Sc</th>
+        <th class="si-num" title="(IR − IR-Sc) / IR. Share of inherited runners stranded; higher = better.">IR-Stop%</th>
+        <th class="si-num" title="Average Leverage Index at the moment he entered a game — who gets the high-stakes calls. 1.0 = league norm.">gmLI</th>
+        <th class="si-num" title="Earned runs per batter faced in the final arc (outs 19-27); lower = better finisher.">Late ER/BF</th>
+        <th class="si-num" title="Arc-3 strikeout rate (outs 19-27, incl. foul-outs)">LateK%</th>
+        <th class="si-num" title="Terminal Outs — outs recorded entering with a lead, never relinquishing it, and finishing the game. Scales with the back-stage-finisher role.">TO</th>
+        <th class="si-num" title="Quality Finishes — games entered and sealed with 9+ final outs while never trailing.">QF</th>
+        <th class="si-num" title="Lead-Retention Average — share of lead-entries he held (never let the lead be tied/lost on his watch), as a rate.">LRA</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num mono">{{ pt_totals.ir_inherited or 0 }}</td>
-        <td class="num mono">{{ pt_totals.ir_scored or 0 }}</td>
-        <td class="num mono">{% if pt_totals.ir_stop_pct is not none %}{{ '%.0f'|format(pt_totals.ir_stop_pct * 100) }}%{% else %}—{% endif %}</td>
-        <td class="num mono">{% if pt_totals.gmli is not none %}{{ '%.2f'|format(pt_totals.gmli) }}{% else %}—{% endif %}</td>
-        <td class="num mono">{% if pt_totals.late_er_per_bf is not none %}{{ '%.3f'|format(pt_totals.late_er_per_bf) }}{% else %}—{% endif %}</td>
-        <td class="num mono">{% if pt_totals.late_k_known %}{{ '%.1f'|format(pt_totals.late_k_pct_pct) }}%{% else %}—{% endif %}</td>
-        <td class="num mono fw-bold">{{ pt_totals.terminal_outs or 0 }}</td>
-        <td class="num mono">{{ pt_totals.quality_finish or 0 }}</td>
-        <td class="num mono">{% if pt_totals.lr_pct is not none %}{{ '%.2f'|format(pt_totals.lr_pct * 10) }}{% else %}—{% endif %}</td>
+        <td class="si-num">{{ pt_totals.ir_inherited or 0 }}</td>
+        <td class="si-num">{{ pt_totals.ir_scored or 0 }}</td>
+        <td class="si-num">{% if pt_totals.ir_stop_pct is not none %}{{ '%.0f'|format(pt_totals.ir_stop_pct * 100) }}%{% else %}—{% endif %}</td>
+        <td class="si-num">{% if pt_totals.gmli is not none %}{{ '%.2f'|format(pt_totals.gmli) }}{% else %}—{% endif %}</td>
+        <td class="si-num">{% if pt_totals.late_er_per_bf is not none %}{{ '%.3f'|format(pt_totals.late_er_per_bf) }}{% else %}—{% endif %}</td>
+        <td class="si-num">{% if pt_totals.late_k_known %}{{ '%.1f'|format(pt_totals.late_k_pct_pct) }}%{% else %}—{% endif %}</td>
+        <td class="si-num font-semibold">{{ pt_totals.terminal_outs or 0 }}</td>
+        <td class="si-num">{{ pt_totals.quality_finish or 0 }}</td>
+        <td class="si-num">{% if pt_totals.lr_pct is not none %}{{ '%.2f'|format(pt_totals.lr_pct * 10) }}{% else %}—{% endif %}</td>
       </tr></tbody>
     </table>
     </div>
   </div>
 
-  <div class="dense mb-3">
-    <div class="panel-title">Value (Pitching)</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Value (Pitching)</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="GSc relative to league average (100 = avg, higher = better)">GSc+</th>
-        <th class="num" title="Z-score-normalized Game Score on a 100 / 15 (IQ) scale — cross-league-size comparable in both mean AND spread (unlike GSc+, which only normalizes mean)">GSc Idx</th>
-        <th class="num" title="Park-adjusted league-relative xRA (ERA+ scale; 100 = league avg AT THIS PARK, higher = better)">xRA+</th>
-        <th class="num" title="WPA — sum of Win Probability Added across PAs faced (pitcher's side = negation of opposing batters' gains). Positive = his arm moved the needle.">WPA</th>
-        <th class="num" title="Average Leverage Index across PAs faced. 1.0 = league norm; >1 = high-stakes usage pattern (closer / bridge).">LI</th>
-        <th class="num" title="Runs saved vs replacement-level pitcher (rebased to xRA)">VORP</th>
-        <th class="num" title="Wins above replacement">WAR</th>
+        <th class="si-num" title="GSc relative to league average (100 = avg, higher = better)">GSc+</th>
+        <th class="si-num" title="Z-score-normalized Game Score on a 100 / 15 (IQ) scale — cross-league-size comparable in both mean AND spread (unlike GSc+, which only normalizes mean)">GSc Idx</th>
+        <th class="si-num" title="Park-adjusted league-relative xRA (ERA+ scale; 100 = league avg AT THIS PARK, higher = better)">xRA+</th>
+        <th class="si-num" title="WPA — sum of Win Probability Added across PAs faced (pitcher's side = negation of opposing batters' gains). Positive = his arm moved the needle.">WPA</th>
+        <th class="si-num" title="Average Leverage Index across PAs faced. 1.0 = league norm; >1 = high-stakes usage pattern (closer / bridge).">LI</th>
+        <th class="si-num" title="Runs saved vs replacement-level pitcher (rebased to xRA)">VORP</th>
+        <th class="si-num" title="Wins above replacement">WAR</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num">{{ (pt_totals.gsc_plus or 100)|round|int }}</td>
-        <td class="num fw-bold">{{ (pt_totals.gsc_index or 100)|round|int }}</td>
-        <td class="num fw-bold">{{ (pt_totals.wera_plus or 100)|round|int }}</td>
-        <td class="num">{% if pt_totals.wpa is not none %}{{ '%+.2f'|format(pt_totals.wpa) }}{% else %}—{% endif %}</td>
-        <td class="num">{% if pt_totals.li_avg is not none %}{{ '%.2f'|format(pt_totals.li_avg) }}{% else %}—{% endif %}</td>
-        <td class="num">{{ '%.1f'|format(pt_totals.vorp) }}</td>
-        <td class="num fw-bold">{{ '%.2f'|format(pt_totals.war) }}</td>
+        <td class="si-num">{{ (pt_totals.gsc_plus or 100)|round|int }}</td>
+        <td class="si-num font-semibold">{{ (pt_totals.gsc_index or 100)|round|int }}</td>
+        <td class="si-num font-semibold">{{ (pt_totals.wera_plus or 100)|round|int }}</td>
+        <td class="si-num">{% if pt_totals.wpa is not none %}{{ '%+.2f'|format(pt_totals.wpa) }}{% else %}—{% endif %}</td>
+        <td class="si-num">{% if pt_totals.li_avg is not none %}{{ '%.2f'|format(pt_totals.li_avg) }}{% else %}—{% endif %}</td>
+        <td class="si-num">{{ '%.1f'|format(pt_totals.vorp) }}</td>
+        <td class="si-num font-semibold">{{ '%.2f'|format(pt_totals.war) }}</td>
       </tr></tbody>
     </table>
     </div>
@@ -724,12 +685,12 @@
         'fringe': ('#6c757d', '#fff'),
         'org':    ('#3a3a3a', '#cfcfcf'),
       } -%}
-  <div class="dense mb-3">
-    <div class="panel-title">Repertoire</div>
-    <div class="d-flex flex-wrap gap-2 p-2">
+  <div class="si-block mb-4">
+    <div class="si-title">Repertoire</div>
+    <div class="flex flex-wrap gap-2 p-2">
       {% for r in rep %}
       {%- set bg, fg = _tier_colors[r.tier] -%}
-      <span class="d-inline-flex align-items-center gap-2"
+      <span class="inline-flex items-center gap-2"
             style="background:{{ bg }}1a;color:var(--text);border:1px solid {{ bg }};border-radius:6px;padding:4px 10px;font-size:.86rem"
             title="Usage weight {{ '%.0f'|format(r.usage_weight * 100) }}%; tier {{ r.tier }}">
         <strong>{{ r.label }}</strong>
@@ -737,7 +698,7 @@
       </span>
       {% endfor %}
     </div>
-    <div class="small text-secondary px-2 pb-2">
+    <div class="text-xs text-muted-foreground px-2 pb-2">
       20-80 scout grades. Primary pitch comes first; usage weight (% of typed pitches in neutral counts) drives ordering. Release angle, count, and platoon further bias which pitch fires each PA — see <code>o27/config.py:PITCH_CATALOG</code>.
     </div>
   </div>
@@ -748,31 +709,31 @@
   {% set br_pct = pt_totals.breaking_pct or 0 %}
   {% set off_pct = pt_totals.offspeed_pct or 0 %}
   {% if (fb_pct + br_pct + off_pct) > 0 %}
-  <div class="dense mb-3">
-    <div class="panel-title">Arsenal — in-game usage</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Arsenal — in-game usage</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num" title="Share of typed pitches that are fastballs (4-seam / sinker / cutter)">FB%</th>
-        <th class="num" title="Share of typed pitches that are breaking balls (sliders / curves / screwball / gyro / spitter)">BR%</th>
-        <th class="num" title="Share of typed pitches that are off-speed (change / splitter / palmball / knuckle / eephus)">OFF%</th>
-        <th class="num" title="Singles allowed">1B</th>
-        <th class="num" title="Doubles allowed">2B</th>
-        <th class="num" title="Triples allowed">3B</th>
-        <th class="num" title="Home runs allowed">HR</th>
+        <th class="si-num" title="Share of typed pitches that are fastballs (4-seam / sinker / cutter)">FB%</th>
+        <th class="si-num" title="Share of typed pitches that are breaking balls (sliders / curves / screwball / gyro / spitter)">BR%</th>
+        <th class="si-num" title="Share of typed pitches that are off-speed (change / splitter / palmball / knuckle / eephus)">OFF%</th>
+        <th class="si-num" title="Singles allowed">1B</th>
+        <th class="si-num" title="Doubles allowed">2B</th>
+        <th class="si-num" title="Triples allowed">3B</th>
+        <th class="si-num" title="Home runs allowed">HR</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num fw-bold">{{ (fb_pct * 100)|round|int }}%</td>
-        <td class="num">{{ (br_pct * 100)|round|int }}%</td>
-        <td class="num">{{ (off_pct * 100)|round|int }}%</td>
-        <td class="num">{{ pt_totals.singles_allowed or 0 }}</td>
-        <td class="num">{{ pt_totals.doubles_allowed or 0 }}</td>
-        <td class="num">{{ pt_totals.triples_allowed or 0 }}</td>
-        <td class="num">{{ pt_totals.hr_allowed or 0 }}</td>
+        <td class="si-num font-semibold">{{ (fb_pct * 100)|round|int }}%</td>
+        <td class="si-num">{{ (br_pct * 100)|round|int }}%</td>
+        <td class="si-num">{{ (off_pct * 100)|round|int }}%</td>
+        <td class="si-num">{{ pt_totals.singles_allowed or 0 }}</td>
+        <td class="si-num">{{ pt_totals.doubles_allowed or 0 }}</td>
+        <td class="si-num">{{ pt_totals.triples_allowed or 0 }}</td>
+        <td class="si-num">{{ pt_totals.hr_allowed or 0 }}</td>
       </tr></tbody>
     </table>
     </div>
-    <div class="small text-secondary mt-1">
+    <div class="text-xs text-muted-foreground mt-1">
       FB/BR/OFF are the pitcher's per-game pitch-mix averaged across appearances.
       1B/2B/3B/HR are the actual hit shape allowed — driving the per-pitcher xRA v3 split.
     </div>
@@ -783,43 +744,43 @@
 {% endif %}
 
 {# ======================== FIELDING TAB ======================== #}
-<div class="tab-pane fade" id="tab-fielding">
+<div role="tabpanel" id="tab-fielding" aria-labelledby="tab-fielding-tab" tabindex="0" hidden>
 
   {% if nickel_games %}
-  <div class="mb-3">
+  <div class="mb-4">
     <span class="si-badge">🪙 Nickel</span>
-    <span class="text-secondary small">Came in as the 10th defender (NF, Power Play) in
+    <span class="text-muted-foreground text-xs">Came in as the 10th defender (NF, Power Play) in
       <strong>{{ nickel_games }}</strong> game{{ '' if nickel_games == 1 else 's' }}.</span>
   </div>
   {% endif %}
 
-  <div class="dense mb-3">
-    <div class="panel-title">Standard Fielding</div>
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Standard Fielding</div>
+    <table class="table si-dense mb-0">
       <thead><tr>
         <th>Pos</th>
-        <th class="num" title="Putouts — outs recorded as the primary fielder on a play">PO</th>
-        <th class="num" title="Assists — throwing outs and DP/TP pivots">A</th>
-        <th class="num" title="Errors committed">E</th>
-        <th class="num" title="Total chances (PO + A + E)">TC</th>
-        <th class="num" title="Fielding percentage = (PO + A) / (PO + A + E)">FldPct</th>
+        <th class="si-num" title="Putouts — outs recorded as the primary fielder on a play">PO</th>
+        <th class="si-num" title="Assists — throwing outs and DP/TP pivots">A</th>
+        <th class="si-num" title="Errors committed">E</th>
+        <th class="si-num" title="Total chances (PO + A + E)">TC</th>
+        <th class="si-num" title="Fielding percentage = (PO + A) / (PO + A + E)">FldPct</th>
       </tr></thead>
       <tbody>
         <tr>
           <td>{{ player.position }}</td>
-          <td class="num fw-bold">{{ fld_totals.po }}</td>
-          <td class="num">{{ fld_totals.a or 0 }}</td>
-          <td class="num">{{ fld_totals.e }}</td>
-          <td class="num">{{ fld_totals.chances }}</td>
-          <td class="num">{% if fld_totals.fld_pct is not none %}{{ '%.3f'|format(fld_totals.fld_pct) }}{% else %}—{% endif %}</td>
+          <td class="si-num font-semibold">{{ fld_totals.po }}</td>
+          <td class="si-num">{{ fld_totals.a or 0 }}</td>
+          <td class="si-num">{{ fld_totals.e }}</td>
+          <td class="si-num">{{ fld_totals.chances }}</td>
+          <td class="si-num">{% if fld_totals.fld_pct is not none %}{{ '%.3f'|format(fld_totals.fld_pct) }}{% else %}—{% endif %}</td>
         </tr>
       </tbody>
     </table>
   </div>
 
-  <div class="dense mb-3">
-    <div class="panel-title">Defensive Profile (rated)</div>
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Defensive Profile (rated)</div>
+    <table class="table si-dense mb-0">
       <tbody>
         {{ rating_row("Defense (overall)", defense_overall(player), "Position-aware blend of general defense, arm, and position-specific glove") }}
         {{ rating_row("General defense", player.defense, "Glove / surehandedness — applied at any position") }}
@@ -831,33 +792,33 @@
     </table>
   </div>
   {% if bt_totals %}
-  <div class="dense mb-3">
-    <div class="panel-title">Defensive Value</div>
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Defensive Value</div>
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num">Pos</th>
-        <th class="num" title="Position-aware defense rating (60% sub-group + 40% general)">Def rating</th>
-        <th class="num" title="Defensive Runs Saved scaled by games played and position value">DRS</th>
-        <th class="num" title="Defensive WAR contribution">dWAR</th>
+        <th class="si-num">Pos</th>
+        <th class="si-num" title="Position-aware defense rating (60% sub-group + 40% general)">Def rating</th>
+        <th class="si-num" title="Defensive Runs Saved scaled by games played and position value">DRS</th>
+        <th class="si-num" title="Defensive WAR contribution">dWAR</th>
       </tr></thead>
       <tbody>
         <tr>
-          <td class="num">{{ player.position }}</td>
-          <td class="num">{{ '%.3f'|format(bt_totals.pos_def) }}</td>
-          <td class="num">{{ '%+.1f'|format(bt_totals.drs) }}</td>
-          <td class="num fw-bold">{{ '%+.2f'|format(bt_totals.dwar) }}</td>
+          <td class="si-num">{{ player.position }}</td>
+          <td class="si-num">{{ '%.3f'|format(bt_totals.pos_def) }}</td>
+          <td class="si-num">{{ '%+.1f'|format(bt_totals.drs) }}</td>
+          <td class="si-num font-semibold">{{ '%+.2f'|format(bt_totals.dwar) }}</td>
         </tr>
       </tbody>
     </table>
   </div>
   {% endif %}
-  <p class="text-secondary small">Plays are attributed to a fielder by position-weighted probability per BIP type (grounders cluster at SS/2B; flies at CF; etc.). Errors get charged to the responsible position. Assists and double plays aren't yet tracked separately — only PO and E.</p>
+  <p class="text-muted-foreground text-xs">Plays are attributed to a fielder by position-weighted probability per BIP type (grounders cluster at SS/2B; flies at CF; etc.). Errors get charged to the responsible position. Assists and double plays aren't yet tracked separately — only PO and E.</p>
 </div>
 
 {# ======================== SPLITS TAB ======================== #}
-<div class="tab-pane fade" id="tab-splits">
+<div role="tabpanel" id="tab-splits" aria-labelledby="tab-splits-tab" tabindex="0" hidden>
   {% if not splits or (splits and not splits.values()|selectattr('bt')|list and not splits.values()|selectattr('pt')|list) %}
-  <div class="panel panel-body text-center text-secondary small">No split data yet — splits populate once the player has appeared in games on both sides (home / away).</div>
+  <div class="si-block text-center text-muted-foreground text-xs">No split data yet — splits populate once the player has appeared in games on both sides (home / away).</div>
   {% else %}
 
   {# Build a comparison table: rows = stats, columns = Overall + each split.
@@ -866,30 +827,30 @@
   {% if bt_totals %}
   {% set bt_split_labels = ['Overall'] + splits.keys() | list %}
   {% set bt_split_data = [bt_totals] + (splits.values() | map(attribute='bt') | list) %}
-  <div class="panel mb-3">
-    <div class="panel-head">
+  <div class="si-block mb-4">
+    <div class="si-title">
       <span>Batting Splits</span>
-      <span class="ms-auto sub">all rate stats are league-baseline-relativized to the season; counting stats are raw within-split totals</span>
+      <span class="ms-auto si-m">all rate stats are league-baseline-relativized to the season; counting stats are raw within-split totals</span>
     </div>
-    <div class="table-responsive">
-    <table class="table dense-table mb-0">
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
         <th>Stat</th>
-        {% for label in bt_split_labels %}<th class="num">{{ label }}</th>{% endfor %}
+        {% for label in bt_split_labels %}<th class="si-num">{{ label }}</th>{% endfor %}
       </tr></thead>
       <tbody>
         {% macro brow(label, key, fmt='%d', stretch_cls='', tooltip='') %}
         <tr {% if tooltip %}title="{{ tooltip }}"{% endif %}>
-          <td class="text-secondary">{{ label }}</td>
+          <td class="text-muted-foreground">{{ label }}</td>
           {% for d in bt_split_data %}
-            <td class="num {{ stretch_cls }}">{% if d %}{{ fmt|format(d[key] or 0) }}{% else %}—{% endif %}</td>
+            <td class="si-num {{ stretch_cls }}">{% if d %}{{ fmt|format(d[key] or 0) }}{% else %}—{% endif %}</td>
           {% endfor %}
         </tr>
         {% endmacro %}
         {{ brow('G',     'g')   }}
         {{ brow('PA',    'pa')  }}
         {{ brow('AB',    'ab')  }}
-        {{ brow('H',     'h',   '%d', 'fw-bold') }}
+        {{ brow('H',     'h',   '%d', 'font-semibold') }}
         {{ brow('2B',    'd2')  }}
         {{ brow('3B',    'd3')  }}
         {{ brow('HR',    'hr')  }}
@@ -898,24 +859,24 @@
         {{ brow('BB',    'bb')  }}
         {{ brow('SO',    'k')   }}
         {{ brow('SB',    'sb')  }}
-        {{ brow('PAVG',  'pavg', '%.3f', 'fw-bold') }}
+        {{ brow('PAVG',  'pavg', '%.3f', 'font-semibold') }}
         {{ brow('OBP',   'obp',  '%.3f') }}
         {{ brow('SLG',   'slg',  '%.3f') }}
-        {{ brow('OPS',   'ops',  '%.3f', 'fw-bold') }}
+        {{ brow('OPS',   'ops',  '%.3f', 'font-semibold') }}
         {{ brow('OPS+',  'ops_plus', '%d') }}
         {{ brow('wOBA',  'woba', '%.3f') }}
         {{ brow('wRC+',  'wrc_plus', '%d') }}
         {{ brow('BAVG',  'bavg', '%.3f') }}
         <tr>
-          <td class="text-secondary" title="Second-Chance ABs (count, O27)">2C</td>
+          <td class="text-muted-foreground" title="Second-Chance ABs (count, O27)">2C</td>
           {% for d in bt_split_data %}
-          <td class="num">{% if d %}{{ d.stays or 0 }}{% else %}—{% endif %}</td>
+          <td class="si-num">{% if d %}{{ d.stays or 0 }}{% else %}—{% endif %}</td>
           {% endfor %}
         </tr>
         <tr>
-          <td class="text-secondary">WAR</td>
+          <td class="text-muted-foreground">WAR</td>
           {% for d in bt_split_data %}
-          <td class="num fw-bold">{% if d %}{{ '%.2f'|format(d.war or 0) }}{% else %}—{% endif %}</td>
+          <td class="si-num font-semibold">{% if d %}{{ '%.2f'|format(d.war or 0) }}{% else %}—{% endif %}</td>
           {% endfor %}
         </tr>
       </tbody>
@@ -927,23 +888,23 @@
   {% if pt_totals %}
   {% set pt_split_labels = ['Overall'] + splits.keys() | list %}
   {% set pt_split_data = [pt_totals] + (splits.values() | map(attribute='pt') | list) %}
-  <div class="panel mb-3">
-    <div class="panel-head">
+  <div class="si-block mb-4">
+    <div class="si-title">
       <span>Pitching Splits</span>
-      <span class="ms-auto sub">arc-bucketed metrics (xRA / Decay) recompute per split using only that subset's arc counts</span>
+      <span class="ms-auto si-m">arc-bucketed metrics (xRA / Decay) recompute per split using only that subset's arc counts</span>
     </div>
-    <div class="table-responsive">
-    <table class="table dense-table mb-0">
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
         <th>Stat</th>
-        {% for label in pt_split_labels %}<th class="num">{{ label }}</th>{% endfor %}
+        {% for label in pt_split_labels %}<th class="si-num">{{ label }}</th>{% endfor %}
       </tr></thead>
       <tbody>
         {% macro prow(label, key, fmt='%d', stretch_cls='', tooltip='') %}
         <tr {% if tooltip %}title="{{ tooltip }}"{% endif %}>
-          <td class="text-secondary">{{ label }}</td>
+          <td class="text-muted-foreground">{{ label }}</td>
           {% for d in pt_split_data %}
-            <td class="num {{ stretch_cls }}">{% if d %}{{ fmt|format(d[key] or 0) }}{% else %}—{% endif %}</td>
+            <td class="si-num {{ stretch_cls }}">{% if d %}{{ fmt|format(d[key] or 0) }}{% else %}—{% endif %}</td>
           {% endfor %}
         </tr>
         {% endmacro %}
@@ -953,38 +914,38 @@
         {{ prow('L',    'l')  }}
         {{ prow('BF',   'bf') }}
         {{ prow('Outs', 'outs') }}
-        {{ prow('K',    'k', '%d', 'fw-bold') }}
+        {{ prow('K',    'k', '%d', 'font-semibold') }}
         {{ prow('BB',   'bb') }}
         {{ prow('HR',   'hr_allowed') }}
         {{ prow('FO',   'fo_induced') }}
         {{ prow('xRA', 'xra',  '%.2f') }}
         <tr>
-          <td class="text-secondary">Decay</td>
+          <td class="text-muted-foreground">Decay</td>
           {% for d in pt_split_data %}
-          <td class="num">{% if d and d.decay_known %}{{ '%+.1f'|format(d.decay) }}{% elif d %}—{% else %}—{% endif %}</td>
+          <td class="si-num">{% if d and d.decay_known %}{{ '%+.1f'|format(d.decay) }}{% elif d %}—{% else %}—{% endif %}</td>
           {% endfor %}
         </tr>
         {{ prow('GSc avg', 'gsc_avg', '%.1f') }}
         {{ prow('GSc+',    'gsc_plus', '%d') }}
-        {{ prow('GSc Idx', 'gsc_index', '%d', 'fw-bold') }}
-        {{ prow('xRA+',   'wera_plus', '%d', 'fw-bold') }}
+        {{ prow('GSc Idx', 'gsc_index', '%d', 'font-semibold') }}
+        {{ prow('xRA+',   'wera_plus', '%d', 'font-semibold') }}
         {{ prow('OS+',     'os_plus',  '%d') }}
         <tr>
-          <td class="text-secondary" title="(K + foul-outs) / BF">K%</td>
+          <td class="text-muted-foreground" title="(K + foul-outs) / BF">K%</td>
           {% for d in pt_split_data %}
-          <td class="num">{% if d %}{{ '%.1f'|format((d.k_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
+          <td class="si-num">{% if d %}{{ '%.1f'|format((d.k_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
           {% endfor %}
         </tr>
         <tr>
-          <td class="text-secondary">BB%</td>
+          <td class="text-muted-foreground">BB%</td>
           {% for d in pt_split_data %}
-          <td class="num">{% if d %}{{ '%.1f'|format((d.bb_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
+          <td class="si-num">{% if d %}{{ '%.1f'|format((d.bb_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
           {% endfor %}
         </tr>
         <tr>
-          <td class="text-secondary">WAR</td>
+          <td class="text-muted-foreground">WAR</td>
           {% for d in pt_split_data %}
-          <td class="num fw-bold">{% if d %}{{ '%.2f'|format(d.war or 0) }}{% else %}—{% endif %}</td>
+          <td class="si-num font-semibold">{% if d %}{{ '%.2f'|format(d.war or 0) }}{% else %}—{% endif %}</td>
           {% endfor %}
         </tr>
       </tbody>
@@ -993,7 +954,7 @@
   </div>
   {% endif %}
 
-  <p class="text-secondary small mt-2">
+  <p class="text-muted-foreground text-xs mt-2">
     <strong>Splits</strong> available: <strong>Home</strong> (player's team was home),
     <strong>Away</strong> (player's team was away), <strong>Last 30 days</strong>
     (rolling window from the league's most recent played date). All rate stats are
@@ -1003,43 +964,43 @@
   {# Handedness splits — derived from game_pa_log, so K and BB are NOT
      included. Reads as "contact production vs L/R-handed opposition." #}
   {% if handedness_splits and (handedness_splits.bat_vs_lhp or handedness_splits.bat_vs_rhp or handedness_splits.pit_vs_lhb or handedness_splits.pit_vs_rhb) %}
-  <div class="panel mb-3 mt-4">
-    <div class="panel-head">
+  <div class="si-block mb-4 mt-6">
+    <div class="si-title">
       <span>Handedness Splits</span>
-      <span class="ms-auto sub">contact events only — K and BB not included</span>
+      <span class="ms-auto si-m">contact events only — K and BB not included</span>
     </div>
-    <div class="table-responsive">
+    <div class="table-container">
     {% if handedness_splits.bat_vs_lhp or handedness_splits.bat_vs_rhp %}
-    <table class="table dense-table mb-2">
+    <table class="table si-dense mb-2">
       <thead><tr>
         <th></th>
-        <th class="num" title="Balls in play">BIP</th>
-        <th class="num">H</th>
-        <th class="num">2B</th>
-        <th class="num">3B</th>
-        <th class="num">HR</th>
-        <th class="num">RBI</th>
-        <th class="num" title="Batting average on contact (H / BIP)">BA</th>
-        <th class="num" title="Slugging on contact (TB / BIP)">SLG</th>
-        <th class="num" title="Isolated power on contact ((TB - H) / BIP)">ISO</th>
+        <th class="si-num" title="Balls in play">BIP</th>
+        <th class="si-num">H</th>
+        <th class="si-num">2B</th>
+        <th class="si-num">3B</th>
+        <th class="si-num">HR</th>
+        <th class="si-num">RBI</th>
+        <th class="si-num" title="Batting average on contact (H / BIP)">BA</th>
+        <th class="si-num" title="Slugging on contact (TB / BIP)">SLG</th>
+        <th class="si-num" title="Isolated power on contact ((TB - H) / BIP)">ISO</th>
       </tr></thead>
       <tbody>
         {% for label, key in [('vs LHP', 'bat_vs_lhp'), ('vs RHP', 'bat_vs_rhp')] %}
         {% set d = handedness_splits[key] %}
         <tr>
-          <td class="text-secondary">{{ label }}</td>
+          <td class="text-muted-foreground">{{ label }}</td>
           {% if d %}
-          <td class="num">{{ d.bip }}</td>
-          <td class="num fw-bold">{{ d.h }}</td>
-          <td class="num">{{ d.d2 }}</td>
-          <td class="num">{{ d.d3 }}</td>
-          <td class="num">{{ d.hr }}</td>
-          <td class="num">{{ d.rbi }}</td>
-          <td class="num fw-bold">{{ '%.3f'|format(d.ba) }}</td>
-          <td class="num">{{ '%.3f'|format(d.slg) }}</td>
-          <td class="num">{{ '%.3f'|format(d.iso) }}</td>
+          <td class="si-num">{{ d.bip }}</td>
+          <td class="si-num font-semibold">{{ d.h }}</td>
+          <td class="si-num">{{ d.d2 }}</td>
+          <td class="si-num">{{ d.d3 }}</td>
+          <td class="si-num">{{ d.hr }}</td>
+          <td class="si-num">{{ d.rbi }}</td>
+          <td class="si-num font-semibold">{{ '%.3f'|format(d.ba) }}</td>
+          <td class="si-num">{{ '%.3f'|format(d.slg) }}</td>
+          <td class="si-num">{{ '%.3f'|format(d.iso) }}</td>
           {% else %}
-          <td class="num text-secondary" colspan="9">no contact events yet</td>
+          <td class="si-num text-muted-foreground" colspan="9">no contact events yet</td>
           {% endif %}
         </tr>
         {% endfor %}
@@ -1047,34 +1008,34 @@
     </table>
     {% endif %}
     {% if handedness_splits.pit_vs_lhb or handedness_splits.pit_vs_rhb %}
-    <table class="table dense-table mb-0">
+    <table class="table si-dense mb-0">
       <thead><tr>
         <th></th>
-        <th class="num" title="Balls in play allowed">BIP</th>
-        <th class="num">H</th>
-        <th class="num">2B</th>
-        <th class="num">3B</th>
-        <th class="num">HR</th>
-        <th class="num" title="Runs scored on those BIPs">R</th>
-        <th class="num" title="Batting average against on contact">BA</th>
-        <th class="num" title="Slugging against on contact">SLG</th>
+        <th class="si-num" title="Balls in play allowed">BIP</th>
+        <th class="si-num">H</th>
+        <th class="si-num">2B</th>
+        <th class="si-num">3B</th>
+        <th class="si-num">HR</th>
+        <th class="si-num" title="Runs scored on those BIPs">R</th>
+        <th class="si-num" title="Batting average against on contact">BA</th>
+        <th class="si-num" title="Slugging against on contact">SLG</th>
       </tr></thead>
       <tbody>
         {% for label, key in [('vs LHB', 'pit_vs_lhb'), ('vs RHB', 'pit_vs_rhb')] %}
         {% set d = handedness_splits[key] %}
         <tr>
-          <td class="text-secondary">{{ label }}</td>
+          <td class="text-muted-foreground">{{ label }}</td>
           {% if d %}
-          <td class="num">{{ d.bip }}</td>
-          <td class="num fw-bold">{{ d.h }}</td>
-          <td class="num">{{ d.d2 }}</td>
-          <td class="num">{{ d.d3 }}</td>
-          <td class="num">{{ d.hr }}</td>
-          <td class="num">{{ d.r }}</td>
-          <td class="num fw-bold">{{ '%.3f'|format(d.ba) }}</td>
-          <td class="num">{{ '%.3f'|format(d.slg) }}</td>
+          <td class="si-num">{{ d.bip }}</td>
+          <td class="si-num font-semibold">{{ d.h }}</td>
+          <td class="si-num">{{ d.d2 }}</td>
+          <td class="si-num">{{ d.d3 }}</td>
+          <td class="si-num">{{ d.hr }}</td>
+          <td class="si-num">{{ d.r }}</td>
+          <td class="si-num font-semibold">{{ '%.3f'|format(d.ba) }}</td>
+          <td class="si-num">{{ '%.3f'|format(d.slg) }}</td>
           {% else %}
-          <td class="num text-secondary" colspan="8">no contact events yet</td>
+          <td class="si-num text-muted-foreground" colspan="8">no contact events yet</td>
           {% endif %}
         </tr>
         {% endfor %}
@@ -1089,15 +1050,15 @@
 </div>
 
 {# ======================== RATINGS TAB ======================== #}
-<div class="tab-pane fade" id="tab-ratings">
-  <div class="dense mb-3">
-    <div class="panel-title">Overall</div>
-    <table class="table table-sm dense-table mb-0">
+<div role="tabpanel" id="tab-ratings" aria-labelledby="tab-ratings-tab" tabindex="0" hidden>
+  <div class="si-block mb-4">
+    <div class="si-title">Overall</div>
+    <table class="table si-dense mb-0">
       <tbody>
         <tr title="Position-weighted blend of hitting, defense, and speed (or pitching attributes for pitchers). Baby bottles show projected upside for prospects (age ≤ 26).">
-          <td class="text-secondary">Player overall</td>
+          <td class="text-muted-foreground">Player overall</td>
           <td>{{ overall_chip(player) }}</td>
-          <td class="text-secondary small">
+          <td class="text-muted-foreground text-xs">
             {% set _ovr = player_overall(player) %}
             {% if (player.age or 30) <= 26 and project_peak_overall(player) > _ovr %}
               Now {{ _ovr }} · projected peak {{ project_peak_overall(player) }}
@@ -1109,11 +1070,11 @@
       </tbody>
     </table>
   </div>
-  <div class="row g-3">
-    <div class="col-md-6">
-      <div class="dense">
-        <div class="panel-title">Hitting</div>
-        <table class="table table-sm dense-table mb-0">
+  <div class="grid grid-cols-12 gap-4">
+    <div class="col-span-12 md:col-span-6">
+      <div class="si-block">
+        <div class="si-title">Hitting</div>
+        <table class="table si-dense mb-0">
           <tbody>
             {{ rating_row("Hitting (overall)", hitting_overall(player), "Mean of contact, power, eye, and at-bat skill") }}
             {{ rating_row("Power",           player.power, "Bias contact toward hard / boost HR weight") }}
@@ -1124,10 +1085,10 @@
         </table>
       </div>
     </div>
-    <div class="col-md-6">
-      <div class="dense">
-        <div class="panel-title">Pitching</div>
-        <table class="table table-sm dense-table mb-0">
+    <div class="col-span-12 md:col-span-6">
+      <div class="si-block">
+        <div class="si-title">Pitching</div>
+        <table class="table si-dense mb-0">
           <tbody>
             {{ rating_row("Pitching (overall)",    pitching_overall(player), "Weighted blend of stuff, command, movement, and stamina") }}
             {{ rating_row("Stuff (pitcher_skill)", player.pitcher_skill, "Whiffs / swinging strikes") }}
@@ -1138,10 +1099,10 @@
         </table>
       </div>
     </div>
-    <div class="col-md-6">
-      <div class="dense">
-        <div class="panel-title">Defense</div>
-        <table class="table table-sm dense-table mb-0">
+    <div class="col-span-12 md:col-span-6">
+      <div class="si-block">
+        <div class="si-title">Defense</div>
+        <table class="table si-dense mb-0">
           <tbody>
             {{ rating_row("Defense (overall)", defense_overall(player), "Position-aware blend of general defense, arm, and position-specific glove") }}
             {{ rating_row("General defense", player.defense, "Range / glove") }}
@@ -1153,54 +1114,54 @@
         </table>
       </div>
     </div>
-    <div class="col-md-6">
-      <div class="dense">
-        <div class="panel-title">Bio &amp; Tactics</div>
-        <table class="table table-sm dense-table mb-0">
+    <div class="col-span-12 md:col-span-6">
+      <div class="si-block">
+        <div class="si-title">Bio &amp; Tactics</div>
+        <table class="table si-dense mb-0">
           <tbody>
-            <tr><td class="text-secondary">Position</td><td><strong>{{ player.position }}</strong></td><td></td></tr>
-            <tr><td class="text-secondary">Bats</td><td><strong>{{ player.bats or '—' }}</strong></td><td class="text-secondary small">L / R / S</td></tr>
-            <tr><td class="text-secondary">Throws</td><td><strong>{{ player.throws or '—' }}</strong></td><td class="text-secondary small">L / R</td></tr>
-            <tr><td class="text-secondary">Age</td><td><strong>{{ player.age }}</strong></td><td></td></tr>
+            <tr><td class="text-muted-foreground">Position</td><td><strong>{{ player.position }}</strong></td><td></td></tr>
+            <tr><td class="text-muted-foreground">Bats</td><td><strong>{{ player.bats or '—' }}</strong></td><td class="text-muted-foreground text-xs">L / R / S</td></tr>
+            <tr><td class="text-muted-foreground">Throws</td><td><strong>{{ player.throws or '—' }}</strong></td><td class="text-muted-foreground text-xs">L / R</td></tr>
+            <tr><td class="text-muted-foreground">Age</td><td><strong>{{ player.age }}</strong></td><td></td></tr>
             <tr>
-              <td class="text-secondary">Work ethic</td>
+              <td class="text-muted-foreground">Work ethic</td>
               <td><strong>{{ player.work_ethic or 50 }}</strong></td>
-              <td class="text-secondary small">
+              <td class="text-muted-foreground text-xs">
                 Season-long boost on every attribute.
-                {% if player.age and player.age >= 30 %}<span class="badge bg-secondary">Locked</span>{% else %}Re-rolls each off-season until age 30.{% endif %}
+                {% if player.age and player.age >= 30 %}<span class="badge" data-variant="secondary">Locked</span>{% else %}Re-rolls each off-season until age 30.{% endif %}
               </td>
             </tr>
-            <tr><td class="text-secondary">2C aggressiveness</td><td><strong>{{ '%.2f'|format(player.stay_aggressiveness or 0) }}</strong></td><td class="text-secondary small">Probability of choosing 2C when eligible</td></tr>
-            <tr><td class="text-secondary">Contact-quality threshold</td><td><strong>{{ '%.2f'|format(player.contact_quality_threshold or 0) }}</strong></td><td class="text-secondary small">Second-Chance eligibility on medium contact</td></tr>
+            <tr><td class="text-muted-foreground">2C aggressiveness</td><td><strong>{{ '%.2f'|format(player.stay_aggressiveness or 0) }}</strong></td><td class="text-muted-foreground text-xs">Probability of choosing 2C when eligible</td></tr>
+            <tr><td class="text-muted-foreground">Contact-quality threshold</td><td><strong>{{ '%.2f'|format(player.contact_quality_threshold or 0) }}</strong></td><td class="text-muted-foreground text-xs">Second-Chance eligibility on medium contact</td></tr>
             {% if player.injured_until %}
-            <tr><td class="text-secondary">IL status</td><td><strong class="text-warning">{{ player.il_tier or 'IL' }}</strong></td><td class="text-secondary small">Out until {{ player.injured_until }}</td></tr>
+            <tr><td class="text-muted-foreground">IL status</td><td><strong class="si-warn">{{ player.il_tier or 'IL' }}</strong></td><td class="text-muted-foreground text-xs">Out until {{ player.injured_until }}</td></tr>
             {% endif %}
           </tbody>
         </table>
       </div>
     </div>
   </div>
-  <p class="text-secondary small mt-3">All ratings are on the 20–80 scout scale: 50 = league average, 80 = top of the league, 81–95 = elite-plus (.01% transcendent talents). Independent rolls per attribute, drawn from a 9-tier talent ladder.</p>
+  <p class="text-muted-foreground text-xs mt-4">All ratings are on the 20–80 scout scale: 50 = league average, 80 = top of the league, 81–95 = elite-plus (.01% transcendent talents). Independent rolls per attribute, drawn from a 9-tier talent ladder.</p>
 </div>
 
 {# ======================== GAME LOG TAB ======================== #}
-<div class="tab-pane fade" id="tab-gamelog">
+<div role="tabpanel" id="tab-gamelog" aria-labelledby="tab-gamelog-tab" tabindex="0" hidden>
   {% if batting_log %}
-  <div class="dense mb-3">
-    <div class="panel-title">Batting — last {{ batting_log|length }} games</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table sortable mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Batting — last {{ batting_log|length }} games</div>
+    <div class="table-container">
+    <table class="table si-dense sortable mb-0">
       <thead><tr>
         <th>Date</th><th>Opp</th>
-        <th class="num">PA</th><th class="num">AB</th><th class="num">H</th>
-        <th class="num">2B</th><th class="num">3B</th><th class="num">HR</th>
-        <th class="num">R</th><th class="num">RBI</th>
-        <th class="num">BB</th><th class="num">SO</th>
-        <th class="num">HBP</th><th class="num">SB</th><th class="num">CS</th><th class="num">FO</th>
-        <th class="num" title="Second-Chance ABs">2C</th>
-        <th class="num" title="Reached on error">ROE</th>
-        <th class="num" title="Putouts as fielder">PO</th>
-        <th class="num" title="Errors committed">E</th>
+        <th class="si-num">PA</th><th class="si-num">AB</th><th class="si-num">H</th>
+        <th class="si-num">2B</th><th class="si-num">3B</th><th class="si-num">HR</th>
+        <th class="si-num">R</th><th class="si-num">RBI</th>
+        <th class="si-num">BB</th><th class="si-num">SO</th>
+        <th class="si-num">HBP</th><th class="si-num">SB</th><th class="si-num">CS</th><th class="si-num">FO</th>
+        <th class="si-num" title="Second-Chance ABs">2C</th>
+        <th class="si-num" title="Reached on error">ROE</th>
+        <th class="si-num" title="Putouts as fielder">PO</th>
+        <th class="si-num" title="Errors committed">E</th>
         <th data-nosort></th>
       </tr></thead>
       <tbody>
@@ -1208,27 +1169,27 @@
         {% set is_home = (g.home_team_id == player.team_id) %}
         {% set opp = g.away_abbrev if is_home else g.home_abbrev %}
         <tr>
-          <td class="text-secondary small">{{ g.game_date }}</td>
-          <td>{% if is_home %}vs{% else %}@{% endif %} <span class="team-abbrev">{{ opp }}</span></td>
-          <td class="num">{{ g.pa }}</td>
-          <td class="num">{{ g.ab }}</td>
-          <td class="num fw-bold">{{ g.hits }}</td>
-          <td class="num">{{ g.doubles }}</td>
-          <td class="num">{{ g.triples }}</td>
-          <td class="num">{{ g.hr }}</td>
-          <td class="num">{{ g.runs }}</td>
-          <td class="num">{{ g.rbi }}</td>
-          <td class="num">{{ g.bb }}</td>
-          <td class="num">{{ g.k }}</td>
-          <td class="num">{{ g.hbp or 0 }}</td>
-          <td class="num">{{ g.sb or 0 }}</td>
-          <td class="num">{{ g.cs or 0 }}</td>
-          <td class="num">{{ g.fo or 0 }}</td>
-          <td class="num">{{ g.stays }}</td>
-          <td class="num">{{ g.roe or 0 }}</td>
-          <td class="num">{{ g.po or 0 }}</td>
-          <td class="num">{{ g.e or 0 }}</td>
-          <td><a href="{{ url_for('game_detail', game_id=g.game_id) }}" class="small">Box</a></td>
+          <td class="text-muted-foreground text-xs">{{ g.game_date }}</td>
+          <td>{% if is_home %}vs{% else %}@{% endif %} <span class="si-b">{{ opp }}</span></td>
+          <td class="si-num">{{ g.pa }}</td>
+          <td class="si-num">{{ g.ab }}</td>
+          <td class="si-num font-semibold">{{ g.hits }}</td>
+          <td class="si-num">{{ g.doubles }}</td>
+          <td class="si-num">{{ g.triples }}</td>
+          <td class="si-num">{{ g.hr }}</td>
+          <td class="si-num">{{ g.runs }}</td>
+          <td class="si-num">{{ g.rbi }}</td>
+          <td class="si-num">{{ g.bb }}</td>
+          <td class="si-num">{{ g.k }}</td>
+          <td class="si-num">{{ g.hbp or 0 }}</td>
+          <td class="si-num">{{ g.sb or 0 }}</td>
+          <td class="si-num">{{ g.cs or 0 }}</td>
+          <td class="si-num">{{ g.fo or 0 }}</td>
+          <td class="si-num">{{ g.stays }}</td>
+          <td class="si-num">{{ g.roe or 0 }}</td>
+          <td class="si-num">{{ g.po or 0 }}</td>
+          <td class="si-num">{{ g.e or 0 }}</td>
+          <td><a href="{{ url_for('game_detail', game_id=g.game_id) }}" class="text-xs">Box</a></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -1238,18 +1199,18 @@
   {% endif %}
 
   {% if pitching_log %}
-  <div class="dense mb-3">
-    <div class="panel-title">Pitching — last {{ pitching_log|length }} appearances</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table sortable mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Pitching — last {{ pitching_log|length }} appearances</div>
+    <div class="table-container">
+    <table class="table si-dense sortable mb-0">
       <thead><tr>
         <th>Date</th><th>Opp</th>
-        <th class="num" title="Per-appearance Game Score">GSc</th>
-        <th class="num">Outs</th><th class="num">BF</th>
-        <th class="num">H</th><th class="num">R</th><th class="num">ER</th>
-        <th class="num">BB</th><th class="num">SO</th><th class="num">HR</th>
-        <th class="num">FO</th>
-        <th class="num">P</th>
+        <th class="si-num" title="Per-appearance Game Score">GSc</th>
+        <th class="si-num">Outs</th><th class="si-num">BF</th>
+        <th class="si-num">H</th><th class="si-num">R</th><th class="si-num">ER</th>
+        <th class="si-num">BB</th><th class="si-num">SO</th><th class="si-num">HR</th>
+        <th class="si-num">FO</th>
+        <th class="si-num">P</th>
         <th data-nosort></th>
       </tr></thead>
       <tbody>
@@ -1267,20 +1228,20 @@
                          + (g.fo_induced or 0) %}
         {% set gsc = (0 if gsc_raw < 0 else (100 if gsc_raw > 100 else gsc_raw)) %}
         <tr>
-          <td class="text-secondary small">{{ g.game_date }}</td>
-          <td>{% if is_home %}vs{% else %}@{% endif %} <span class="team-abbrev">{{ opp }}</span></td>
-          <td class="num fw-bold">{{ '%.0f'|format(gsc) }}</td>
-          <td class="num">{{ g.outs_recorded }}</td>
-          <td class="num">{{ g.batters_faced }}</td>
-          <td class="num">{{ g.hits_allowed }}</td>
-          <td class="num">{{ g.runs_allowed }}</td>
-          <td class="num">{{ g.er }}</td>
-          <td class="num">{{ g.bb }}</td>
-          <td class="num fw-bold">{{ g.k }}</td>
-          <td class="num">{{ g.hr_allowed or 0 }}</td>
-          <td class="num">{{ g.fo_induced or 0 }}</td>
-          <td class="num">{{ g.pitches or 0 }}</td>
-          <td><a href="{{ url_for('game_detail', game_id=g.game_id) }}" class="small">Box</a></td>
+          <td class="text-muted-foreground text-xs">{{ g.game_date }}</td>
+          <td>{% if is_home %}vs{% else %}@{% endif %} <span class="si-b">{{ opp }}</span></td>
+          <td class="si-num font-semibold">{{ '%.0f'|format(gsc) }}</td>
+          <td class="si-num">{{ g.outs_recorded }}</td>
+          <td class="si-num">{{ g.batters_faced }}</td>
+          <td class="si-num">{{ g.hits_allowed }}</td>
+          <td class="si-num">{{ g.runs_allowed }}</td>
+          <td class="si-num">{{ g.er }}</td>
+          <td class="si-num">{{ g.bb }}</td>
+          <td class="si-num font-semibold">{{ g.k }}</td>
+          <td class="si-num">{{ g.hr_allowed or 0 }}</td>
+          <td class="si-num">{{ g.fo_induced or 0 }}</td>
+          <td class="si-num">{{ g.pitches or 0 }}</td>
+          <td><a href="{{ url_for('game_detail', game_id=g.game_id) }}" class="text-xs">Box</a></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -1290,46 +1251,46 @@
   {% endif %}
 
   {% if not batting_log and not pitching_log %}
-  <div class="dense p-4 text-center"><div class="text-secondary">No game stats yet for this player.</div></div>
+  <div class="si-block p-6 text-center"><div class="text-muted-foreground">No game stats yet for this player.</div></div>
   {% endif %}
 </div>
 
 {# ======================== POSTSEASON TAB ======================== #}
 {% if bt_playoff or pt_playoff %}
-<div class="tab-pane fade" id="tab-postseason">
-  <p class="text-secondary small mb-3">Postseason only — computed exclusively from playoff games and tracked separately from the regular-season totals.</p>
+<div role="tabpanel" id="tab-postseason" aria-labelledby="tab-postseason-tab" tabindex="0" hidden>
+  <p class="text-muted-foreground text-xs mb-4">Postseason only — computed exclusively from playoff games and tracked separately from the regular-season totals.</p>
 
   {% if bt_playoff %}
-  <div class="dense mb-3">
-    <div class="panel-title">Postseason Batting</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Postseason Batting</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num">G</th><th class="num">PA</th><th class="num">AB</th><th class="num">R</th>
-        <th class="num">H</th><th class="num">2B</th><th class="num">3B</th><th class="num">HR</th>
-        <th class="num">RBI</th><th class="num">BB</th><th class="num">SO</th>
-        <th class="num">SB</th>
-        <th class="num" title="Plate Average">PAVG</th><th class="num">OBP</th>
-        <th class="num">SLG</th><th class="num fw-bold">OPS</th><th class="num">wOBA</th>
+        <th class="si-num">G</th><th class="si-num">PA</th><th class="si-num">AB</th><th class="si-num">R</th>
+        <th class="si-num">H</th><th class="si-num">2B</th><th class="si-num">3B</th><th class="si-num">HR</th>
+        <th class="si-num">RBI</th><th class="si-num">BB</th><th class="si-num">SO</th>
+        <th class="si-num">SB</th>
+        <th class="si-num" title="Plate Average">PAVG</th><th class="si-num">OBP</th>
+        <th class="si-num">SLG</th><th class="si-num font-semibold">OPS</th><th class="si-num">wOBA</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num">{{ bt_playoff.g }}</td>
-        <td class="num">{{ bt_playoff.pa }}</td>
-        <td class="num">{{ bt_playoff.ab }}</td>
-        <td class="num">{{ bt_playoff.r }}</td>
-        <td class="num fw-bold">{{ bt_playoff.h }}</td>
-        <td class="num">{{ bt_playoff.d2 }}</td>
-        <td class="num">{{ bt_playoff.d3 }}</td>
-        <td class="num">{{ bt_playoff.hr }}</td>
-        <td class="num">{{ bt_playoff.rbi }}</td>
-        <td class="num">{{ bt_playoff.bb }}</td>
-        <td class="num">{{ bt_playoff.k }}</td>
-        <td class="num">{{ bt_playoff.sb }}</td>
-        <td class="num fw-bold">{{ '%.3f'|format(bt_playoff.pavg) }}</td>
-        <td class="num">{{ '%.3f'|format(bt_playoff.obp) }}</td>
-        <td class="num">{{ '%.3f'|format(bt_playoff.slg) }}</td>
-        <td class="num fw-bold">{{ '%.3f'|format(bt_playoff.ops) }}</td>
-        <td class="num">{{ '%.3f'|format(bt_playoff.woba) }}</td>
+        <td class="si-num">{{ bt_playoff.g }}</td>
+        <td class="si-num">{{ bt_playoff.pa }}</td>
+        <td class="si-num">{{ bt_playoff.ab }}</td>
+        <td class="si-num">{{ bt_playoff.r }}</td>
+        <td class="si-num font-semibold">{{ bt_playoff.h }}</td>
+        <td class="si-num">{{ bt_playoff.d2 }}</td>
+        <td class="si-num">{{ bt_playoff.d3 }}</td>
+        <td class="si-num">{{ bt_playoff.hr }}</td>
+        <td class="si-num">{{ bt_playoff.rbi }}</td>
+        <td class="si-num">{{ bt_playoff.bb }}</td>
+        <td class="si-num">{{ bt_playoff.k }}</td>
+        <td class="si-num">{{ bt_playoff.sb }}</td>
+        <td class="si-num font-semibold">{{ '%.3f'|format(bt_playoff.pavg) }}</td>
+        <td class="si-num">{{ '%.3f'|format(bt_playoff.obp) }}</td>
+        <td class="si-num">{{ '%.3f'|format(bt_playoff.slg) }}</td>
+        <td class="si-num font-semibold">{{ '%.3f'|format(bt_playoff.ops) }}</td>
+        <td class="si-num">{{ '%.3f'|format(bt_playoff.woba) }}</td>
       </tr></tbody>
     </table>
     </div>
@@ -1337,31 +1298,31 @@
   {% endif %}
 
   {% if pt_playoff %}
-  <div class="dense mb-3">
-    <div class="panel-title">Postseason Pitching</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Postseason Pitching</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
-        <th class="num">G</th><th class="num" title="Games Started">GS</th>
-        <th class="num">Outs</th><th class="num">BF</th>
-        <th class="num">H</th><th class="num">R</th><th class="num">ER</th>
-        <th class="num">BB</th><th class="num">SO</th><th class="num">HR</th>
-        <th class="num" title="Weighted ERA">wERA</th>
-        <th class="num" title="Expected Runs Allowed">xRA</th>
+        <th class="si-num">G</th><th class="si-num" title="Games Started">GS</th>
+        <th class="si-num">Outs</th><th class="si-num">BF</th>
+        <th class="si-num">H</th><th class="si-num">R</th><th class="si-num">ER</th>
+        <th class="si-num">BB</th><th class="si-num">SO</th><th class="si-num">HR</th>
+        <th class="si-num" title="Weighted ERA">wERA</th>
+        <th class="si-num" title="Expected Runs Allowed">xRA</th>
       </tr></thead>
       <tbody><tr>
-        <td class="num">{{ pt_playoff.g }}</td>
-        <td class="num">{{ pt_playoff.gs }}</td>
-        <td class="num">{{ pt_playoff.outs }}</td>
-        <td class="num">{{ pt_playoff.bf }}</td>
-        <td class="num">{{ pt_playoff.h }}</td>
-        <td class="num">{{ pt_playoff.r }}</td>
-        <td class="num">{{ pt_playoff.er }}</td>
-        <td class="num">{{ pt_playoff.bb }}</td>
-        <td class="num fw-bold">{{ pt_playoff.k }}</td>
-        <td class="num">{{ pt_playoff.hr_allowed }}</td>
-        <td class="num fw-bold">{{ '%.2f'|format(pt_playoff.werra) }}</td>
-        <td class="num">{{ '%.2f'|format(pt_playoff.xra) }}</td>
+        <td class="si-num">{{ pt_playoff.g }}</td>
+        <td class="si-num">{{ pt_playoff.gs }}</td>
+        <td class="si-num">{{ pt_playoff.outs }}</td>
+        <td class="si-num">{{ pt_playoff.bf }}</td>
+        <td class="si-num">{{ pt_playoff.h }}</td>
+        <td class="si-num">{{ pt_playoff.r }}</td>
+        <td class="si-num">{{ pt_playoff.er }}</td>
+        <td class="si-num">{{ pt_playoff.bb }}</td>
+        <td class="si-num font-semibold">{{ pt_playoff.k }}</td>
+        <td class="si-num">{{ pt_playoff.hr_allowed }}</td>
+        <td class="si-num font-semibold">{{ '%.2f'|format(pt_playoff.werra) }}</td>
+        <td class="si-num">{{ '%.2f'|format(pt_playoff.xra) }}</td>
       </tr></tbody>
     </table>
     </div>
@@ -1369,15 +1330,15 @@
   {% endif %}
 
   {% if batting_log_playoff %}
-  <div class="dense mb-3">
-    <div class="panel-title">Postseason Game Log — Batting</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Postseason Game Log — Batting</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
         <th>Date</th><th>Opp</th>
-        <th class="num">PA</th><th class="num">AB</th><th class="num">H</th>
-        <th class="num">2B</th><th class="num">3B</th><th class="num">HR</th>
-        <th class="num">R</th><th class="num">RBI</th><th class="num">BB</th><th class="num">SO</th>
+        <th class="si-num">PA</th><th class="si-num">AB</th><th class="si-num">H</th>
+        <th class="si-num">2B</th><th class="si-num">3B</th><th class="si-num">HR</th>
+        <th class="si-num">R</th><th class="si-num">RBI</th><th class="si-num">BB</th><th class="si-num">SO</th>
         <th data-nosort></th>
       </tr></thead>
       <tbody>
@@ -1385,14 +1346,14 @@
         {% set is_home = (g.home_team_id == player.team_id) %}
         {% set opp = g.away_abbrev if is_home else g.home_abbrev %}
         <tr>
-          <td class="text-secondary small">{{ g.game_date }}</td>
-          <td>{% if is_home %}vs{% else %}@{% endif %} <span class="team-abbrev">{{ opp }}</span></td>
-          <td class="num">{{ g.pa }}</td><td class="num">{{ g.ab }}</td>
-          <td class="num fw-bold">{{ g.hits }}</td>
-          <td class="num">{{ g.doubles }}</td><td class="num">{{ g.triples }}</td>
-          <td class="num">{{ g.hr }}</td><td class="num">{{ g.runs }}</td>
-          <td class="num">{{ g.rbi }}</td><td class="num">{{ g.bb }}</td><td class="num">{{ g.k }}</td>
-          <td><a href="{{ url_for('game_detail', game_id=g.game_id) }}" class="small">Box</a></td>
+          <td class="text-muted-foreground text-xs">{{ g.game_date }}</td>
+          <td>{% if is_home %}vs{% else %}@{% endif %} <span class="si-b">{{ opp }}</span></td>
+          <td class="si-num">{{ g.pa }}</td><td class="si-num">{{ g.ab }}</td>
+          <td class="si-num font-semibold">{{ g.hits }}</td>
+          <td class="si-num">{{ g.doubles }}</td><td class="si-num">{{ g.triples }}</td>
+          <td class="si-num">{{ g.hr }}</td><td class="si-num">{{ g.runs }}</td>
+          <td class="si-num">{{ g.rbi }}</td><td class="si-num">{{ g.bb }}</td><td class="si-num">{{ g.k }}</td>
+          <td><a href="{{ url_for('game_detail', game_id=g.game_id) }}" class="text-xs">Box</a></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -1402,15 +1363,15 @@
   {% endif %}
 
   {% if pitching_log_playoff %}
-  <div class="dense mb-3">
-    <div class="panel-title">Postseason Game Log — Pitching</div>
-    <div class="table-responsive">
-    <table class="table table-sm dense-table mb-0">
+  <div class="si-block mb-4">
+    <div class="si-title">Postseason Game Log — Pitching</div>
+    <div class="table-container">
+    <table class="table si-dense mb-0">
       <thead><tr>
         <th>Date</th><th>Opp</th>
-        <th class="num">Outs</th><th class="num">BF</th>
-        <th class="num">H</th><th class="num">R</th><th class="num">ER</th>
-        <th class="num">BB</th><th class="num">SO</th><th class="num">HR</th>
+        <th class="si-num">Outs</th><th class="si-num">BF</th>
+        <th class="si-num">H</th><th class="si-num">R</th><th class="si-num">ER</th>
+        <th class="si-num">BB</th><th class="si-num">SO</th><th class="si-num">HR</th>
         <th data-nosort></th>
       </tr></thead>
       <tbody>
@@ -1418,13 +1379,13 @@
         {% set is_home = (g.home_team_id == player.team_id) %}
         {% set opp = g.away_abbrev if is_home else g.home_abbrev %}
         <tr>
-          <td class="text-secondary small">{{ g.game_date }}</td>
-          <td>{% if is_home %}vs{% else %}@{% endif %} <span class="team-abbrev">{{ opp }}</span></td>
-          <td class="num">{{ g.outs_recorded }}</td><td class="num">{{ g.batters_faced }}</td>
-          <td class="num">{{ g.hits_allowed }}</td><td class="num">{{ g.runs_allowed }}</td>
-          <td class="num">{{ g.er }}</td><td class="num">{{ g.bb }}</td>
-          <td class="num fw-bold">{{ g.k }}</td><td class="num">{{ g.hr_allowed or 0 }}</td>
-          <td><a href="{{ url_for('game_detail', game_id=g.game_id) }}" class="small">Box</a></td>
+          <td class="text-muted-foreground text-xs">{{ g.game_date }}</td>
+          <td>{% if is_home %}vs{% else %}@{% endif %} <span class="si-b">{{ opp }}</span></td>
+          <td class="si-num">{{ g.outs_recorded }}</td><td class="si-num">{{ g.batters_faced }}</td>
+          <td class="si-num">{{ g.hits_allowed }}</td><td class="si-num">{{ g.runs_allowed }}</td>
+          <td class="si-num">{{ g.er }}</td><td class="si-num">{{ g.bb }}</td>
+          <td class="si-num font-semibold">{{ g.k }}</td><td class="si-num">{{ g.hr_allowed or 0 }}</td>
+          <td><a href="{{ url_for('game_detail', game_id=g.game_id) }}" class="text-xs">Box</a></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -1437,10 +1398,10 @@
 
 {# ======================== XO CROSSOVER TAB ======================== #}
 {% if (bt_totals and bt_totals.xo) or (pt_totals and pt_totals.xo) %}
-<div class="tab-pane fade" id="tab-xo">
-  <div class="dense mb-3">
-    <div class="panel-title">Crossover (XO) Stats</div>
-    <p class="text-secondary small mb-3" style="padding:0 1rem">
+<div role="tabpanel" id="tab-xo" aria-labelledby="tab-xo-tab" tabindex="0" hidden>
+  <div class="si-block mb-4">
+    <div class="si-title">Crossover (XO) Stats</div>
+    <p class="text-muted-foreground text-xs mb-4" style="padding:0 1rem">
       O27 rate stats translated to MLB-readable values via mean-and-spread
       z-anchoring (formula: <code>xo = MLB_mean + ((value − O27_mean) / O27_sd) · MLB_sd</code>).
       The map preserves rank order exactly — XO leaderboards are the same
@@ -1451,73 +1412,73 @@
     </p>
 
     {% if pt_totals and pt_totals.xo %}
-    <div class="table-responsive">
-    <table class="table table-sm dense-table dense-table--fit mb-0">
+    <div class="table-container">
+    <table class="table si-dense si-fit mb-0">
       <thead><tr>
         <th>Pitching</th>
-        <th class="num">Native (O27)</th>
-        <th class="num">XO (MLB-readable)</th>
+        <th class="si-num">Native (O27)</th>
+        <th class="si-num">XO (MLB-readable)</th>
       </tr></thead>
       <tbody>
         <tr><td>ERA</td>
-            <td class="num mono">{{ '%.2f'|format(pt_totals.era or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.2f'|format(pt_totals.xo.era) }}</td></tr>
+            <td class="si-num">{{ '%.2f'|format(pt_totals.era or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.2f'|format(pt_totals.xo.era) }}</td></tr>
         <tr><td>WHIP</td>
-            <td class="num mono">{{ '%.2f'|format(pt_totals.whip or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.2f'|format(pt_totals.xo.whip) }}</td></tr>
+            <td class="si-num">{{ '%.2f'|format(pt_totals.whip or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.2f'|format(pt_totals.xo.whip) }}</td></tr>
         <tr><td>K/9</td>
-            <td class="num mono">{{ '%.1f'|format(pt_totals.k9 or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.1f'|format(pt_totals.xo.k9) }}</td></tr>
+            <td class="si-num">{{ '%.1f'|format(pt_totals.k9 or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.1f'|format(pt_totals.xo.k9) }}</td></tr>
         <tr><td>BB/9</td>
-            <td class="num mono">{{ '%.1f'|format(pt_totals.bb9 or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.1f'|format(pt_totals.xo.bb9) }}</td></tr>
+            <td class="si-num">{{ '%.1f'|format(pt_totals.bb9 or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.1f'|format(pt_totals.xo.bb9) }}</td></tr>
         <tr><td>HR/9</td>
-            <td class="num mono">{{ '%.1f'|format(pt_totals.hr9 or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.1f'|format(pt_totals.xo.hr9) }}</td></tr>
+            <td class="si-num">{{ '%.1f'|format(pt_totals.hr9 or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.1f'|format(pt_totals.xo.hr9) }}</td></tr>
         <tr><td>oAVG</td>
-            <td class="num mono">{{ '%.3f'|format(pt_totals.oavg or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.3f'|format(pt_totals.xo.oavg) }}</td></tr>
+            <td class="si-num">{{ '%.3f'|format(pt_totals.oavg or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.3f'|format(pt_totals.xo.oavg) }}</td></tr>
         <tr><td>oOBP</td>
-            <td class="num mono">{{ '%.3f'|format(pt_totals.oobp or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.3f'|format(pt_totals.xo.oobp) }}</td></tr>
+            <td class="si-num">{{ '%.3f'|format(pt_totals.oobp or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.3f'|format(pt_totals.xo.oobp) }}</td></tr>
         <tr><td>oSLG</td>
-            <td class="num mono">{{ '%.3f'|format(pt_totals.oslg or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.3f'|format(pt_totals.xo.oslg) }}</td></tr>
+            <td class="si-num">{{ '%.3f'|format(pt_totals.oslg or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.3f'|format(pt_totals.xo.oslg) }}</td></tr>
         <tr><td>oOPS</td>
-            <td class="num mono">{{ '%.3f'|format(pt_totals.oops or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.3f'|format(pt_totals.xo.oops) }}</td></tr>
+            <td class="si-num">{{ '%.3f'|format(pt_totals.oops or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.3f'|format(pt_totals.xo.oops) }}</td></tr>
       </tbody>
     </table>
     </div>
     {% endif %}
 
     {% if bt_totals and bt_totals.xo %}
-    <div class="table-responsive mt-3">
-    <table class="table table-sm dense-table dense-table--fit mb-0">
+    <div class="table-container mt-4">
+    <table class="table si-dense si-fit mb-0">
       <thead><tr>
         <th>Batting</th>
-        <th class="num">Native (O27)</th>
-        <th class="num">XO (MLB-readable)</th>
+        <th class="si-num">Native (O27)</th>
+        <th class="si-num">XO (MLB-readable)</th>
       </tr></thead>
       <tbody>
         <tr><td>AVG</td>
-            <td class="num mono">{{ '%.3f'|format(bt_totals.bavg or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.3f'|format(bt_totals.xo.avg) }}</td></tr>
+            <td class="si-num">{{ '%.3f'|format(bt_totals.bavg or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.xo.avg) }}</td></tr>
         <tr><td>OBP</td>
-            <td class="num mono">{{ '%.3f'|format(bt_totals.obp or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.3f'|format(bt_totals.xo.obp) }}</td></tr>
+            <td class="si-num">{{ '%.3f'|format(bt_totals.obp or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.xo.obp) }}</td></tr>
         <tr><td>SLG</td>
-            <td class="num mono">{{ '%.3f'|format(bt_totals.slg or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.3f'|format(bt_totals.xo.slg) }}</td></tr>
+            <td class="si-num">{{ '%.3f'|format(bt_totals.slg or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.xo.slg) }}</td></tr>
         <tr><td>OPS</td>
-            <td class="num mono">{{ '%.3f'|format(bt_totals.ops or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.3f'|format(bt_totals.xo.ops) }}</td></tr>
+            <td class="si-num">{{ '%.3f'|format(bt_totals.ops or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.xo.ops) }}</td></tr>
         <tr><td>wOBA</td>
-            <td class="num mono">{{ '%.3f'|format(bt_totals.woba or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.3f'|format(bt_totals.xo.woba) }}</td></tr>
+            <td class="si-num">{{ '%.3f'|format(bt_totals.woba or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.xo.woba) }}</td></tr>
         <tr><td>BABIP</td>
-            <td class="num mono">{{ '%.3f'|format(bt_totals.babip or 0) }}</td>
-            <td class="num mono fw-bold">{{ '%.3f'|format(bt_totals.xo.babip) }}</td></tr>
+            <td class="si-num">{{ '%.3f'|format(bt_totals.babip or 0) }}</td>
+            <td class="si-num font-semibold">{{ '%.3f'|format(bt_totals.xo.babip) }}</td></tr>
       </tbody>
     </table>
     </div>
@@ -1527,21 +1488,21 @@
 {% endif %}
 
 {# ======================== TRANSACTIONS TAB ======================== #}
-<div class="tab-pane fade" id="tab-transactions">
-  <div class="panel">
-    <div class="panel-title"><strong>Roster history</strong>
-      <span class="text-secondary small ms-2">
+<div role="tabpanel" id="tab-transactions" aria-labelledby="tab-transactions-tab" tabindex="0" hidden>
+  <div class="si-block">
+    <div class="si-title"><strong>Roster history</strong>
+      <span class="text-muted-foreground text-xs ms-2">
         Signings, transfers, injuries, trades — every roster move recorded
         for {{ player.name }}.
       </span>
     </div>
-    <div class="panel-body p-0">
+    <div class="p-0">
       {% if not transactions %}
-        <div class="text-secondary p-3">
+        <div class="text-muted-foreground p-4">
           No transactions logged yet for this player.
         </div>
       {% else %}
-        <table class="table table-sm dense-table mb-0" style="font-size:.85rem">
+        <table class="table si-dense mb-0" style="font-size:.85rem">
           <thead>
             <tr>
               <th>Date</th>
@@ -1558,26 +1519,26 @@
               <td>{{ tx.season }}</td>
               <td>
                 {% set tx_class = {
-                  'auction_sign':  'bg-success',
-                  'fa_sign':       'bg-success',
-                  'prospect_sign': 'bg-info text-dark',
-                  'college_sign':  'bg-info text-dark',
-                  'manual_assign': 'bg-secondary',
-                  'transfer':      'bg-primary',
-                  'injury':        'bg-danger',
-                  'return':        'bg-success',
-                  'waiver_release':'bg-warning text-dark',
-                  'waiver_claim':  'bg-info text-dark',
-                  'inseason_trade':'bg-primary',
-                  'deadline_trade':'bg-primary',
-                }.get(tx.event_type, 'bg-secondary') %}
-                <span class="badge {{ tx_class }}">{{ tx.event_type }}</span>
+                  'auction_sign':  'si-bg-win',
+                  'fa_sign':       'si-bg-win',
+                  'prospect_sign': '',
+                  'college_sign':  '',
+                  'manual_assign': '',
+                  'transfer':      '',
+                  'injury':        'si-bg-loss',
+                  'return':        'si-bg-win',
+                  'waiver_release':'si-bg-warn',
+                  'waiver_claim':  '',
+                  'inseason_trade':'',
+                  'deadline_trade':'',
+                }.get(tx.event_type, '') %}
+                <span class="badge {{ tx_class }}" data-variant="secondary">{{ tx.event_type }}</span>
               </td>
               <td>
                 {% if tx.team_id %}
                   <a href="{{ url_for('team_detail', team_id=tx.team_id) }}">{{ tx.team_abbrev or tx.team_id }}</a>
                 {% else %}
-                  <span class="text-secondary small">—</span>
+                  <span class="text-muted-foreground text-xs">—</span>
                 {% endif %}
               </td>
               <td>{{ tx.detail }}</td>

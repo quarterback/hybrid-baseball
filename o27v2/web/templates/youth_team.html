@@ -10,14 +10,14 @@
   </span>
 {%- endmacro %}
 
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-center mb-4 flex-wrap gap-2">
   <div>
-    <a href="{{ url_for('youth_view') }}" class="small text-secondary">← Youth League</a>
-    <h2 class="mb-0 mt-1">
-      <span class="team-abbrev">{{ team.abbrev }}</span>
+    <a href="{{ url_for('youth_view') }}" class="text-xs text-muted-foreground">← Youth League</a>
+    <h1 class="mb-0 mt-1">
+      <span class="si-b">{{ team.abbrev }}</span>
       <span class="ms-2">{{ team.name }}</span>
-    </h2>
-    <div class="text-secondary small">{{ team.country_code }} · name pool: {{ team.name_region }}</div>
+    </h1>
+    <div class="text-muted-foreground text-xs">{{ team.country_code }} · name pool: {{ team.name_region }}</div>
   </div>
 </div>
 
@@ -25,41 +25,41 @@
 {% set pitchers = roster | selectattr('is_pitcher') | list %}
 {% set jokers   = roster | selectattr('is_joker')   | list %}
 
-<div class="dense mb-4">
-  <div class="panel-title">Position players ({{ hitters|length }})</div>
-  <table class="table table-sm dense-table sortable mb-0">
+<div class="si-block mb-6">
+  <div class="si-title">Position players ({{ hitters|length }})</div>
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
       <th>Player</th>
       <th>Pos</th>
-      <th class="num">Age</th>
+      <th class="si-num">Age</th>
       <th>Recruit</th>
       <th>B/T</th>
-      <th class="num">PA</th>
-      <th class="num">AB</th>
-      <th class="num">H</th>
-      <th class="num">HR</th>
-      <th class="num">RBI</th>
-      <th class="num">BB</th>
-      <th class="num">K</th>
-      <th class="num" title="batting average">AVG</th>
+      <th class="si-num">PA</th>
+      <th class="si-num">AB</th>
+      <th class="si-num">H</th>
+      <th class="si-num">HR</th>
+      <th class="si-num">RBI</th>
+      <th class="si-num">BB</th>
+      <th class="si-num">K</th>
+      <th class="si-num" title="batting average">AVG</th>
     </tr></thead>
     <tbody>
     {% for p in hitters %}
       {% set b = p.bat_obs or {} %}
       <tr>
-        <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-secondary small">({{ p.country }})</span>{% endif %}</td>
+        <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-muted-foreground text-xs">({{ p.country }})</span>{% endif %}</td>
         <td>{{ p.position }}</td>
-        <td class="num {% if p.age >= 19 %}strk-w{% endif %}" title="{% if p.age >= 19 %}Graduates to the pro FA pool at next season rollover.{% endif %}">{{ p.age }}</td>
+        <td class="si-num {% if p.age >= 19 %}si-win{% endif %}" title="{% if p.age >= 19 %}Graduates to the pro FA pool at next season rollover.{% endif %}">{{ p.age }}</td>
         <td>{{ stars(p.recruit_stars or 1) }}</td>
         <td>{{ p.bats }}/{{ p.throws }}</td>
-        <td class="num">{{ b.pa or 0 }}</td>
-        <td class="num">{{ b.ab or 0 }}</td>
-        <td class="num fw-bold">{{ b.h or 0 }}</td>
-        <td class="num">{{ b.hr or 0 }}</td>
-        <td class="num">{{ b.rbi or 0 }}</td>
-        <td class="num">{{ b.bb or 0 }}</td>
-        <td class="num">{{ b.k or 0 }}</td>
-        <td class="num">{% if b.ab %}.{{ '%03d' | format(((b.h / b.ab) * 1000) | int) }}{% else %}—{% endif %}</td>
+        <td class="si-num">{{ b.pa or 0 }}</td>
+        <td class="si-num">{{ b.ab or 0 }}</td>
+        <td class="si-num font-semibold">{{ b.h or 0 }}</td>
+        <td class="si-num">{{ b.hr or 0 }}</td>
+        <td class="si-num">{{ b.rbi or 0 }}</td>
+        <td class="si-num">{{ b.bb or 0 }}</td>
+        <td class="si-num">{{ b.k or 0 }}</td>
+        <td class="si-num">{% if b.ab %}.{{ '%03d' | format(((b.h / b.ab) * 1000) | int) }}{% else %}—{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -67,33 +67,33 @@
 </div>
 
 {% if jokers %}
-<div class="dense mb-4">
-  <div class="panel-title">Jokers ({{ jokers|length }})</div>
-  <table class="table table-sm dense-table mb-0">
+<div class="si-block mb-6">
+  <div class="si-title">Jokers ({{ jokers|length }})</div>
+  <table class="table si-dense mb-0">
     <thead><tr>
       <th>Player</th>
       <th>Archetype</th>
-      <th class="num">Age</th>
+      <th class="si-num">Age</th>
       <th>Recruit</th>
       <th>B/T</th>
-      <th class="num">PA</th>
-      <th class="num">H</th>
-      <th class="num">HR</th>
-      <th class="num">BB</th>
+      <th class="si-num">PA</th>
+      <th class="si-num">H</th>
+      <th class="si-num">HR</th>
+      <th class="si-num">BB</th>
     </tr></thead>
     <tbody>
     {% for p in jokers %}
       {% set b = p.bat_obs or {} %}
       <tr>
-        <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-secondary small">({{ p.country }})</span>{% endif %}</td>
+        <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-muted-foreground text-xs">({{ p.country }})</span>{% endif %}</td>
         <td>{{ p.joker_archetype or '—' }}</td>
-        <td class="num {% if p.age >= 19 %}strk-w{% endif %}">{{ p.age }}</td>
+        <td class="si-num {% if p.age >= 19 %}si-win{% endif %}">{{ p.age }}</td>
         <td>{{ stars(p.recruit_stars or 1) }}</td>
         <td>{{ p.bats }}/{{ p.throws }}</td>
-        <td class="num">{{ b.pa or 0 }}</td>
-        <td class="num fw-bold">{{ b.h or 0 }}</td>
-        <td class="num">{{ b.hr or 0 }}</td>
-        <td class="num">{{ b.bb or 0 }}</td>
+        <td class="si-num">{{ b.pa or 0 }}</td>
+        <td class="si-num font-semibold">{{ b.h or 0 }}</td>
+        <td class="si-num">{{ b.hr or 0 }}</td>
+        <td class="si-num">{{ b.bb or 0 }}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -101,46 +101,46 @@
 </div>
 {% endif %}
 
-<div class="dense mb-4">
-  <div class="panel-title">Pitchers ({{ pitchers|length }})</div>
-  <table class="table table-sm dense-table sortable mb-0">
+<div class="si-block mb-6">
+  <div class="si-title">Pitchers ({{ pitchers|length }})</div>
+  <table class="table si-dense sortable mb-0">
     <thead><tr>
       <th>Player</th>
-      <th class="num">Age</th>
+      <th class="si-num">Age</th>
       <th>Recruit</th>
       <th>Throws</th>
-      <th class="num">G</th>
-      <th class="num">GS</th>
-      <th class="num" title="Outs recorded across the tournament">OUT</th>
-      <th class="num">K</th>
-      <th class="num">BB</th>
-      <th class="num">H</th>
-      <th class="num">R</th>
-      <th class="num">ER</th>
+      <th class="si-num">G</th>
+      <th class="si-num">GS</th>
+      <th class="si-num" title="Outs recorded across the tournament">OUT</th>
+      <th class="si-num">K</th>
+      <th class="si-num">BB</th>
+      <th class="si-num">H</th>
+      <th class="si-num">R</th>
+      <th class="si-num">ER</th>
     </tr></thead>
     <tbody>
     {% for p in pitchers %}
       {% set s = p.pit_obs or {} %}
       <tr>
-        <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-secondary small">({{ p.country }})</span>{% endif %}</td>
-        <td class="num {% if p.age >= 19 %}strk-w{% endif %}">{{ p.age }}</td>
+        <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-muted-foreground text-xs">({{ p.country }})</span>{% endif %}</td>
+        <td class="si-num {% if p.age >= 19 %}si-win{% endif %}">{{ p.age }}</td>
         <td>{{ stars(p.recruit_stars or 1) }}</td>
         <td>{{ p.throws }}</td>
-        <td class="num">{{ s.g or 0 }}</td>
-        <td class="num">{{ s.gs or 0 }}</td>
-        <td class="num">{{ s.outs or 0 }}</td>
-        <td class="num fw-bold">{{ s.k or 0 }}</td>
-        <td class="num">{{ s.bb or 0 }}</td>
-        <td class="num">{{ s.h or 0 }}</td>
-        <td class="num">{{ s.r or 0 }}</td>
-        <td class="num">{{ s.er or 0 }}</td>
+        <td class="si-num">{{ s.g or 0 }}</td>
+        <td class="si-num">{{ s.gs or 0 }}</td>
+        <td class="si-num">{{ s.outs or 0 }}</td>
+        <td class="si-num font-semibold">{{ s.k or 0 }}</td>
+        <td class="si-num">{{ s.bb or 0 }}</td>
+        <td class="si-num">{{ s.h or 0 }}</td>
+        <td class="si-num">{{ s.r or 0 }}</td>
+        <td class="si-num">{{ s.er or 0 }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
 </div>
 
-<div class="text-secondary small">
+<div class="text-muted-foreground text-xs">
   Cells highlighted green flag age-19 players who graduate to the pro free-agent pool at the next season rollover.
   Recruiting stars come from a one-time projection at age 14 and stay sticky — they don't update with year-over-year development, so a busted phenom keeps his ★★★★★ label and a hidden gem stays at ★ until graduation.
   Numerical attribute grades and the per-player Youth Potential Index governor are deliberately not shown — observed stats are the only signal you get during the youth career.

@@ -2,10 +2,10 @@
 {% block title %}Season {{ season.season_number }}{% endblock %}
 {% block content %}
 
-<div class="d-flex align-items-center justify-content-between mb-3">
+<div class="flex items-center justify-between mb-4">
   <div>
-    <h2 class="mb-1">Season {{ season.season_number }}{% if season.year %} <span class="text-secondary">· Year {{ season.year }}</span>{% endif %}</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Season {{ season.season_number }}{% if season.year %} <span class="text-muted-foreground">· Year {{ season.year }}</span>{% endif %}</h1>
+    <div class="text-muted-foreground text-xs">
       Year: <strong>{{ season.year if season.year is not none else '—' }}</strong>
       · Config: <strong>{{ season.config_id or '—' }}</strong>
       · Seed: <strong>{{ season.rng_seed if season.rng_seed is not none else '—' }}</strong>
@@ -13,41 +13,41 @@
       · Ended: <strong>{{ season.ended_at or '—' }}</strong>
     </div>
   </div>
-  <a href="{{ url_for('seasons_index') }}" class="btn btn-sm btn-secondary">← All seasons</a>
+  <a href="{{ url_for('seasons_index') }}" class="btn" data-variant="outline" data-size="sm">← All seasons</a>
 </div>
 
-<div class="row g-3 mb-3">
-  <div class="col-md-6">
-    <div class="dense">
+<div class="grid grid-cols-12 gap-4 mb-4">
+  <div class="col-span-12 md:col-span-6">
+    <div class="si-block">
       {% if league_champions %}
-      <div class="panel-title">League Champions</div>
-      <div class="p-3">
-        <table class="table table-sm mb-0">
+      <div class="si-title">League Champions</div>
+      <div class="p-4">
+        <table class="table mb-0">
           <tbody>
           {% for c in league_champions %}
             <tr>
-              <td class="text-secondary">{{ c.league }}</td>
-              <td><span class="team-abbrev">{{ c.team_abbrev or '—' }}</span> {{ c.team_name or '' }}</td>
-              <td class="num"><strong>{{ c.wins }}-{{ c.losses }}</strong></td>
+              <td class="text-muted-foreground">{{ c.league }}</td>
+              <td><span class="si-b">{{ c.team_abbrev or '—' }}</span> {{ c.team_name or '' }}</td>
+              <td class="si-num"><strong>{{ c.wins }}-{{ c.losses }}</strong></td>
             </tr>
           {% endfor %}
           </tbody>
         </table>
       </div>
       {% else %}
-      <div class="panel-title">Champion</div>
-      <div class="p-3">
+      <div class="si-title">Champion</div>
+      <div class="p-4">
         <div class="score-big">{{ season.champion_abbrev or '—' }}</div>
         <div>{{ season.champion_team_name or '' }}</div>
-        <div class="text-secondary mt-1">Record: <strong>{{ season.champion_w }}-{{ season.champion_l }}</strong></div>
+        <div class="text-muted-foreground mt-1">Record: <strong>{{ season.champion_w }}-{{ season.champion_l }}</strong></div>
       </div>
       {% endif %}
     </div>
   </div>
-  <div class="col-md-6">
-    <div class="dense">
-      <div class="panel-title">Stat Invariants</div>
-      <div class="p-3">
+  <div class="col-span-12 md:col-span-6">
+    <div class="si-block">
+      <div class="si-title">Stat Invariants</div>
+      <div class="p-4">
         {% if season.invariant_fail and season.invariant_fail > 0 %}
           <div style="color:#f85149;font-weight:700;font-size:1.1rem">
             {{ season.invariant_pass }} pass · {{ season.invariant_fail }} FAIL
@@ -58,7 +58,7 @@
           </div>
         {% endif %}
         {% if season.invariant_summary %}
-        <pre class="small mt-2 mb-0" style="background:#0d1117;color:#8b949e;padding:8px;max-height:200px;overflow:auto;border:1px solid #30363d;border-radius:4px">{{ season.invariant_summary }}</pre>
+        <pre class="text-xs mt-2 mb-0" style="background:#0d1117;color:#8b949e;padding:8px;max-height:200px;overflow:auto;border:1px solid #30363d;border-radius:4px">{{ season.invariant_summary }}</pre>
         {% endif %}
       </div>
     </div>
@@ -75,16 +75,16 @@
   ('Strikeouts',  stars.k,    stars.k.k    if stars.k    else None,  '%d'),
 ] %}
 {% if stars and (stars.avg or stars.hr or stars.wins) %}
-<div class="dense mb-3">
-  <div class="panel-title">Stars of the Season</div>
+<div class="si-block mb-4">
+  <div class="si-title">Stars of the Season</div>
   <div class="p-2" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.5rem">
     {% for label, row, val, fmt in _stars %}
       {% if row %}
-      <div class="dense" style="padding:.5rem .6rem">
-        <div class="text-secondary small" style="text-transform:uppercase;letter-spacing:.04em">{{ label }}</div>
+      <div class="si-block" style="padding:.5rem .6rem">
+        <div class="text-muted-foreground text-xs" style="text-transform:uppercase;letter-spacing:.04em">{{ label }}</div>
         <div style="font-weight:700">{{ row.player_name }}</div>
-        <div class="text-secondary small">
-          <span class="team-abbrev">{{ row.team_abbrev or '—' }}</span>
+        <div class="text-muted-foreground text-xs">
+          <span class="si-b">{{ row.team_abbrev or '—' }}</span>
           {% if val is not none %} · {{ fmt % val }}{% endif %}
         </div>
       </div>
@@ -94,30 +94,30 @@
 </div>
 {% endif %}
 
-<div class="dense mb-3">
-  <div class="panel-title">Final Standings</div>
+<div class="si-block mb-4">
+  <div class="si-title">Final Standings</div>
   {% for league_name, divisions in leagues.items() %}
-  <table class="table table-sm dense-table mb-0">
+  <table class="table si-dense mb-0">
     <thead><tr>
       <th colspan="6" class="division-header" style="background:#161b22">{{ league_name }}</th>
     </tr></thead>
     {% for div_name, teams in divisions.items() %}
     <thead><tr>
       <th>{{ div_name }}</th>
-      <th class="num">W</th><th class="num">L</th>
-      <th class="num">PCT</th>
-      <th class="num">RS</th><th class="num">RA</th>
+      <th class="si-num">W</th><th class="si-num">L</th>
+      <th class="si-num">PCT</th>
+      <th class="si-num">RS</th><th class="si-num">RA</th>
     </tr></thead>
     <tbody>
     {% for t in teams %}
     {% set tot = t.wins + t.losses %}
     <tr>
-      <td><span class="team-abbrev">{{ t.team_abbrev }}</span> {{ t.team_name }}</td>
-      <td class="num">{{ t.wins }}</td>
-      <td class="num">{{ t.losses }}</td>
-      <td class="num">{% if tot %}.{{ '%03d' % (t.wins / tot * 1000) }}{% else %}—{% endif %}</td>
-      <td class="num">{{ t.rs }}</td>
-      <td class="num">{{ t.ra }}</td>
+      <td><span class="si-b">{{ t.team_abbrev }}</span> {{ t.team_name }}</td>
+      <td class="si-num">{{ t.wins }}</td>
+      <td class="si-num">{{ t.losses }}</td>
+      <td class="si-num">{% if tot %}.{{ '%03d' % (t.wins / tot * 1000) }}{% else %}—{% endif %}</td>
+      <td class="si-num">{{ t.rs }}</td>
+      <td class="si-num">{{ t.ra }}</td>
     </tr>
     {% endfor %}
     </tbody>
@@ -127,76 +127,76 @@
 </div>
 
 {% macro bat_table(label, rows, key, fmt) %}
-<div class="dense mb-3">
-  <div class="panel-title">{{ label }} · Top 10</div>
+<div class="si-block mb-4">
+  <div class="si-title">{{ label }} · Top 10</div>
   {% if rows %}
-  <table class="table table-sm dense-table mb-0">
+  <table class="table si-dense mb-0">
     <thead><tr>
-      <th class="num" style="width:24px">#</th><th>Player</th><th>Tm</th>
-      <th class="num">G</th><th class="num">PA</th><th class="num">AB</th>
-      <th class="num">H</th><th class="num">HR</th><th class="num">RBI</th>
-      <th class="num">{{ label }}</th>
+      <th class="si-num" style="width:24px">#</th><th>Player</th><th>Tm</th>
+      <th class="si-num">G</th><th class="si-num">PA</th><th class="si-num">AB</th>
+      <th class="si-num">H</th><th class="si-num">HR</th><th class="si-num">RBI</th>
+      <th class="si-num">{{ label }}</th>
     </tr></thead>
     <tbody>
     {% for r in rows %}
     <tr>
-      <td class="num text-secondary">{{ r.rank }}</td>
+      <td class="si-num text-muted-foreground">{{ r.rank }}</td>
       <td>{{ r.player_name }}</td>
-      <td><span class="team-abbrev">{{ r.team_abbrev }}</span></td>
-      <td class="num">{{ r.g }}</td>
-      <td class="num">{{ r.pa }}</td>
-      <td class="num">{{ r.ab }}</td>
-      <td class="num">{{ r.h }}</td>
-      <td class="num">{{ r.hr }}</td>
-      <td class="num">{{ r.rbi }}</td>
-      <td class="num fw-bold">{{ fmt|format(r[key]) }}</td>
+      <td><span class="si-b">{{ r.team_abbrev }}</span></td>
+      <td class="si-num">{{ r.g }}</td>
+      <td class="si-num">{{ r.pa }}</td>
+      <td class="si-num">{{ r.ab }}</td>
+      <td class="si-num">{{ r.h }}</td>
+      <td class="si-num">{{ r.hr }}</td>
+      <td class="si-num">{{ r.rbi }}</td>
+      <td class="si-num font-semibold">{{ fmt|format(r[key]) }}</td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <div class="p-3 text-center text-secondary small">No qualifiers.</div>
+  <div class="p-4 text-center text-muted-foreground text-xs">No qualifiers.</div>
   {% endif %}
 </div>
 {% endmacro %}
 
 {% macro pit_table(label, rows, key, fmt) %}
-<div class="dense mb-3">
-  <div class="panel-title">{{ label }} · Top 10</div>
+<div class="si-block mb-4">
+  <div class="si-title">{{ label }} · Top 10</div>
   {% if rows %}
-  <table class="table table-sm dense-table mb-0">
+  <table class="table si-dense mb-0">
     <thead><tr>
-      <th class="num" style="width:24px">#</th><th>Player</th><th>Tm</th>
-      <th class="num">G</th><th class="num">W</th><th class="num">L</th>
-      <th class="num">Outs</th><th class="num">K</th><th class="num">BB</th>
-      <th class="num">{{ label }}</th>
+      <th class="si-num" style="width:24px">#</th><th>Player</th><th>Tm</th>
+      <th class="si-num">G</th><th class="si-num">W</th><th class="si-num">L</th>
+      <th class="si-num">Outs</th><th class="si-num">K</th><th class="si-num">BB</th>
+      <th class="si-num">{{ label }}</th>
     </tr></thead>
     <tbody>
     {% for r in rows %}
     <tr>
-      <td class="num text-secondary">{{ r.rank }}</td>
+      <td class="si-num text-muted-foreground">{{ r.rank }}</td>
       <td>{{ r.player_name }}</td>
-      <td><span class="team-abbrev">{{ r.team_abbrev }}</span></td>
-      <td class="num">{{ r.g }}</td>
-      <td class="num">{{ r.w }}</td>
-      <td class="num">{{ r.l }}</td>
-      <td class="num">{{ r.outs or 0 }}</td>
-      <td class="num">{{ r.k }}</td>
-      <td class="num">{{ r.bb }}</td>
-      <td class="num fw-bold">{{ fmt|format(r[key]) }}</td>
+      <td><span class="si-b">{{ r.team_abbrev }}</span></td>
+      <td class="si-num">{{ r.g }}</td>
+      <td class="si-num">{{ r.w }}</td>
+      <td class="si-num">{{ r.l }}</td>
+      <td class="si-num">{{ r.outs or 0 }}</td>
+      <td class="si-num">{{ r.k }}</td>
+      <td class="si-num">{{ r.bb }}</td>
+      <td class="si-num font-semibold">{{ fmt|format(r[key]) }}</td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <div class="p-3 text-center text-secondary small">No qualifiers.</div>
+  <div class="p-4 text-center text-muted-foreground text-xs">No qualifiers.</div>
   {% endif %}
 </div>
 {% endmacro %}
 
-<div class="row g-3">
-  <div class="col-lg-6">
-    <h5 class="text-secondary text-uppercase small">Batting Leaders</h5>
+<div class="grid grid-cols-12 gap-4">
+  <div class="col-span-12 lg:col-span-6">
+    <h5 class="text-muted-foreground text-xs">Batting Leaders</h5>
     {{ bat_table('AVG', batting.get('avg', []), 'avg', '%.3f') }}
     {{ bat_table('HR',  batting.get('hr',  []), 'hr',  '%d') }}
     {{ bat_table('RBI', batting.get('rbi', []), 'rbi', '%d') }}
@@ -211,8 +211,8 @@
     {{ bat_table('wRC+', batting.get('wrc_plus', []), 'wrc_plus', '%d') }}
     {% endif %}
   </div>
-  <div class="col-lg-6">
-    <h5 class="text-secondary text-uppercase small">Pitching Leaders</h5>
+  <div class="col-span-12 lg:col-span-6">
+    <h5 class="text-muted-foreground text-xs">Pitching Leaders</h5>
     {# Storage note: season_pitching_leaders reuses its `era` column to
        hold xRA values for go-forward archives, and `fip` for xRA.
        Old archived seasons keep their original ERA/FIP semantics. The
@@ -232,39 +232,39 @@
 </div>
 
 {% if season_auction or recon_trades or season_txs %}
-<hr class="my-4">
-<h4 class="text-uppercase small text-secondary mb-3">Economy &amp; Roster Moves</h4>
+<hr class="my-6">
+<h4 class="text-xs text-muted-foreground mb-4">Economy &amp; Roster Moves</h4>
 
 {% if season_auction %}
-<div class="dense mb-4">
-  <div class="panel-title">
+<div class="si-block mb-6">
+  <div class="si-title">
     Top 30 auction sales
-    <span class="text-secondary small ms-2">Vickrey-cleared bids — winner pays 2nd-highest + 1.</span>
+    <span class="text-muted-foreground text-xs ms-2">Vickrey-cleared bids — winner pays 2nd-highest + 1.</span>
   </div>
-  <table class="table table-sm dense-table sortable mb-0" style="font-size:.85rem">
+  <table class="table si-dense sortable mb-0" style="font-size:.85rem">
     <thead><tr>
-      <th class="num">#</th>
+      <th class="si-num">#</th>
       <th>Player</th>
       <th>Pos</th>
       <th>Won by</th>
-      <th class="num">Bid</th>
-      <th class="num" title="Runner-up's bid">2nd</th>
+      <th class="si-num">Bid</th>
+      <th class="si-num" title="Runner-up's bid">2nd</th>
       <th>Final owner</th>
     </tr></thead>
     <tbody>
       {% for r in season_auction %}
         <tr>
-          <td class="num text-secondary">{{ loop.index }}</td>
+          <td class="si-num text-muted-foreground">{{ loop.index }}</td>
           <td>{{ r.player_name or '—' }}</td>
           <td>{{ r.player_position or '—' }}</td>
-          <td>{% if r.winner_abbrev %}<span class="team-abbrev">{{ r.winner_abbrev }}</span>{% else %}<span class="text-secondary">unsold</span>{% endif %}</td>
-          <td class="num fw-bold">{% if r.winning_bid %}{{ r.winning_bid | money }}{% else %}—{% endif %}</td>
-          <td class="num text-secondary">{% if r.second_bid %}{{ r.second_bid | money }}{% else %}—{% endif %}</td>
+          <td>{% if r.winner_abbrev %}<span class="si-b">{{ r.winner_abbrev }}</span>{% else %}<span class="text-muted-foreground">unsold</span>{% endif %}</td>
+          <td class="si-num font-semibold">{% if r.winning_bid %}{{ r.winning_bid | money }}{% else %}—{% endif %}</td>
+          <td class="si-num text-muted-foreground">{% if r.second_bid %}{{ r.second_bid | money }}{% else %}—{% endif %}</td>
           <td>
             {% if r.traded_to_abbrev %}
-              <span style="color:var(--accent)" title="Sellback fired post-Vickrey">⇄ <span class="team-abbrev">{{ r.traded_to_abbrev }}</span></span>
-              <span class="text-secondary small ms-1">{{ r.trade_price | money }}</span>
-            {% else %}<span class="text-secondary small">—</span>{% endif %}
+              <span style="color:var(--accent)" title="Sellback fired post-Vickrey">⇄ <span class="si-b">{{ r.traded_to_abbrev }}</span></span>
+              <span class="text-muted-foreground text-xs ms-1">{{ r.trade_price | money }}</span>
+            {% else %}<span class="text-muted-foreground text-xs">—</span>{% endif %}
           </td>
         </tr>
       {% endfor %}
@@ -274,15 +274,15 @@
 {% endif %}
 
 {% if recon_trades %}
-<div class="dense mb-4">
-  <div class="panel-title">
+<div class="si-block mb-6">
+  <div class="si-title">
     Post-auction trade reconciliation
-    <span class="text-secondary small ms-2">
+    <span class="text-muted-foreground text-xs ms-2">
       Blockbuster / star-for-star / 3-cycle / surplus / arbitrage trades that
       fixed depth-chart pathologies the auction couldn't unwind.
     </span>
   </div>
-  <table class="table table-sm dense-table mb-0" style="font-size:.85rem">
+  <table class="table si-dense mb-0" style="font-size:.85rem">
     <thead><tr>
       <th>Date</th>
       <th>Trade</th>
@@ -290,14 +290,14 @@
     <tbody>
       {% for t in recon_trades %}
         <tr>
-          <td class="text-secondary small" style="white-space:nowrap">{{ t.date }}</td>
+          <td class="text-muted-foreground text-xs" style="white-space:nowrap">{{ t.date }}</td>
           <td>
             <div>{{ t.detail }}</div>
             {% if t.moves %}
-              <div class="text-secondary small mt-1">
+              <div class="text-muted-foreground text-xs mt-1">
                 Arrived:
                 {% for m in t.moves %}
-                  <span class="team-abbrev">{{ m.team_abbrev or '—' }}</span>
+                  <span class="si-b">{{ m.team_abbrev or '—' }}</span>
                   ← {{ m.player_name }}{% if not loop.last %} &nbsp;·&nbsp; {% endif %}
                 {% endfor %}
               </div>
@@ -311,17 +311,17 @@
 {% endif %}
 
 {% if season_txs %}
-<div class="dense mb-4">
-  <div class="panel-title">
+<div class="si-block mb-6">
+  <div class="si-title">
     Transactions log
-    <span class="text-secondary small ms-2">
+    <span class="text-muted-foreground text-xs ms-2">
       {% for et, n in tx_counts.items() %}
-        <span class="badge bg-secondary me-1">{{ n }} {{ et.replace('_', ' ') }}</span>
+        <span class="badge me-1" data-variant="secondary">{{ n }} {{ et.replace('_', ' ') }}</span>
       {% endfor %}
     </span>
   </div>
-  <div class="panel-body p-0" style="max-height:400px;overflow-y:auto">
-    <table class="table table-sm dense-table mb-0" style="font-size:.82rem">
+  <div class="p-0" style="max-height:400px;overflow-y:auto">
+    <table class="table si-dense mb-0" style="font-size:.82rem">
       <thead style="position:sticky;top:0;background:var(--bg)">
         <tr>
           <th>Date</th>
@@ -334,7 +334,7 @@
       <tbody>
         {% for tx in season_txs %}
           <tr>
-            <td class="text-secondary small" style="white-space:nowrap">{{ tx.game_date }}</td>
+            <td class="text-muted-foreground text-xs" style="white-space:nowrap">{{ tx.game_date }}</td>
             <td>
               {% set color = 'success' if tx.event_type in ('auction_sign','fa_sign','return') else
                              'info'    if tx.event_type in ('prospect_sign','college_sign') else
@@ -342,11 +342,11 @@
                              'danger'  if tx.event_type == 'injury' else
                              'primary' if tx.event_type == 'transfer' else
                              'secondary' %}
-              <span class="badge bg-{{ color }}">{{ tx.event_type.replace('_', ' ') }}</span>
+              <span class="badge bg-{{ color }}" data-variant="secondary">{{ tx.event_type.replace('_', ' ') }}</span>
             </td>
-            <td>{% if tx.team_abbrev %}<span class="team-abbrev">{{ tx.team_abbrev }}</span>{% else %}—{% endif %}</td>
+            <td>{% if tx.team_abbrev %}<span class="si-b">{{ tx.team_abbrev }}</span>{% else %}—{% endif %}</td>
             <td>{{ tx.player_name or '—' }}</td>
-            <td class="text-secondary small">{{ tx.detail }}</td>
+            <td class="text-muted-foreground text-xs">{{ tx.detail }}</td>
           </tr>
         {% endfor %}
       </tbody>

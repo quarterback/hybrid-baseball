@@ -1,0 +1,119 @@
+{# Top bar, section menu and phone bar. See docs/information-architecture.md
+   and docs/design-direction.md (Grid). Sim controls keep the ids and
+   data-sim hooks the script in base.html binds to. #}
+{% set ep = request.endpoint or '' %}
+{% set path = request.path %}
+{% set S = {
+  'Home': ['index'],
+  'Standings': ['standings', 'playoffs_view'],
+  'Results': ['schedule', 'sp_chart', 'game_detail', 'game', 'game_pbp', 'game_scorecard'],
+  'Players': ['players', 'player_detail', 'free_agents', 'compare'],
+  'Teams': ['teams', 'team_detail', 'team_rotation', 'team_hall_of_fame', 'team_edit_get'],
+  'Stats': ['leaders', 'stats_browse', 'team_stats', 'postseason_stats', 'analytics', 'distributions', 'o27i_home', 'o27i_leaders', 'player_o27i', 'o27i_advanced'],
+  'Competitions': ['youth_view', 'youth_team_view', 'youth_tournament_view', 'pro_worldcup_view', 'pro_worldcup_team_view', 'college_view', 'college_program_view', 'college_player_view', 'college_postseason_view', 'college_prospects'],
+  'League': ['league', 'transactions', 'auction_view', 'auction_live', 'economy_view', 'financials_view', 'gazette.view', 'audio.roundup_player'],
+  'History': ['seasons_index', 'season_detail', 'season_archive', 'hall_of_fame', 'hof_candidates', 'hof_settings', 'streaks_and_records'],
+  'Settings': ['league_edit_get', 'league_edit_post', 'saves_index', 'new_league_get', 'new_league_post', 'universe_new_get', 'universe_new_post', 'engine_settings'],
+  'Help': ['help_page', 'glossary']
+} %}
+{% set ns = namespace(section='') %}
+{% for name, eps in S.items() %}{% if ep in eps %}{% set ns.section = name %}{% endif %}{% endfor %}
+{% if path.startswith('/almanac') %}{% set ns.section = 'History' %}{% endif %}
+{% if path.startswith('/team') and not ns.section %}{% set ns.section = 'Teams' %}{% endif %}
+{% set section = ns.section %}
+
+{# label, endpoint, extra endpoints that also mark it current #}
+{% set SUB = {
+  'Standings': [('Divisions', 'standings', []), ('Playoffs', 'playoffs_view', [])],
+  'Results': [('Day', 'schedule', ['game_detail', 'game_pbp', 'game_scorecard']), ('Starting pitchers', 'sp_chart', [])],
+  'Players': [('Directory', 'players', ['player_detail']), ('Free agents', 'free_agents', []), ('Compare', 'compare', [])],
+  'Stats': [('Leaders', 'leaders', []), ('Player tables', 'stats_browse', []), ('Team tables', 'team_stats', []), ('Postseason', 'postseason_stats', []), ('Analysis', 'analytics', []), ('Distributions', 'distributions', []), ('O27 Index', 'o27i_home', ['o27i_leaders', 'player_o27i']), ('O27 Index advanced', 'o27i_advanced', [])],
+  'Competitions': [('Youth', 'youth_view', ['youth_team_view', 'youth_tournament_view']), ('College', 'college_view', ['college_program_view', 'college_player_view', 'college_postseason_view']), ('Prospects', 'college_prospects', []), ('Pro World Cup', 'pro_worldcup_view', ['pro_worldcup_team_view'])],
+  'League': [('Overview', 'league', []), ('Transactions', 'transactions', []), ('Auction', 'auction_view', ['auction_live']), ('Economy', 'economy_view', []), ('Financials', 'financials_view', []), ('Gazette', 'gazette.view', []), ('Radio', 'audio.roundup_player', [])],
+  'History': [('Seasons', 'seasons_index', ['season_detail', 'season_archive']), ('Hall of Fame', 'hall_of_fame', ['hof_candidates', 'hof_settings']), ('Streaks and records', 'streaks_and_records', [])],
+  'Settings': [('Saves', 'saves_index', []), ('New league', 'new_league_get', ['new_league_post']), ('Names and rules', 'league_edit_get', ['league_edit_post']), ('Engine', 'engine_settings', [])],
+  'Help': [('Quick start', 'help_page', []), ('Glossary', 'glossary', [])]
+} %}
+{% set PRIMARY = [('Home', 'index'), ('Standings', 'standings'), ('Results', 'schedule'), ('Players', 'players'), ('Teams', 'teams'), ('Stats', 'leaders')] %}
+{% set in_more = section in ('Competitions', 'League', 'History', 'Settings', 'Help') %}
+{% set chev %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>{% endset %}
+
+{% macro more_items() %}
+  {% for group in ('Competitions', 'League', 'History', 'Settings', 'Help') %}
+  <div role="group" aria-label="{{ group }}">
+    <div role="heading">{{ group }}</div>
+    {% for label, endpoint, also in SUB[group] %}
+    <a role="menuitem" href="{{ url_for(endpoint) }}"{% if ep == endpoint or ep in also %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    {% if group == 'History' %}<a role="menuitem" href="/almanac/"{% if path.startswith('/almanac') %} aria-current="page"{% endif %}>Almanac</a>{% endif %}
+  </div>
+  {% endfor %}
+{% endmacro %}
+
+<header class="si-top">
+  <a class="si-wm" href="{{ url_for('index') }}">Super Innings</a>
+  <nav class="si-nav" aria-label="Main">
+    {% for label, endpoint in PRIMARY %}
+    <a href="{{ url_for(endpoint) }}"{% if section == label %} class="on" aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    <div class="dropdown-menu" id="more-menu">
+      <button type="button" id="more-menu-trigger" aria-haspopup="menu" aria-controls="more-menu-menu" aria-expanded="false" class="si-navbtn{% if in_more %} on{% endif %}">{{ section if in_more else 'More' }} {{ chev }}</button>
+      <div id="more-menu-popover" data-popover aria-hidden="true">
+        <div role="menu" id="more-menu-menu" aria-labelledby="more-menu-trigger" class="si-more">{{ more_items() }}</div>
+      </div>
+    </div>
+  </nav>
+  <div class="si-right">
+  {% if nav_leagues and section not in ('Settings', 'Help') %}
+    <span class="si-scope">
+    <select id="navLeagueScope" class="select" aria-label="League"
+            onchange="var u=new URL(window.location.href);u.searchParams.set('league',this.value);window.location.assign(u.toString());">
+      <option value="all"{% if nav_league == 'all' %} selected{% endif %}>All leagues</option>
+      {% for lg in nav_leagues %}
+      <option value="{{ lg }}"{% if nav_league == lg %} selected{% endif %}>{{ lg }}</option>
+      {% endfor %}
+    </select>
+  </span>
+  {% endif %}
+    <a class="btn" data-variant="outline" href="/fantasy/">CapSpace</a>
+    <span class="si-date" id="sim-date-badge" data-date="{{ sim.current_date or '' }}">{% if sim.season_complete %}Season complete{% else %}{{ sim.current_date | longdate }}{% endif %}</span>
+    <div class="button-group" id="sim-controls">
+      <button type="button" class="btn" data-variant="primary" data-sim="today"{% if sim.season_complete %} disabled{% endif %}>Sim day</button>
+      <div class="dropdown-menu" id="sim-menu">
+        <button type="button" class="btn" data-variant="primary" data-size="icon" id="sim-menu-trigger" aria-haspopup="menu" aria-controls="sim-menu-menu" aria-expanded="false" aria-label="Sim a week, a month or the season"{% if sim.season_complete %} disabled{% endif %}>{{ chev }}</button>
+        <div id="sim-menu-popover" data-popover aria-hidden="true" data-align="end">
+          <div role="menu" id="sim-menu-menu" aria-labelledby="sim-menu-trigger">
+            <a role="menuitem" href="#" data-sim="week">Sim week</a>
+            <a role="menuitem" href="#" data-sim="month">Sim to end of month</a>
+            <a role="menuitem" href="#" data-sim="all-star">Sim to All-Star break{% if sim.all_star_date %}, {{ sim.all_star_date | longdate }}{% endif %}</a>
+            <a role="menuitem" href="#" data-sim="season">Sim to end of season</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+{% if SUB.get(section) %}
+<nav class="si-sub" aria-label="{{ section or 'Section' }}">
+  {% for label, endpoint, also in SUB.get(section, []) %}
+  <a href="{{ url_for(endpoint) }}"{% if ep == endpoint or ep in also %} class="on" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  {% if section == 'History' %}<a href="/almanac/"{% if path.startswith('/almanac') %} class="on"{% endif %}>Almanac</a>{% endif %}
+</nav>
+{% endif %}
+
+<nav class="si-bot" aria-label="Main">
+  {% for label, endpoint in PRIMARY[:4] %}
+  <a href="{{ url_for(endpoint) }}"{% if section == label %} class="on" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  <div class="dropdown-menu{% if in_more or section in ('Teams', 'Stats') %} on{% endif %}" id="more-bot">
+    <button type="button" id="more-bot-trigger" aria-haspopup="menu" aria-controls="more-bot-menu" aria-expanded="false">More</button>
+    <div id="more-bot-popover" data-popover aria-hidden="true" data-side="top" data-align="end">
+      <div role="menu" id="more-bot-menu" aria-labelledby="more-bot-trigger" class="si-more">
+        <div role="group" aria-label="Sections"><a role="menuitem" href="{{ url_for('teams') }}">Teams</a><a role="menuitem" href="{{ url_for('leaders') }}">Stats</a></div>
+        {{ more_items() }}
+      </div>
+    </div>
+  </div>
+</nav>

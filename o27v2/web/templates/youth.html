@@ -10,36 +10,36 @@
   </span>
 {%- endmacro %}
 
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-center mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">O27 Youth League</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">O27 Youth League</h1>
+    <div class="text-muted-foreground text-xs">
       48 national teams, ages 14–19, 48-player rosters (full substitution-economy shape: starters, backups, jokers, PR/PH specialists, pitchers + reserves). Players who turn 20 graduate to the pro free-agent pool at season rollover.
       <br>
       <em>You see recruiting stars + observed tournament stats only — true potential is hidden, the way real prospect evaluation works.</em>
     </div>
   </div>
-  <div class="d-flex flex-wrap gap-2">
+  <div class="flex flex-wrap gap-2">
     {% if teams %}
-      <a class="btn btn-sm btn-outline-warning" href="{{ url_for('youth_tournament_view') }}" title="48 nations: group stage + knockout bracket">
+      <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('youth_tournament_view') }}" title="48 nations: group stage + knockout bracket">
         World Cup 🏆
       </a>
-      <a class="btn btn-sm btn-outline-warning" href="{{ url_for('youth_frontier_view') }}" title="16 emerging nations: group stage + 8-team knockout">
+      <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('youth_frontier_view') }}" title="16 emerging nations: group stage + 8-team knockout">
         Frontier Cup 🥎
       </a>
-      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('youth_graduates_view') }}" title="Players who graduated into the pro pool">
+      <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('youth_graduates_view') }}" title="Players who graduated into the pro pool">
         Graduates →
       </a>
-      <form method="post" action="{{ url_for('api_youth_bulk_import') }}" class="d-inline"
+      <form method="post" action="{{ url_for('api_youth_bulk_import') }}" class="inline"
             onsubmit="return confirm('Push all 17-19 year old youth players into the pro FA pool now? They become available for the next auction / FA signing round. Same end state as natural age-out graduation.');">
-        <button class="btn btn-sm btn-success" type="submit"
+        <button class="btn" data-variant="primary" data-size="sm" type="submit"
                 title="Bulk-import every age-eligible youth player into the pro free-agent pool. Skips the natural age-out cycle.">
           Import to pro FA pool
         </button>
       </form>
     {% endif %}
     {% if not teams %}
-    <button id="youth-seed-btn" class="btn btn-sm btn-warning"
+    <button id="youth-seed-btn" class="btn" data-variant="outline" data-size="sm"
             title="Attach the youth league to this save (one-time)">
       Attach Youth League
     </button>
@@ -48,31 +48,31 @@
 </div>
 
 {% if not teams %}
-<div class="dense" style="padding:18px;text-align:center">
-  <div class="text-secondary mb-2">Youth tables are empty. Attach the league to start watching prospects develop.</div>
-  <div class="small text-secondary">
+<div class="si-block" style="padding:18px;text-align:center">
+  <div class="text-muted-foreground mb-2">Youth tables are empty. Attach the league to start watching prospects develop.</div>
+  <div class="text-xs text-muted-foreground">
     (New leagues created via <strong>+ League</strong> after this feature shipped get the youth league attached automatically.)
   </div>
 </div>
 {% else %}
 
-<div class="dense mb-4">
-  <div class="panel-title">National teams (by region)</div>
+<div class="si-block mb-6">
+  <div class="si-title">National teams (by region)</div>
   {% for region, region_teams in region_groups %}
-  <div class="mb-3">
-    <div class="px-2 py-1 small text-secondary text-uppercase"
+  <div class="mb-4">
+    <div class="px-2 py-1 text-xs text-muted-foreground"
          style="letter-spacing:.06em;background:var(--bg-soft);border-bottom:1px solid var(--border-soft)">
-      {{ region }} <span class="text-secondary" style="font-weight:400">· {{ region_teams|length }}</span>
+      {{ region }} <span class="text-muted-foreground" style="font-weight:400">· {{ region_teams|length }}</span>
     </div>
-    <table class="table table-sm dense-table sortable mb-0">
+    <table class="table si-dense sortable mb-0">
       <thead><tr>
         <th>Country</th>
-        <th class="num">Roster</th>
-        <th class="num">Avg age</th>
-        <th class="num" title="Avg recruiting-star rating across the roster">Avg ★</th>
-        <th class="num" title="Count of 4★ and 5★ players on the roster">4★+ recruits</th>
-        <th class="num">W</th>
-        <th class="num">L</th>
+        <th class="si-num">Roster</th>
+        <th class="si-num">Avg age</th>
+        <th class="si-num" title="Avg recruiting-star rating across the roster">Avg ★</th>
+        <th class="si-num" title="Count of 4★ and 5★ players on the roster">4★+ recruits</th>
+        <th class="si-num">W</th>
+        <th class="si-num">L</th>
         <th></th>
       </tr></thead>
       <tbody>
@@ -80,17 +80,17 @@
         <tr>
           <td>
             <a href="{{ url_for('youth_team_view', team_id=t.id) }}">
-              <span class="team-abbrev">{{ t.abbrev }}</span>
+              <span class="si-b">{{ t.abbrev }}</span>
               <span class="ms-1">{{ t.name }}</span>
             </a>
           </td>
-          <td class="num">{{ t.roster_size or 0 }}</td>
-          <td class="num">{{ t.avg_age if t.avg_age is not none else '—' }}</td>
-          <td class="num">{{ t.avg_stars if t.avg_stars is not none else '—' }}</td>
-          <td class="num">{{ t.top_stars_count or 0 }}</td>
-          <td class="num strk-w">{{ t.w or 0 }}</td>
-          <td class="num strk-l">{{ t.l or 0 }}</td>
-          <td><a href="{{ url_for('youth_team_view', team_id=t.id) }}" class="small">Roster →</a></td>
+          <td class="si-num">{{ t.roster_size or 0 }}</td>
+          <td class="si-num">{{ t.avg_age if t.avg_age is not none else '—' }}</td>
+          <td class="si-num">{{ t.avg_stars if t.avg_stars is not none else '—' }}</td>
+          <td class="si-num">{{ t.top_stars_count or 0 }}</td>
+          <td class="si-num si-win">{{ t.w or 0 }}</td>
+          <td class="si-num si-loss">{{ t.l or 0 }}</td>
+          <td><a href="{{ url_for('youth_team_view', team_id=t.id) }}" class="text-xs">Roster →</a></td>
         </tr>
       {% endfor %}
       </tbody>
@@ -99,115 +99,115 @@
   {% endfor %}
 </div>
 
-<div class="dense mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-2">
-    <div class="panel-title mb-0">Top 25 prospects</div>
-    <div class="btn-group btn-group-sm" role="group">
+<div class="si-block mb-6">
+  <div class="flex justify-between items-center mb-2">
+    <div class="si-title mb-0">Top 25 prospects</div>
+    <div class="button-group" role="group">
       {% for opt, label in [('bat', 'Hitters'), ('arm', 'Pitchers'), ('stars', 'By stars')] %}
-      <a class="btn btn-sm {% if archetype == opt %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+      <a class="btn" data-variant="{% if archetype == opt %}secondary{% else %}outline{% endif %}"{% if archetype == opt %} aria-current="true"{% endif %} data-size="sm"
          href="{{ url_for('youth_view', archetype=opt) }}">{{ label }}</a>
       {% endfor %}
     </div>
   </div>
 
   {% if archetype == 'arm' %}
-    <table class="table table-sm dense-table sortable mb-0">
+    <table class="table si-dense sortable mb-0">
       <thead><tr>
-        <th class="num">#</th>
+        <th class="si-num">#</th>
         <th>Player</th>
         <th>Team</th>
-        <th class="num">Age</th>
+        <th class="si-num">Age</th>
         <th>Pos</th>
         <th>Recruit</th>
-        <th class="num">G</th>
-        <th class="num" title="Outs recorded across the tournament">OUT</th>
-        <th class="num">K</th>
-        <th class="num">BB</th>
-        <th class="num">ER</th>
+        <th class="si-num">G</th>
+        <th class="si-num" title="Outs recorded across the tournament">OUT</th>
+        <th class="si-num">K</th>
+        <th class="si-num">BB</th>
+        <th class="si-num">ER</th>
       </tr></thead>
       <tbody>
       {% for p in prospects %}
         <tr>
-          <td class="num text-secondary">{{ loop.index }}</td>
-          <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-secondary small">({{ p.country }})</span>{% endif %}</td>
-          <td><span class="team-abbrev">{{ p.team_abbrev }}</span> <span class="text-secondary small">{{ p.team_name }}</span></td>
-          <td class="num">{{ p.age }}</td>
+          <td class="si-num text-muted-foreground">{{ loop.index }}</td>
+          <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-muted-foreground text-xs">({{ p.country }})</span>{% endif %}</td>
+          <td><span class="si-b">{{ p.team_abbrev }}</span> <span class="text-muted-foreground text-xs">{{ p.team_name }}</span></td>
+          <td class="si-num">{{ p.age }}</td>
           <td>{{ p.position }}</td>
           <td>{{ stars(p.recruit_stars) }}</td>
-          <td class="num">{{ p.appearances }}</td>
-          <td class="num">{{ p.outs }}</td>
-          <td class="num fw-bold">{{ p.k }}</td>
-          <td class="num">{{ p.bb }}</td>
-          <td class="num">{{ p.er }}</td>
+          <td class="si-num">{{ p.appearances }}</td>
+          <td class="si-num">{{ p.outs }}</td>
+          <td class="si-num font-semibold">{{ p.k }}</td>
+          <td class="si-num">{{ p.bb }}</td>
+          <td class="si-num">{{ p.er }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   {% elif archetype == 'stars' %}
-    <table class="table table-sm dense-table sortable mb-0">
+    <table class="table si-dense sortable mb-0">
       <thead><tr>
-        <th class="num">#</th>
+        <th class="si-num">#</th>
         <th>Player</th>
         <th>Team</th>
-        <th class="num">Age</th>
+        <th class="si-num">Age</th>
         <th>Pos</th>
         <th>Recruit</th>
       </tr></thead>
       <tbody>
       {% for p in prospects %}
         <tr>
-          <td class="num text-secondary">{{ loop.index }}</td>
-          <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-secondary small">({{ p.country }})</span>{% endif %}</td>
-          <td><span class="team-abbrev">{{ p.team_abbrev }}</span> <span class="text-secondary small">{{ p.team_name }}</span></td>
-          <td class="num">{{ p.age }}</td>
-          <td>{{ p.position }}{% if p.is_joker %} <span class="text-secondary small">(J)</span>{% endif %}</td>
+          <td class="si-num text-muted-foreground">{{ loop.index }}</td>
+          <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-muted-foreground text-xs">({{ p.country }})</span>{% endif %}</td>
+          <td><span class="si-b">{{ p.team_abbrev }}</span> <span class="text-muted-foreground text-xs">{{ p.team_name }}</span></td>
+          <td class="si-num">{{ p.age }}</td>
+          <td>{{ p.position }}{% if p.is_joker %} <span class="text-muted-foreground text-xs">(J)</span>{% endif %}</td>
           <td>{{ stars(p.recruit_stars) }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   {% else %}
-    <table class="table table-sm dense-table sortable mb-0">
+    <table class="table si-dense sortable mb-0">
       <thead><tr>
-        <th class="num">#</th>
+        <th class="si-num">#</th>
         <th>Player</th>
         <th>Team</th>
-        <th class="num">Age</th>
+        <th class="si-num">Age</th>
         <th>Pos</th>
         <th>Recruit</th>
-        <th class="num">PA</th>
-        <th class="num">AB</th>
-        <th class="num">H</th>
-        <th class="num">HR</th>
-        <th class="num">RBI</th>
-        <th class="num">BB</th>
-        <th class="num">K</th>
-        <th class="num" title="hits / AB">AVG</th>
+        <th class="si-num">PA</th>
+        <th class="si-num">AB</th>
+        <th class="si-num">H</th>
+        <th class="si-num">HR</th>
+        <th class="si-num">RBI</th>
+        <th class="si-num">BB</th>
+        <th class="si-num">K</th>
+        <th class="si-num" title="hits / AB">AVG</th>
       </tr></thead>
       <tbody>
       {% for p in prospects %}
         {% set avg = (p.h / p.ab) if p.ab else 0 %}
         <tr>
-          <td class="num text-secondary">{{ loop.index }}</td>
-          <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-secondary small">({{ p.country }})</span>{% endif %}</td>
-          <td><span class="team-abbrev">{{ p.team_abbrev }}</span> <span class="text-secondary small">{{ p.team_name }}</span></td>
-          <td class="num">{{ p.age }}</td>
-          <td>{{ p.position }}{% if p.is_joker %} <span class="text-secondary small">(J)</span>{% endif %}</td>
+          <td class="si-num text-muted-foreground">{{ loop.index }}</td>
+          <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-muted-foreground text-xs">({{ p.country }})</span>{% endif %}</td>
+          <td><span class="si-b">{{ p.team_abbrev }}</span> <span class="text-muted-foreground text-xs">{{ p.team_name }}</span></td>
+          <td class="si-num">{{ p.age }}</td>
+          <td>{{ p.position }}{% if p.is_joker %} <span class="text-muted-foreground text-xs">(J)</span>{% endif %}</td>
           <td>{{ stars(p.recruit_stars) }}</td>
-          <td class="num">{{ p.pa }}</td>
-          <td class="num">{{ p.ab }}</td>
-          <td class="num fw-bold">{{ p.h }}</td>
-          <td class="num">{{ p.hr }}</td>
-          <td class="num">{{ p.rbi }}</td>
-          <td class="num">{{ p.bb }}</td>
-          <td class="num">{{ p.k }}</td>
-          <td class="num">{% if p.ab %}.{{ '%03d' | format((avg * 1000) | int) }}{% else %}—{% endif %}</td>
+          <td class="si-num">{{ p.pa }}</td>
+          <td class="si-num">{{ p.ab }}</td>
+          <td class="si-num font-semibold">{{ p.h }}</td>
+          <td class="si-num">{{ p.hr }}</td>
+          <td class="si-num">{{ p.rbi }}</td>
+          <td class="si-num">{{ p.bb }}</td>
+          <td class="si-num">{{ p.k }}</td>
+          <td class="si-num">{% if p.ab %}.{{ '%03d' | format((avg * 1000) | int) }}{% else %}—{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
     {% if not prospects %}
-    <div class="text-secondary small p-2">No tournament games played yet — run the youth tournament to populate this list.</div>
+    <div class="text-muted-foreground text-xs p-2">No tournament games played yet — run the youth tournament to populate this list.</div>
     {% endif %}
   {% endif %}
 </div>

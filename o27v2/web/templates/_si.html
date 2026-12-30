@@ -1,0 +1,50 @@
+{# Shared pieces for pages built on the grid. See docs/design-direction.md. #}
+{% macro club(t_id, abbrev, name, strong=false) -%}
+<a href="{{ url_for('team_detail', team_id=t_id) }}"{% if strong %} class="si-b"{% endif %}><i class="si-sq" style="background:{{ abbrev | club_color }}"></i>{{ name }}</a>
+{%- endmacro %}
+
+{% macro division(name, teams, extras, win_pct, gb, full=false, linked=true) %}
+<table class="table">
+  <thead><tr>
+    <th class="si-h" scope="col">{% if linked %}<a href="{{ url_for('standings') }}">{{ name }}</a>{% else %}{{ name }}{% endif %}</th>
+    <th class="si-n" scope="col">W</th><th class="si-n" scope="col">L</th><th class="si-n si-w" scope="col">Pct</th><th class="si-n" scope="col">GB</th>
+    <th class="si-n si-o2" scope="col">RF</th><th class="si-n si-o2" scope="col">RA</th><th class="si-n si-o2" scope="col">Diff</th>
+    {% if full %}<th class="si-n si-w si-o2" scope="col">Home</th><th class="si-n si-w si-o2" scope="col">Away</th><th class="si-n si-w si-o3" scope="col">Last 10</th><th class="si-n si-w si-o3" scope="col">Streak</th><th class="si-n si-w si-o2" scope="col" title="Record expected from runs scored and allowed">Expected</th>{% endif %}
+  </tr></thead>
+  <tbody>
+  {% set leader = teams[0] %}
+  {% for t in teams %}{% set ex = extras.get(t.id, {}) %}
+    <tr>
+      <td>{{ club(t.id, t.abbrev, t.name) }}</td>
+      <td class="si-n">{{ t.wins }}</td><td class="si-n">{{ t.losses }}</td>
+      <td class="si-n si-w">{{ (t.wins / (t.wins + t.losses)) | pct3 if t.wins + t.losses else '' }}</td>
+      <td class="si-n">{{ '' if loop.first else gb(leader, t) | replace('—', '') }}</td>
+      <td class="si-n si-o2">{{ ex.rs }}</td><td class="si-n si-o2">{{ ex.ra }}</td>
+      <td class="si-n si-o2">{% if ex.diff %}{{ '+' if ex.diff > 0 else '−' }}{{ ex.diff | abs }}{% else %}0{% endif %}</td>
+      {% if full %}<td class="si-n si-w si-o2">{{ ex.home }}</td><td class="si-n si-w si-o2">{{ ex.away }}</td><td class="si-n si-w si-o3">{{ ex.l10 }}</td><td class="si-n si-w si-o3">{{ ex.streak }}</td><td class="si-n si-w si-o2">{{ ex.pyth_wl }}</td>{% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{# Segmented control that swaps panes on one page. Buttons carry data-view,
+   panes carry data-pane. The choice is kept in the address as ?view=. #}
+{% macro view_switch(default) %}
+<script>
+(function () {
+  var btns = document.querySelectorAll('[data-view]'), panes = document.querySelectorAll('[data-pane]');
+  function show(v, write) {
+    btns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === v ? 'true' : 'false'); });
+    panes.forEach(function (p) { p.hidden = p.dataset.pane !== v; });
+    if (write) { var u = new URL(location.href); if (v === '{{ default }}') u.searchParams.delete('view'); else u.searchParams.set('view', v); history.replaceState(null, '', u); }
+    window.dispatchEvent(new Event('resize'));
+  }
+  btns.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.view, true); }); });
+  var want = new URL(location.href).searchParams.get('view');
+  if (want && document.querySelector('[data-pane="' + want + '"]')) show(want, false);
+})();
+</script>
+{% endmacro %}
+
+{% macro field(label) %}<div class="si-fx">{{ label }}<span>{{ caller() }}</span></div>{% endmacro %}

@@ -1,44 +1,44 @@
 {% extends "base.html" %}
 {% block title %}Pro World Cup{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-center mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-0">Pro World Cup{% if season %} — Season {{ season }}{% endif %}</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-0">Pro World Cup{% if season %} — Season {{ season }}{% endif %}</h1>
+    <div class="text-muted-foreground text-xs">
       Regional qualifying + intercontinental playoff → 32-nation group stage → 16-team knockout. Pros play for their birth country (or a heritage call-up via secondary nationality).
     </div>
   </div>
-  <div class="d-flex flex-wrap gap-2">
+  <div class="flex flex-wrap gap-2">
     {% if not summary %}
-      <button id="init-btn" class="btn btn-warning btn-sm">Start Qualifying</button>
+      <button id="init-btn" class="btn" data-variant="outline" data-size="sm">Start Qualifying</button>
     {% else %}
-      <button id="reset-btn" class="btn btn-outline-danger btn-sm">Reset & Re-run</button>
+      <button id="reset-btn" class="btn" data-variant="outline" data-size="sm">Reset & Re-run</button>
       {% if summary.phase == 'qualifying' %}
-        <button id="advance-btn" class="btn btn-warning btn-sm">Run Qualifying + Playoff → Lock 32</button>
+        <button id="advance-btn" class="btn" data-variant="outline" data-size="sm">Run Qualifying + Playoff → Lock 32</button>
       {% elif summary.phase == 'rosters' %}
-        <button id="auto-all-btn" class="btn btn-outline-warning btn-sm">Auto-fill All Rosters</button>
-        <button id="run-btn" class="btn btn-warning btn-sm">Lock Rosters & Run Tournament</button>
+        <button id="auto-all-btn" class="btn" data-variant="outline" data-size="sm">Auto-fill All Rosters</button>
+        <button id="run-btn" class="btn" data-variant="outline" data-size="sm">Lock Rosters & Run Tournament</button>
       {% elif summary.phase == 'tournament' %}
-        <button id="run-btn" class="btn btn-warning btn-sm">Continue Tournament</button>
+        <button id="run-btn" class="btn" data-variant="outline" data-size="sm">Continue Tournament</button>
       {% endif %}
     {% endif %}
   </div>
 </div>
 
 {% if not summary %}
-  <div class="dense" style="padding:18px;text-align:center">
-    <div class="text-secondary">No World Cup has been started for this season yet. Click <strong>Start Qualifying</strong> to seed the regional groups from the eligible pro pool.</div>
+  <div class="si-block" style="padding:18px;text-align:center">
+    <div class="text-muted-foreground">No World Cup has been started for this season yet. Click <strong>Start Qualifying</strong> to seed the regional groups from the eligible pro pool.</div>
   </div>
 {% else %}
 
   {% if summary.champion %}
-  <div class="dense mb-4" style="padding:14px;background:rgba(255,193,7,.10);border-left:3px solid #f0c024">
-    <div class="d-flex align-items-center gap-3">
+  <div class="si-block mb-6" style="padding:14px;background:rgba(255,193,7,.10);border-left:3px solid #f0c024">
+    <div class="flex items-center gap-4">
       <div style="font-size:1.6rem">🏆</div>
       <div>
-        <div class="text-secondary small">CHAMPION — Season {{ summary.season }}</div>
+        <div class="text-muted-foreground text-xs">CHAMPION — Season {{ summary.season }}</div>
         <div style="font-size:1.15rem;font-weight:700">
-          <span class="team-abbrev">{{ summary.champion.abbrev }}</span>
+          <span class="si-b">{{ summary.champion.abbrev }}</span>
           {{ summary.champion.name }}
         </div>
       </div>
@@ -47,19 +47,19 @@
   {% endif %}
 
   {# ---- Phase indicator chips ---- #}
-  <div class="dense mb-4" style="padding:10px 14px">
-    <div class="d-flex gap-2 align-items-center small flex-wrap">
+  <div class="si-block mb-6" style="padding:10px 14px">
+    <div class="flex gap-2 items-center text-xs flex-wrap">
       {% set phase = summary.phase %}
       {% for code, label in [('qualifying','Qualifying'),('rosters','Rosters'),('tournament','Tournament'),('complete','Complete')] %}
         {% set order = ['qualifying','rosters','tournament','complete'] %}
         {% set done = order.index(code) < order.index(phase) %}
         {% set active = code == phase %}
-        <span class="badge {% if active %}bg-warning text-dark{% elif done %}bg-success{% else %}bg-secondary{% endif %}">
+        <span class="badge {% if active %} text-foreground{% elif done %}{% else %}{% endif %}" data-variant="secondary">
           {% if done %}✓ {% endif %}{{ label }}
         </span>
-        {% if not loop.last %}<span class="text-secondary">→</span>{% endif %}
+        {% if not loop.last %}<span class="text-muted-foreground">→</span>{% endif %}
       {% endfor %}
-      <span class="text-secondary ms-auto">{{ summary.qualified_count }} of 32 nations qualified</span>
+      <span class="text-muted-foreground ms-auto">{{ summary.qualified_count }} of 32 nations qualified</span>
     </div>
   </div>
 
@@ -67,40 +67,40 @@
      Qualifying — per-region standings tables
      ============================================================ #}
   {% if summary.qualifying_groups %}
-  <div class="dense mb-4">
-    <div class="panel-title">Regional qualifying</div>
-    <div class="text-secondary small mb-2">
+  <div class="si-block mb-6">
+    <div class="si-title">Regional qualifying</div>
+    <div class="text-muted-foreground text-xs mb-2">
       Single round-robin per region. Top of the line qualifies directly; the best non-qualifiers drop into the intercontinental playoff for the last 4 berths of the 32-nation main bracket.
     </div>
-    <div class="row g-3">
+    <div class="grid grid-cols-12 gap-4">
       {% for block in summary.qualifying_groups %}
-      <div class="col-md-6 col-lg-3">
-        <div class="panel" style="padding:10px 12px;height:100%">
-          <div class="fw-bold mb-2 d-flex justify-content-between">
+      <div class="col-span-12 md:col-span-6 lg:col-span-3">
+        <div class="si-block" style="padding:10px 12px;height:100%">
+          <div class="font-semibold mb-2 flex justify-between">
             <span>{{ block.region }}</span>
-            <span class="text-secondary small">Top {{ block.quota }} advance</span>
+            <span class="text-muted-foreground text-xs">Top {{ block.quota }} advance</span>
           </div>
-          <table class="table table-sm dense-table mb-0" style="font-size:.82rem">
+          <table class="table si-dense mb-0" style="font-size:.82rem">
             <thead><tr>
-              <th class="num">#</th>
+              <th class="si-num">#</th>
               <th>Nation</th>
-              <th class="num">W</th>
-              <th class="num">L</th>
-              <th class="num">±</th>
+              <th class="si-num">W</th>
+              <th class="si-num">L</th>
+              <th class="si-num">±</th>
             </tr></thead>
             <tbody>
               {% for r in block.rows %}
                 {% set seed = loop.index %}
-                <tr class="{% if r.qualified %}strk-w{% endif %}">
-                  <td class="num">{{ seed }}</td>
+                <tr class="{% if r.qualified %}si-win{% endif %}">
+                  <td class="si-num">{{ seed }}</td>
                   <td>
-                    <span class="team-abbrev">{{ r.abbrev }}</span>
-                    <span class="text-secondary small ms-1">{{ r.name }}</span>
-                    {% if r.qualified %}<span class="text-success ms-1">✓</span>{% endif %}
+                    <span class="si-b">{{ r.abbrev }}</span>
+                    <span class="text-muted-foreground text-xs ms-1">{{ r.name }}</span>
+                    {% if r.qualified %}<span class="si-win ms-1">✓</span>{% endif %}
                   </td>
-                  <td class="num">{{ r.w }}</td>
-                  <td class="num">{{ r.l }}</td>
-                  <td class="num">{{ r.rs - r.ra }}</td>
+                  <td class="si-num">{{ r.w }}</td>
+                  <td class="si-num">{{ r.l }}</td>
+                  <td class="si-num">{{ r.rs - r.ra }}</td>
                 </tr>
                 {% if seed == block.quota and block.rows|length > block.quota %}
                   <tr><td colspan="5" style="border-top:1px dashed var(--ink-muted);padding:1px 0"></td></tr>
@@ -120,26 +120,26 @@
      ============================================================ #}
   {% set playoff_games = summary.by_phase.get('playoff') %}
   {% if playoff_games %}
-  <div class="dense mb-4">
-    <div class="panel-title">Intercontinental playoff</div>
-    <div class="text-secondary small mb-2">
+  <div class="si-block mb-6">
+    <div class="si-title">Intercontinental playoff</div>
+    <div class="text-muted-foreground text-xs mb-2">
       The best non-qualifiers across all regions play off for the final 4 berths. Winners advance to the 32-nation bracket.
     </div>
-    <table class="table table-sm dense-table mb-0">
-      <thead><tr><th>Match</th><th class="num">Score</th><th>Winner</th><th></th></tr></thead>
+    <table class="table si-dense mb-0">
+      <thead><tr><th>Match</th><th class="si-num">Score</th><th>Winner</th><th></th></tr></thead>
       <tbody>
       {% for g in playoff_games %}
         <tr>
           <td>
-            <span class="team-abbrev">{{ g.home_abbrev }}</span> {{ g.home_name }}
-            <span class="text-secondary mx-2">vs</span>
-            <span class="team-abbrev">{{ g.away_abbrev }}</span> {{ g.away_name }}
+            <span class="si-b">{{ g.home_abbrev }}</span> {{ g.home_name }}
+            <span class="text-muted-foreground mx-2">vs</span>
+            <span class="si-b">{{ g.away_abbrev }}</span> {{ g.away_name }}
           </td>
-          <td class="num">{% if g.played %}{{ g.home_score }}–{{ g.away_score }}{% else %}—{% endif %}</td>
+          <td class="si-num">{% if g.played %}{{ g.home_score }}–{{ g.away_score }}{% else %}—{% endif %}</td>
           <td>
-            {% if g.played %}<strong>{% if g.winner_wc_team_id == g.home_wc_team_id %}{{ g.home_abbrev }}{% else %}{{ g.away_abbrev }}{% endif %}</strong>{% else %}<span class="text-secondary">—</span>{% endif %}
+            {% if g.played %}<strong>{% if g.winner_wc_team_id == g.home_wc_team_id %}{{ g.home_abbrev }}{% else %}{{ g.away_abbrev }}{% endif %}</strong>{% else %}<span class="text-muted-foreground">—</span>{% endif %}
           </td>
-          <td>{% if g.played %}<a class="small" href="{{ url_for('pro_worldcup_game_view', game_id=g.id) }}">Box →</a>{% endif %}</td>
+          <td>{% if g.played %}<a class="text-xs" href="{{ url_for('pro_worldcup_game_view', game_id=g.id) }}">Box →</a>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -151,27 +151,27 @@
      Qualified nations + roster status (Rosters phase or later)
      ============================================================ #}
   {% if summary.phase in ('rosters', 'tournament', 'complete') and summary.qualified_teams %}
-  <div class="dense mb-4">
-    <div class="panel-title">National rosters</div>
-    <div class="text-secondary small mb-2">
+  <div class="si-block mb-6">
+    <div class="si-title">National rosters</div>
+    <div class="text-muted-foreground text-xs mb-2">
       {% if summary.rosters_locked %}
         Rosters were locked when the tournament started.
       {% else %}
         Auto-picked rosters are in place. Click into a nation to swap players before locking.
       {% endif %}
     </div>
-    <div class="row g-2">
+    <div class="grid grid-cols-12 gap-4">
       {% for t in summary.qualified_teams %}
-        <div class="col-md-4 col-lg-3">
+        <div class="col-span-12 md:col-span-4 lg:col-span-3">
           <a href="{{ url_for('pro_worldcup_team_view', wc_team_id=t.id) }}"
-             class="panel d-block text-decoration-none"
+             class="si-block block no-underline"
              style="padding:8px 10px">
-            <div class="d-flex justify-content-between align-items-center">
+            <div class="flex justify-between items-center">
               <div>
-                <span class="team-abbrev">{{ t.abbrev }}</span>
+                <span class="si-b">{{ t.abbrev }}</span>
                 <span class="ms-1">{{ t.name }}</span>
               </div>
-              <span class="text-secondary small">{{ t.region }}</span>
+              <span class="text-muted-foreground text-xs">{{ t.region }}</span>
             </div>
           </a>
         </div>
@@ -184,38 +184,38 @@
      Main group stage standings
      ============================================================ #}
   {% if summary.main_groups %}
-  <div class="dense mb-4">
-    <div class="panel-title">Group stage</div>
-    <div class="row g-3">
+  <div class="si-block mb-6">
+    <div class="si-title">Group stage</div>
+    <div class="grid grid-cols-12 gap-4">
       {% for grp in summary.main_groups %}
-      <div class="col-md-6 col-lg-3">
-        <div class="panel" style="padding:10px 12px;height:100%">
-          <div class="fw-bold mb-2">Group {{ grp.group_letter }}</div>
-          <table class="table table-sm dense-table mb-0" style="font-size:.82rem">
+      <div class="col-span-12 md:col-span-6 lg:col-span-3">
+        <div class="si-block" style="padding:10px 12px;height:100%">
+          <div class="font-semibold mb-2">Group {{ grp.group_letter }}</div>
+          <table class="table si-dense mb-0" style="font-size:.82rem">
             <thead><tr>
-              <th class="num">#</th>
+              <th class="si-num">#</th>
               <th>Nation</th>
-              <th class="num">W</th>
-              <th class="num">L</th>
-              <th class="num">±</th>
+              <th class="si-num">W</th>
+              <th class="si-num">L</th>
+              <th class="si-num">±</th>
             </tr></thead>
             <tbody>
               {% for r in grp.rows %}
                 {% set seed = loop.index %}
-                <tr class="{% if seed <= 2 %}strk-w{% endif %}">
-                  <td class="num">{{ seed }}</td>
+                <tr class="{% if seed <= 2 %}si-win{% endif %}">
+                  <td class="si-num">{{ seed }}</td>
                   <td>
-                    <span class="team-abbrev">{{ r.abbrev }}</span>
-                    <span class="text-secondary small ms-1">{{ r.name }}</span>
+                    <span class="si-b">{{ r.abbrev }}</span>
+                    <span class="text-muted-foreground text-xs ms-1">{{ r.name }}</span>
                   </td>
-                  <td class="num">{{ r.w }}</td>
-                  <td class="num">{{ r.l }}</td>
-                  <td class="num">{{ r.rs - r.ra }}</td>
+                  <td class="si-num">{{ r.w }}</td>
+                  <td class="si-num">{{ r.l }}</td>
+                  <td class="si-num">{{ r.rs - r.ra }}</td>
                 </tr>
               {% endfor %}
             </tbody>
           </table>
-          <div class="text-secondary small mt-1">Top 2 advance</div>
+          <div class="text-muted-foreground text-xs mt-1">Top 2 advance</div>
         </div>
       </div>
       {% endfor %}
@@ -230,12 +230,12 @@
   {% for code, label in rounds %}
     {% set games = summary.by_phase.get(code) %}
     {% if games %}
-    <div class="dense mb-4">
-      <div class="panel-title">{{ label }}</div>
-      <table class="table table-sm dense-table mb-0">
+    <div class="si-block mb-6">
+      <div class="si-title">{{ label }}</div>
+      <table class="table si-dense mb-0">
         <thead><tr>
           <th>Match</th>
-          <th class="num">Score</th>
+          <th class="si-num">Score</th>
           <th>Winner</th>
           <th></th>
         </tr></thead>
@@ -243,23 +243,23 @@
         {% for g in games %}
           <tr>
             <td>
-              <span class="team-abbrev">{{ g.home_abbrev }}</span> {{ g.home_name }}
-              <span class="text-secondary mx-2">vs</span>
-              <span class="team-abbrev">{{ g.away_abbrev }}</span> {{ g.away_name }}
+              <span class="si-b">{{ g.home_abbrev }}</span> {{ g.home_name }}
+              <span class="text-muted-foreground mx-2">vs</span>
+              <span class="si-b">{{ g.away_abbrev }}</span> {{ g.away_name }}
             </td>
-            <td class="num">{% if g.played %}{{ g.home_score }}–{{ g.away_score }}{% else %}—{% endif %}</td>
+            <td class="si-num">{% if g.played %}{{ g.home_score }}–{{ g.away_score }}{% else %}—{% endif %}</td>
             <td>
               {% if g.played %}
                 <strong>
                   {% if g.winner_wc_team_id == g.home_wc_team_id %}{{ g.home_abbrev }}{% else %}{{ g.away_abbrev }}{% endif %}
                 </strong>
               {% else %}
-                <span class="text-secondary">—</span>
+                <span class="text-muted-foreground">—</span>
               {% endif %}
             </td>
             <td>
               {% if g.played %}
-                <a class="small" href="{{ url_for('pro_worldcup_game_view', game_id=g.id) }}">Box →</a>
+                <a class="text-xs" href="{{ url_for('pro_worldcup_game_view', game_id=g.id) }}">Box →</a>
               {% endif %}
             </td>
           </tr>
@@ -275,15 +275,15 @@
      ============================================================ #}
   {% set group_games = summary.by_phase.get('group') %}
   {% if group_games %}
-  <details class="dense mb-4">
-    <summary class="panel-title" style="cursor:pointer">Group games ({{ group_games|length }})</summary>
-    <table class="table table-sm dense-table mb-0 mt-2">
+  <details class="si-block mb-6">
+    <summary class="si-title" style="cursor:pointer">Group games ({{ group_games|length }})</summary>
+    <table class="table si-dense mb-0 mt-2">
       <tbody>
       {% for g in group_games %}
         <tr>
-          <td><span class="team-abbrev">{{ g.home_abbrev }}</span> vs <span class="team-abbrev">{{ g.away_abbrev }}</span></td>
-          <td class="num">{% if g.played %}{{ g.home_score }}–{{ g.away_score }}{% else %}—{% endif %}</td>
-          <td>{% if g.played %}<a class="small" href="{{ url_for('pro_worldcup_game_view', game_id=g.id) }}">Box →</a>{% endif %}</td>
+          <td><span class="si-b">{{ g.home_abbrev }}</span> vs <span class="si-b">{{ g.away_abbrev }}</span></td>
+          <td class="si-num">{% if g.played %}{{ g.home_score }}–{{ g.away_score }}{% else %}—{% endif %}</td>
+          <td>{% if g.played %}<a class="text-xs" href="{{ url_for('pro_worldcup_game_view', game_id=g.id) }}">Box →</a>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -293,15 +293,15 @@
 
   {% set qual_games = summary.by_phase.get('qual') %}
   {% if qual_games %}
-  <details class="dense mb-4">
-    <summary class="panel-title" style="cursor:pointer">Qualifying games ({{ qual_games|length }})</summary>
-    <table class="table table-sm dense-table mb-0 mt-2">
+  <details class="si-block mb-6">
+    <summary class="si-title" style="cursor:pointer">Qualifying games ({{ qual_games|length }})</summary>
+    <table class="table si-dense mb-0 mt-2">
       <tbody>
       {% for g in qual_games %}
         <tr>
-          <td><span class="team-abbrev">{{ g.home_abbrev }}</span> vs <span class="team-abbrev">{{ g.away_abbrev }}</span></td>
-          <td class="num">{% if g.played %}{{ g.home_score }}–{{ g.away_score }}{% else %}—{% endif %}</td>
-          <td>{% if g.played %}<a class="small" href="{{ url_for('pro_worldcup_game_view', game_id=g.id) }}">Box →</a>{% endif %}</td>
+          <td><span class="si-b">{{ g.home_abbrev }}</span> vs <span class="si-b">{{ g.away_abbrev }}</span></td>
+          <td class="si-num">{% if g.played %}{{ g.home_score }}–{{ g.away_score }}{% else %}—{% endif %}</td>
+          <td>{% if g.played %}<a class="text-xs" href="{{ url_for('pro_worldcup_game_view', game_id=g.id) }}">Box →</a>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>

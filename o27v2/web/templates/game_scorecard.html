@@ -1,39 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Scorecard — {{ game.away_abbrev }} @ {{ game.home_abbrev }}{% endblock %}
+{% import "_si.html" as si %}
+{% block title %}Scorecard, {{ game.away_name }} at {{ game.home_name }}{% endblock %}
 {% block content %}
-<div class="container-fluid py-3">
-  <nav class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h1 class="h5 mb-0">
-      Scorecard — {{ game.away_name }} {{ game.away_score }},
-      {{ game.home_name }} {{ game.home_score }}
-    </h1>
-    <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-sm btn-outline-secondary"
-         href="{{ url_for('game_detail', game_id=game.id) }}">&larr; Box Score</a>
-      <a class="btn btn-sm btn-outline-secondary"
-         href="{{ url_for('game_pbp', game_id=game.id) }}">Play-by-Play</a>
+<div class="si-grid">
+  <div class="si-head">
+    <a class="si-b" href="{{ url_for('game_detail', game_id=game.id) }}" style="display:inline-flex;align-items:center;gap:2px"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75"><path d="m15 5-7 7 7 7"/></svg>Box score</a>
+    <h1>{{ game.away_name }} {{ game.away_score }}, {{ game.home_name }} {{ game.home_score }}</h1>
+    {% if scorecard_visitors or scorecard_home %}
+    <div class="si-seg si-end" role="group" aria-label="Team">
+      <button type="button" data-view="visitors" aria-pressed="true">{{ game.away_name }}</button>
+      <button type="button" data-view="home" aria-pressed="false">{{ game.home_name }}</button>
     </div>
-  </nav>
+    {% endif %}
+  </div>
+  <nav class="si-c12 si-links" aria-label="This game"><a href="{{ url_for('game_pbp', game_id=game.id) }}">Play log</a></nav>
 
   {% if scorecard_visitors or scorecard_home %}
-  <div class="card mb-3">
-    <div class="card-body" style="overflow-x:auto;">{{ scorecard_visitors | safe }}</div>
-  </div>
-  <div class="card mb-3">
-    <div class="card-body" style="overflow-x:auto;">{{ scorecard_home | safe }}</div>
-  </div>
-  <p class="text-muted small mb-0">
-    Each cell is one plate appearance, columns reading left-to-right against
-    the running out count. Diamond = base advancement; dots top-left = second
-    chances (stays); <strong>J</strong> top-right = joker insertion;
-    <em>WB&rarr;3</em> on a home run = Walk-Back live runner.
-  </p>
+  <section class="si-c12 si-card" data-pane="visitors">{{ scorecard_visitors | safe }}</section>
+  <section class="si-c12 si-card" data-pane="home" hidden>{{ scorecard_home | safe }}</section>
+  <p class="si-c12 si-m" style="margin:0;font-size:12px;line-height:16px">One cell is one plate appearance, read left to right against the running out count. The diamond shows bases gained. Dots at the top left are second chances. J at the top right is a joker. WB with a base on a home run is a walk back runner.</p>
   {% else %}
-  <div class="alert alert-secondary mb-0">
-    No scorecard for this game — it was simulated in &ldquo;lite&rdquo; mode, so
-    the play-by-play the scorecard is built from wasn&rsquo;t stored. Re-sim the
-    game with full detail to generate one.
-  </div>
+  <p class="si-c12 si-m">No scorecard for this game. It was simulated without the play log the scorecard is drawn from. Sim the game again with full detail to get one.</p>
   {% endif %}
 </div>
+{{ si.view_switch('visitors') }}
 {% endblock %}

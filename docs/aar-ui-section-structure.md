@@ -27,6 +27,9 @@ Names, scores, standings, player lines, injuries and betting prices in the mocku
 ## Not done
 - No templates, routes or static files changed.
 - Basecoat has not been tried in the desktop build.
-- Clash Display and Satoshi files are not in the design system.
+- The design system artifact still lists the earlier palette and typefaces. The direction document holds the current ones: PP Neue Montreal, PP Formula Extended, and the light palette.
 - History, CapSpace contests, the auction, youth, college and World Cup pages have a place in the menu and are not drawn.
 - The design system's component previews still include the sidebar and ledger row from the first direction.
+
+## Follow up: light look and typefaces
+The mockups were restyled the same day to a light look with the PP typefaces already used in the owner's other tools. `design-direction.md` carries the typefaces, palette, radius and table treatment under Build. No application code changed. The font files are not yet in this repo.

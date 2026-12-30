@@ -2,10 +2,10 @@
 {% block title %}College Leaders{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">College Leaders{% if conference %} <span class="text-secondary">· {{ conference }}</span>{% endif %}</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">College Leaders{% if conference %} <span class="text-muted-foreground">· {{ conference }}</span>{% endif %}</h1>
+    <div class="text-muted-foreground text-xs">
       Top batters (min {{ min_pa or 20 }} PA) and pitchers
       (min {{ min_outs or 30 }} outs){% if games_per_team %} ·
       {{ games_per_team }} team-game{{ '' if games_per_team == 1 else 's' }} played
@@ -14,21 +14,21 @@
     </div>
   </div>
   {% if season %}
-    <div class="d-flex gap-2 align-items-center">
-      <form method="get" action="{{ url_for('college_leaders_view') }}" class="d-flex gap-2 align-items-center flex-wrap">
+    <div class="flex gap-2 items-center">
+      <form method="get" action="{{ url_for('college_leaders_view') }}" class="flex gap-2 items-center flex-wrap">
         <input type="hidden" name="season" value="{{ season }}">
         <input type="hidden" name="bat_sort" value="{{ bat_sort }}">
         <input type="hidden" name="pit_sort" value="{{ pit_sort }}">
-        <label class="form-label small mb-0">Conference:</label>
-        <select name="conf" class="form-select form-select-sm" style="max-width:200px"
+        <label class="label text-xs mb-0">Conference:</label>
+        <select name="conf" class="select" style="max-width:200px"
                 onchange="this.form.submit()">
           <option value="">All conferences</option>
           {% for c in conferences %}
             <option value="{{ c }}" {% if c == conference %}selected{% endif %}>{{ c }}</option>
           {% endfor %}
         </select>
-        <label class="form-label small mb-0">Class:</label>
-        <select name="class_year" class="form-select form-select-sm" style="max-width:140px"
+        <label class="label text-xs mb-0">Class:</label>
+        <select name="class_year" class="select" style="max-width:140px"
                 onchange="this.form.submit()">
           <option value="">All classes</option>
           <option value="1" {% if class_year == 1 %}selected{% endif %}>Freshmen</option>
@@ -37,35 +37,35 @@
           <option value="4" {% if class_year == 4 %}selected{% endif %}>Seniors</option>
         </select>
       </form>
-      <span class="badge bg-secondary">Season {{ season }}</span>
-      <a href="{{ url_for('college_view', season=season) }}" class="btn btn-sm btn-outline-secondary">← Standings</a>
+      <span class="badge" data-variant="secondary">Season {{ season }}</span>
+      <a href="{{ url_for('college_view', season=season) }}" class="btn" data-variant="outline" data-size="sm">← Standings</a>
     </div>
   {% endif %}
 </div>
 
 {% if not season %}
-  <div class="text-secondary">No season seeded.</div>
+  <div class="text-muted-foreground">No season seeded.</div>
 {% else %}
 
-<div class="row g-3">
-  <div class="col-lg-7">
-    <div class="panel">
-      <div class="panel-title d-flex justify-content-between align-items-center">
+<div class="grid grid-cols-12 gap-4">
+  <div class="col-span-12 lg:col-span-7">
+    <div class="si-block">
+      <div class="si-title flex justify-between items-center">
         <strong>Batters</strong>
-        <div class="btn-group" role="group">
+        <div class="button-group" role="group">
           {% for s, label in [('hr','HR'),('avg','AVG'),('ops','OPS'),('rbi','RBI'),('h','H')] %}
             <a href="{{ url_for('college_leaders_view', season=season, bat_sort=s, pit_sort=pit_sort, conf=conference, class_year=class_year) }}"
-               class="btn btn-sm btn-outline-secondary {% if bat_sort == s %}active{% endif %}">{{ label }}</a>
+               class="btn {% if bat_sort == s %}active{% endif %}" data-variant="outline" data-size="sm">{{ label }}</a>
           {% endfor %}
         </div>
       </div>
-      <div class="panel-body">
-        <table class="table table-sm dense-table mb-0" style="font-size:.82rem">
+      <div>
+        <table class="table si-dense mb-0" style="font-size:.82rem">
           <thead><tr>
             <th>#</th><th>Player</th><th>Program</th><th>Yr</th>
-            <th class="text-end">PA</th><th class="text-end">AB</th><th class="text-end">H</th>
-            <th class="text-end">HR</th><th class="text-end">RBI</th>
-            <th class="text-end">AVG</th><th class="text-end">OPS</th>
+            <th class="text-right">PA</th><th class="text-right">AB</th><th class="text-right">H</th>
+            <th class="text-right">HR</th><th class="text-right">RBI</th>
+            <th class="text-right">AVG</th><th class="text-right">OPS</th>
           </tr></thead>
           <tbody>
           {% for b in batters %}
@@ -74,13 +74,13 @@
               <td><a href="{{ url_for('college_player_view', player_id=b.player_id) }}">{{ b.name }}</a></td>
               <td><a href="{{ url_for('college_program_view', program_id=b.program_id) }}">{{ b.program_short }}</a></td>
               <td>{{ {1:'Fr',2:'So',3:'Jr',4:'Sr'}.get(b.college_year, b.college_year) }}</td>
-              <td class="text-end">{{ b.pa }}</td>
-              <td class="text-end">{{ b.ab }}</td>
-              <td class="text-end">{{ b.h }}</td>
-              <td class="text-end">{{ b.hr }}</td>
-              <td class="text-end">{{ b.rbi }}</td>
-              <td class="text-end">{{ "%.3f"|format(b.avg) }}</td>
-              <td class="text-end">{{ "%.3f"|format(b.ops) }}</td>
+              <td class="text-right">{{ b.pa }}</td>
+              <td class="text-right">{{ b.ab }}</td>
+              <td class="text-right">{{ b.h }}</td>
+              <td class="text-right">{{ b.hr }}</td>
+              <td class="text-right">{{ b.rbi }}</td>
+              <td class="text-right">{{ "%.3f"|format(b.avg) }}</td>
+              <td class="text-right">{{ "%.3f"|format(b.ops) }}</td>
             </tr>
           {% endfor %}
           </tbody>
@@ -89,23 +89,23 @@
     </div>
   </div>
 
-  <div class="col-lg-5">
-    <div class="panel">
-      <div class="panel-title d-flex justify-content-between align-items-center">
+  <div class="col-span-12 lg:col-span-5">
+    <div class="si-block">
+      <div class="si-title flex justify-between items-center">
         <strong>Pitchers</strong>
-        <div class="btn-group" role="group">
+        <div class="button-group" role="group">
           {% for s, label in [('era','ERA'),('whip','WHIP'),('k','K'),('ip','IP'),('k9','K/9')] %}
             <a href="{{ url_for('college_leaders_view', season=season, bat_sort=bat_sort, pit_sort=s, conf=conference, class_year=class_year) }}"
-               class="btn btn-sm btn-outline-secondary {% if pit_sort == s %}active{% endif %}">{{ label }}</a>
+               class="btn {% if pit_sort == s %}active{% endif %}" data-variant="outline" data-size="sm">{{ label }}</a>
           {% endfor %}
         </div>
       </div>
-      <div class="panel-body">
-        <table class="table table-sm dense-table mb-0" style="font-size:.82rem">
+      <div>
+        <table class="table si-dense mb-0" style="font-size:.82rem">
           <thead><tr>
             <th>#</th><th>Player</th><th>Program</th><th>Yr</th>
-            <th class="text-end">IP</th><th class="text-end">ERA</th>
-            <th class="text-end">WHIP</th><th class="text-end">K</th><th class="text-end">K/9</th>
+            <th class="text-right">IP</th><th class="text-right">ERA</th>
+            <th class="text-right">WHIP</th><th class="text-right">K</th><th class="text-right">K/9</th>
           </tr></thead>
           <tbody>
           {% for p in pitchers %}
@@ -114,11 +114,11 @@
               <td><a href="{{ url_for('college_player_view', player_id=p.player_id) }}">{{ p.name }}</a></td>
               <td><a href="{{ url_for('college_program_view', program_id=p.program_id) }}">{{ p.program_short }}</a></td>
               <td>{{ {1:'Fr',2:'So',3:'Jr',4:'Sr'}.get(p.college_year, p.college_year) }}</td>
-              <td class="text-end">{{ "%.1f"|format(p.ip) }}</td>
-              <td class="text-end">{{ "%.2f"|format(p.era) }}</td>
-              <td class="text-end">{{ "%.2f"|format(p.whip) }}</td>
-              <td class="text-end">{{ p.k }}</td>
-              <td class="text-end">{{ "%.1f"|format(p.k9) }}</td>
+              <td class="text-right">{{ "%.1f"|format(p.ip) }}</td>
+              <td class="text-right">{{ "%.2f"|format(p.era) }}</td>
+              <td class="text-right">{{ "%.2f"|format(p.whip) }}</td>
+              <td class="text-right">{{ p.k }}</td>
+              <td class="text-right">{{ "%.1f"|format(p.k9) }}</td>
             </tr>
           {% endfor %}
           </tbody>

@@ -2,40 +2,40 @@
 {% block title %}College Baseball{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">College Baseball</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">College Baseball</h1>
+    <div class="text-muted-foreground text-xs">
       Sub-pro tier — 64 programs across 8 conferences. Hidden potential + access-lens
       mechanics; senior class gets scouting reports for the pro draft.
     </div>
   </div>
-  <div class="d-flex gap-2 align-items-center">
+  <div class="flex gap-2 items-center">
     {% if season %}
-      <span class="badge bg-secondary">Season {{ season }}</span>
-      {% if meta %}<span class="badge bg-info text-dark">{{ meta.phase }}</span>{% endif %}
+      <span class="badge" data-variant="secondary">Season {{ season }}</span>
+      {% if meta %}<span class="badge text-foreground" data-variant="secondary">{{ meta.phase }}</span>{% endif %}
       {% if unplayed_count and unplayed_count > 0 %}
-        <span class="text-secondary small">{{ unplayed_count }} unplayed</span>
+        <span class="text-muted-foreground text-xs">{{ unplayed_count }} unplayed</span>
       {% endif %}
     {% endif %}
   </div>
 </div>
 
 {% if not season %}
-  <div class="panel mb-3" style="padding:16px">
-    <div class="text-secondary mb-3">No college league seeded yet.</div>
-    <form method="post" action="{{ url_for('api_college_seed') }}" class="d-inline-block">
+  <div class="si-block mb-4" style="padding:16px">
+    <div class="text-muted-foreground mb-4">No college league seeded yet.</div>
+    <form method="post" action="{{ url_for('api_college_seed') }}" class="inline-block">
       <input type="hidden" name="season" value="2026">
-      <button class="btn btn-primary" type="submit">Seed 2026 college league</button>
+      <button class="btn" data-variant="primary" type="submit">Seed 2026 college league</button>
     </form>
   </div>
 {% else %}
 
   {# Sim controls — college rides the pro sim clock on combined saves.
      For college-only saves the day/week buttons drive directly. #}
-  <div class="panel mb-3" style="padding:12px 16px">
-    <div class="d-flex flex-wrap gap-2 align-items-center">
-      <span class="text-secondary small me-2">
+  <div class="si-block mb-4" style="padding:12px 16px">
+    <div class="flex flex-wrap gap-2 items-center">
+      <span class="text-muted-foreground text-xs me-2">
         {% if next_date %}
           Next game date: <strong>{{ next_date }}</strong>
           · {{ unplayed_count }} unplayed
@@ -43,52 +43,52 @@
           Regular season complete
         {% endif %}
       </span>
-      <form method="post" action="{{ url_for('api_college_sim_day') }}" class="d-inline-block">
+      <form method="post" action="{{ url_for('api_college_sim_day') }}" class="inline-block">
         <input type="hidden" name="season" value="{{ season }}">
-        <button class="btn btn-sm btn-primary" type="submit"
+        <button class="btn" data-variant="primary" data-size="sm" type="submit"
                 {% if not next_date %}disabled{% endif %}>
           Sim {{ next_date or 'today' }}
         </button>
       </form>
-      <form method="post" action="{{ url_for('api_college_sim_week') }}" class="d-inline-block">
+      <form method="post" action="{{ url_for('api_college_sim_week') }}" class="inline-block">
         <input type="hidden" name="season" value="{{ season }}">
-        <button class="btn btn-sm btn-outline-primary" type="submit"
+        <button class="btn" data-variant="outline" data-size="sm" type="submit"
                 {% if not next_date %}disabled{% endif %}>
           Sim week
         </button>
       </form>
-      <form method="post" action="{{ url_for('api_college_abstract_season') }}" class="d-inline-block"
+      <form method="post" action="{{ url_for('api_college_abstract_season') }}" class="inline-block"
             onsubmit="return confirm('Auto-run the full college cycle in one click: abstract regular season → postseason (CWS bracket) → scouting reports → rollover (graduate seniors). The draft board populates at the end. ~10,000× faster than per-game sim — use this when you just want the talent pipeline.');">
         <input type="hidden" name="season" value="{{ season }}">
-        <button class="btn btn-sm btn-success" type="submit"
+        <button class="btn" data-variant="primary" data-size="sm" type="submit"
                 title="One-click: regular season + postseason + scouting reports + rollover. Draft board populates with the graduating senior class at the end.">
           Auto-run full cycle (regular → CWS → graduate)
         </button>
       </form>
-      <form method="post" action="{{ url_for('api_college_run_postseason') }}" class="d-inline-block">
+      <form method="post" action="{{ url_for('api_college_run_postseason') }}" class="inline-block">
         <input type="hidden" name="season" value="{{ season }}">
-        <button class="btn btn-sm btn-outline-primary" type="submit"
+        <button class="btn" data-variant="outline" data-size="sm" type="submit"
                 {% if next_date or (meta and meta.phase == 'complete') %}disabled{% endif %}>
           Run postseason + scouting reports
         </button>
       </form>
-      <form method="post" action="{{ url_for('api_college_rollover') }}" class="d-inline-block">
+      <form method="post" action="{{ url_for('api_college_rollover') }}" class="inline-block">
         <input type="hidden" name="season" value="{{ season }}">
-        <button class="btn btn-sm btn-outline-secondary" type="submit"
+        <button class="btn" data-variant="outline" data-size="sm" type="submit"
                 {% if not meta or meta.phase != 'complete' %}disabled{% endif %}>
           Roll over to {{ season + 1 }}
         </button>
       </form>
-      <form method="post" action="{{ url_for('api_college_rename_synthetic') }}" class="d-inline-block"
+      <form method="post" action="{{ url_for('api_college_rename_synthetic') }}" class="inline-block"
             onsubmit="return confirm('Replace synthetic placeholder names (e.g. FSU 3B, FSU P12) with real US-pool draws? Idempotent — only touches rows with the synthetic pattern.');">
         <input type="hidden" name="season" value="{{ season }}">
-        <button class="btn btn-sm btn-outline-warning" type="submit"
+        <button class="btn" data-variant="outline" data-size="sm" type="submit"
                 title="Backfill: replaces synthetic 'FSU 3B' / 'FSU P12' / 'FSU bk-CF' / 'FSU J1' patterns with real names from the US pro name pool. Only needed for college leagues seeded before the pool was wired in.">
           Fix synthetic names
         </button>
       </form>
     </div>
-    <div class="text-secondary small mt-2" style="line-height:1.4">
+    <div class="text-muted-foreground text-xs mt-2" style="line-height:1.4">
       On combined pro + college saves, the main game clock (top-right
       sim badge) auto-sims college games on the same date. The Day /
       Week buttons here drive the college schedule directly — useful
@@ -97,44 +97,44 @@
     </div>
   </div>
 
-  <div class="panel mb-3" style="padding:12px 16px">
-    <div class="d-flex flex-wrap gap-2 align-items-center">
+  <div class="si-block mb-4" style="padding:12px 16px">
+    <div class="flex flex-wrap gap-2 items-center">
       <strong class="me-2">Browse:</strong>
-      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('college_leaders_view', season=season) }}">Leaders</a>
-      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('college_postseason_view', season=season) }}">Postseason bracket</a>
-      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('college_draft_view', season=season) }}">Draft board</a>
-      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('college_import_view', season=season) }}">Import class to pro</a>
+      <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('college_leaders_view', season=season) }}">Leaders</a>
+      <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('college_postseason_view', season=season) }}">Postseason bracket</a>
+      <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('college_draft_view', season=season) }}">Draft board</a>
+      <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('college_import_view', season=season) }}">Import class to pro</a>
     </div>
   </div>
 
   {# Standings by conference #}
-  <div class="row g-3">
+  <div class="grid grid-cols-12 gap-4">
     {% for conf, rows in conferences.items() %}
-    <div class="col-lg-6">
-      <div class="panel">
-        <div class="panel-title">
+    <div class="col-span-12 lg:col-span-6">
+      <div class="si-block">
+        <div class="si-title">
           <strong>{{ conf }}</strong>
         </div>
-        <div class="panel-body">
-          <table class="table table-sm dense-table mb-0" style="font-size:.85rem">
+        <div>
+          <table class="table si-dense mb-0" style="font-size:.85rem">
             <thead>
               <tr>
                 <th>Program</th>
-                <th class="text-end">W</th>
-                <th class="text-end">L</th>
-                <th class="text-end">Pct</th>
-                <th class="text-end">GP</th>
+                <th class="text-right">W</th>
+                <th class="text-right">L</th>
+                <th class="text-right">Pct</th>
+                <th class="text-right">GP</th>
               </tr>
             </thead>
             <tbody>
             {% for p in rows %}
               <tr>
                 <td><a href="{{ url_for('college_program_view', program_id=p.id) }}">{{ p.short_name }}</a>
-                    <span class="text-secondary small">· {{ p.name }}</span></td>
-                <td class="text-end">{{ p.wins }}</td>
-                <td class="text-end">{{ p.losses }}</td>
-                <td class="text-end">{{ "%.3f"|format(p.pct) }}</td>
-                <td class="text-end">{{ p.games_played }}</td>
+                    <span class="text-muted-foreground text-xs">· {{ p.name }}</span></td>
+                <td class="text-right">{{ p.wins }}</td>
+                <td class="text-right">{{ p.losses }}</td>
+                <td class="text-right">{{ "%.3f"|format(p.pct) }}</td>
+                <td class="text-right">{{ p.games_played }}</td>
               </tr>
             {% endfor %}
             </tbody>

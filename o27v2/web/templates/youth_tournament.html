@@ -1,41 +1,41 @@
 {% extends "base.html" %}
 {% block title %}{{ page_title or "O27 Youth Tournament" }}{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-center mb-4 flex-wrap gap-2">
   <div>
-    <a href="{{ url_for('youth_view') }}" class="small text-secondary">← Youth League</a>
+    <a href="{{ url_for('youth_view') }}" class="text-xs text-muted-foreground">← Youth League</a>
     {% if sibling_url %}
-      <span class="text-secondary small mx-1">·</span>
-      <a href="{{ sibling_url }}" class="small text-secondary">{{ sibling_label }}</a>
+      <span class="text-muted-foreground text-xs mx-1">·</span>
+      <a href="{{ sibling_url }}" class="text-xs text-muted-foreground">{{ sibling_label }}</a>
     {% endif %}
-    <h2 class="mb-0 mt-1">{{ page_title or "O27 Youth Tournament" }}{% if season %} — Season {{ season }}{% endif %}</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-0 mt-1">{{ page_title or "O27 Youth Tournament" }}{% if season %} — Season {{ season }}{% endif %}</h1>
+    <div class="text-muted-foreground text-xs">
       {{ page_subtitle or "Group stage → knockout bracket." }}
     </div>
   </div>
-  <div class="d-flex gap-2">
+  <div class="flex gap-2">
     {% if not tournament %}
-      <button id="run-btn" class="btn btn-warning btn-sm">Run Tournament</button>
+      <button id="run-btn" class="btn" data-variant="outline" data-size="sm">Run Tournament</button>
     {% else %}
-      <button id="reset-btn" class="btn btn-outline-danger btn-sm">Re-roll Tournament</button>
+      <button id="reset-btn" class="btn" data-variant="outline" data-size="sm">Re-roll Tournament</button>
     {% endif %}
   </div>
 </div>
 
 {% if not tournament %}
-<div class="dense" style="padding:18px;text-align:center">
-  <div class="text-secondary">No tournament has been run for this season yet. Click <strong>Run Tournament</strong> to draw groups and play the bracket through the final.</div>
+<div class="si-block" style="padding:18px;text-align:center">
+  <div class="text-muted-foreground">No tournament has been run for this season yet. Click <strong>Run Tournament</strong> to draw groups and play the bracket through the final.</div>
 </div>
 {% else %}
 
   {% if tournament.champion %}
-  <div class="dense mb-4" style="padding:14px;background:rgba(255,193,7,.10);border-left:3px solid #f0c024">
-    <div class="d-flex align-items-center gap-3">
+  <div class="si-block mb-6" style="padding:14px;background:rgba(255,193,7,.10);border-left:3px solid #f0c024">
+    <div class="flex items-center gap-4">
       <div style="font-size:1.6rem">🏆</div>
       <div>
-        <div class="text-secondary small">CHAMPION — Season {{ season }}</div>
+        <div class="text-muted-foreground text-xs">CHAMPION — Season {{ season }}</div>
         <div style="font-size:1.15rem;font-weight:700">
-          <span class="team-abbrev">{{ tournament.champion.abbrev }}</span>
+          <span class="si-b">{{ tournament.champion.abbrev }}</span>
           {{ tournament.champion.name }}
         </div>
       </div>
@@ -43,38 +43,38 @@
   </div>
   {% endif %}
 
-  <div class="dense mb-4">
-    <div class="panel-title">Group stage</div>
-    <div class="row g-3">
+  <div class="si-block mb-6">
+    <div class="si-title">Group stage</div>
+    <div class="grid grid-cols-12 gap-4">
       {% for grp in tournament.groups %}
-      <div class="col-md-6 col-lg-3">
-        <div class="panel" style="padding:10px 12px;height:100%">
-          <div class="fw-bold mb-2">Group {{ grp.group_letter }}</div>
-          <table class="table table-sm dense-table mb-0" style="font-size:.82rem">
+      <div class="col-span-12 md:col-span-6 lg:col-span-3">
+        <div class="si-block" style="padding:10px 12px;height:100%">
+          <div class="font-semibold mb-2">Group {{ grp.group_letter }}</div>
+          <table class="table si-dense mb-0" style="font-size:.82rem">
             <thead><tr>
-              <th class="num">#</th>
+              <th class="si-num">#</th>
               <th>Team</th>
-              <th class="num">W</th>
-              <th class="num">L</th>
-              <th class="num">±</th>
+              <th class="si-num">W</th>
+              <th class="si-num">L</th>
+              <th class="si-num">±</th>
             </tr></thead>
             <tbody>
               {% for r in grp.rows %}
                 {% set seed = loop.index %}
-                <tr class="{% if seed <= 2 %}strk-w{% endif %}">
-                  <td class="num">{{ seed }}</td>
+                <tr class="{% if seed <= 2 %}si-win{% endif %}">
+                  <td class="si-num">{{ seed }}</td>
                   <td>
-                    <span class="team-abbrev">{{ r.abbrev }}</span>
-                    <span class="text-secondary small ms-1">{{ r.name }}</span>
+                    <span class="si-b">{{ r.abbrev }}</span>
+                    <span class="text-muted-foreground text-xs ms-1">{{ r.name }}</span>
                   </td>
-                  <td class="num">{{ r.w }}</td>
-                  <td class="num">{{ r.l }}</td>
-                  <td class="num">{{ r.rs - r.ra }}</td>
+                  <td class="si-num">{{ r.w }}</td>
+                  <td class="si-num">{{ r.l }}</td>
+                  <td class="si-num">{{ r.rs - r.ra }}</td>
                 </tr>
               {% endfor %}
             </tbody>
           </table>
-          <div class="text-secondary small mt-1">Top 2 advance</div>
+          <div class="text-muted-foreground text-xs mt-1">Top 2 advance</div>
         </div>
       </div>
       {% endfor %}
@@ -82,12 +82,12 @@
   </div>
 
   {% if tournament.did_not_qualify %}
-  <div class="dense mb-4">
-    <div class="panel-title">Did not qualify</div>
-    <div class="text-secondary small mb-2">Missed this season's draw — the field is larger than the Cup's berths, so entry rotates year to year.</div>
+  <div class="si-block mb-6">
+    <div class="si-title">Did not qualify</div>
+    <div class="text-muted-foreground text-xs mb-2">Missed this season's draw — the field is larger than the Cup's berths, so entry rotates year to year.</div>
     <div>
       {% for t in tournament.did_not_qualify %}
-        <span class="badge bg-secondary me-1 mb-1"><span class="team-abbrev">{{ t.abbrev }}</span> {{ t.name }}</span>
+        <span class="badge me-1 mb-1" data-variant="secondary"><span class="si-b">{{ t.abbrev }}</span> {{ t.name }}</span>
       {% endfor %}
     </div>
   </div>
@@ -103,35 +103,35 @@
   {% for code, label in rounds %}
     {% set games = tournament.by_round.get(code) %}
     {% if games %}
-    <div class="dense mb-4">
-      <div class="panel-title">{{ label }}</div>
-      <table class="table table-sm dense-table mb-0">
+    <div class="si-block mb-6">
+      <div class="si-title">{{ label }}</div>
+      <table class="table si-dense mb-0">
         <thead><tr>
           <th>Match</th>
-          <th class="num">Score</th>
+          <th class="si-num">Score</th>
           <th>Winner</th>
         </tr></thead>
         <tbody>
         {% for g in games %}
           <tr>
             <td>
-              <span class="team-abbrev">{{ g.home_abbrev }}</span> {{ g.home_name }}
-              <span class="text-secondary mx-2">vs</span>
-              <span class="team-abbrev">{{ g.away_abbrev }}</span> {{ g.away_name }}
+              <span class="si-b">{{ g.home_abbrev }}</span> {{ g.home_name }}
+              <span class="text-muted-foreground mx-2">vs</span>
+              <span class="si-b">{{ g.away_abbrev }}</span> {{ g.away_name }}
             </td>
-            <td class="num">{% if g.played %}{{ g.home_score }}–{{ g.away_score }}{% else %}—{% endif %}</td>
+            <td class="si-num">{% if g.played %}{{ g.home_score }}–{{ g.away_score }}{% else %}—{% endif %}</td>
             <td>
               {% if g.played %}
                 <strong>
                   {% if g.winner_id == g.home_team_id %}{{ g.home_abbrev }}{% else %}{{ g.away_abbrev }}{% endif %}
                 </strong>
               {% else %}
-                <span class="text-secondary">—</span>
+                <span class="text-muted-foreground">—</span>
               {% endif %}
             </td>
             <td>
               {% if g.played %}
-                <a class="small" href="{{ url_for('youth_game_view', game_id=g.id) }}">Box →</a>
+                <a class="text-xs" href="{{ url_for('youth_game_view', game_id=g.id) }}">Box →</a>
               {% endif %}
             </td>
           </tr>

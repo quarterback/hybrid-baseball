@@ -2,22 +2,22 @@
 {% block title %}New League{% endblock %}
 {% block content %}
 
-<div class="row justify-content-center">
-  <div class="col-lg-9">
+<div class="grid grid-cols-12 gap-4 justify-center">
+  <div class="col-span-12 lg:col-span-9">
 
-    <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+    <div class="flex justify-between items-end mb-4 flex-wrap gap-2">
       <div>
-        <h2 class="mb-1">Start a New League</h2>
-        <div class="text-secondary small">Pick a preset or build your own. This is saved as a new league — your existing leagues are kept.</div>
+        <h1 class="mb-1">Start a New League</h1>
+        <div class="text-muted-foreground text-xs">Pick a preset or build your own. This is saved as a new league — your existing leagues are kept.</div>
       </div>
-      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('universe_new_get') }}"
+      <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('universe_new_get') }}"
          title="Author several co-equal, independently-styled major leagues in one world">
         Build a Universe →
       </a>
     </div>
 
-    <div class="panel mb-3" style="padding:12px 14px">
-      <div class="small">
+    <div class="si-block mb-4" style="padding:12px 14px">
+      <div class="text-xs">
         <strong>Just want to edit the current league?</strong> (no reset)
         <a href="{{ url_for('league_edit_get') }}">✎ Rename leagues &amp; divisions</a>
         · to rename a team, change its city/coordinates, or reshape its
@@ -28,7 +28,7 @@
     </div>
 
     {% if current_team_count > 0 %}
-    <div class="alert mb-3 d-flex align-items-start gap-2"
+    <div class="alert mb-4 flex items-start gap-2"
          style="background:#fff4dc;border:1px solid #d49d3a;color:#5a3f00;border-radius:var(--radius);padding:10px 14px;font-size:.88rem">
       <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16" style="flex-shrink:0;margin-top:2px">
         <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091
@@ -46,25 +46,25 @@
     {% endif %}
 
     {# Tab strip — preset vs custom. Hidden mode input drives the form. #}
-    <div class="btn-group mb-3" role="tablist" id="mode-tabs">
-      <button type="button" class="btn btn-outline-secondary active" data-mode="preset">Use a preset</button>
-      <button type="button" class="btn btn-outline-secondary"        data-mode="custom">Build your own</button>
+    <div class="button-group mb-4" role="tablist" id="mode-tabs">
+      <button type="button" class="btn active" data-variant="outline" data-mode="preset">Use a preset</button>
+      <button type="button" class="btn" data-variant="outline"        data-mode="custom">Build your own</button>
     </div>
 
     <form method="POST" action="{{ url_for('new_league_post') }}" id="new-league-form">
       <input type="hidden" name="mode" id="mode-input" value="preset">
 
-      <div class="d-flex flex-wrap align-items-end gap-4 mb-3">
+      <div class="flex flex-wrap items-end gap-6 mb-4">
         <div style="max-width:360px;flex:1 1 280px">
-          <label class="form-label small mb-1" for="league-name">League name</label>
+          <label class="label text-xs mb-1" for="league-name">League name</label>
           <input id="league-name" type="text" name="league_name"
                  placeholder="e.g. My 2026 League"
-                 class="form-control form-control-sm">
-          <div class="text-secondary small mt-1">Optional — used to identify this save under Saves.</div>
+                 class="input">
+          <div class="text-muted-foreground text-xs mt-1">Optional — used to identify this save under Saves.</div>
         </div>
         <div>
-          <label class="form-label small mb-1">Player gender</label>
-          <div class="d-flex gap-3" style="font-size:.86rem;padding-top:2px">
+          <label class="label text-xs mb-1">Player gender</label>
+          <div class="flex gap-4" style="font-size:.86rem;padding-top:2px">
             <label style="cursor:pointer">
               <input type="radio" name="gender" value="male" checked> Male
             </label>
@@ -75,7 +75,7 @@
               <input type="radio" name="gender" value="mixed"> Mixed
             </label>
           </div>
-          <div class="text-secondary small mt-1">
+          <div class="text-muted-foreground text-xs mt-1">
             Drives first-name draws — applies to both preset and custom builds. Surnames are gender-neutral.
           </div>
         </div>
@@ -83,12 +83,12 @@
 
       {# ------- Preset cards ------- #}
       <div id="preset-pane">
-        <div class="row g-3 mb-4" id="config-cards">
+        <div class="grid grid-cols-12 gap-4 mb-6" id="config-cards">
           {% for cfg_id, cfg in configs.items() %}
-          <div class="col-md-6 col-lg-4">
-            <label class="config-card-label d-block" style="cursor:pointer;margin:0">
+          <div class="col-span-12 md:col-span-6 lg:col-span-4">
+            <label class="config-card-label block" style="cursor:pointer;margin:0">
               <input type="radio" name="config_id" value="{{ cfg_id }}"
-                     class="d-none config-radio"
+                     class="hidden config-radio"
                      data-team-count="{{ cfg.team_count }}"
                      data-leagues-count="{{ cfg.leagues|length }}"
                      data-divisions-per-league="{{ cfg.divisions_per_league }}"
@@ -97,14 +97,14 @@
                      data-intra="{{ cfg.intra_division_weight or 0 }}"
                      data-inter="{{ cfg.inter_division_weight or 0 }}"
                      {% if cfg_id == '30teams' %}checked{% endif %}>
-              <div class="config-option panel" style="margin:0;height:100%;padding:14px 14px;transition:border-color .12s, background .12s">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                  <span class="fw-bold" style="font-size:.96rem;color:var(--text)">{{ cfg.label }}</span>
-                  <div class="d-flex gap-1">
+              <div class="config-option si-block" style="margin:0;height:100%;padding:14px 14px;transition:border-color .12s, background .12s">
+                <div class="flex justify-between items-start mb-2">
+                  <span class="font-semibold" style="font-size:.96rem;color:var(--text)">{{ cfg.label }}</span>
+                  <div class="flex gap-1">
                     {% if cfg.schedule_mode == 'tiered' %}
-                      <span class="badge" style="background:rgba(255,193,7,.20);color:#f0c024;border:1px solid rgba(255,193,7,.45)" title="Tiered league with promotion/relegation between seasons">Tiered · P/R</span>
+                      <span class="badge" data-variant="secondary" style="background:rgba(255,193,7,.20);color:#f0c024;border:1px solid rgba(255,193,7,.45)" title="Tiered league with promotion/relegation between seasons">Tiered · P/R</span>
                     {% endif %}
-                    <span class="badge bg-secondary">{{ cfg.level }}</span>
+                    <span class="badge" data-variant="secondary">{{ cfg.level }}</span>
                   </div>
                 </div>
                 <div class="mb-1" style="font-size:.84rem;color:var(--text-dim)">
@@ -142,74 +142,74 @@
 
       {# ------- Custom builder ------- #}
       <div id="custom-pane" style="display:none">
-        <div class="panel mb-4" style="padding:18px">
-          <div class="row g-3">
-            <div class="col-md-3">
-              <label class="form-label" for="cf-team-count">Teams</label>
+        <div class="si-block mb-6" style="padding:18px">
+          <div class="grid grid-cols-12 gap-4">
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-team-count">Teams</label>
               <input id="cf-team-count" type="number" name="team_count" min="2" max="86" step="2" value="30"
-                     class="form-control form-control-sm">
-              <div class="text-secondary mt-1" style="font-size:.72rem">Even, divisible by leagues × divs/league. Max 86 (team-DB ceiling).</div>
+                     class="input">
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">Even, divisible by leagues × divs/league. Max 86 (team-DB ceiling).</div>
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="cf-leagues">Leagues</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-leagues">Leagues</label>
               <input id="cf-leagues" type="number" name="leagues_count" min="1" max="4" value="2"
-                     class="form-control form-control-sm">
-              <div class="text-secondary mt-1" style="font-size:.72rem">e.g. AL + NL</div>
+                     class="input">
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">e.g. AL + NL</div>
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="cf-divs">Divisions / league</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-divs">Divisions / league</label>
               <input id="cf-divs" type="number" name="divisions_per_league" min="1" max="6" value="3"
-                     class="form-control form-control-sm">
-              <div class="text-secondary mt-1" style="font-size:.72rem">e.g. East / Cent / West</div>
+                     class="input">
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">e.g. East / Cent / West</div>
             </div>
-            <div class="col-md-3">
-              <label class="form-label">Teams / division</label>
-              <input id="cf-tpd" type="text" class="form-control form-control-sm" readonly value="5"
+            <div class="col-span-12 md:col-span-3">
+              <label class="label">Teams / division</label>
+              <input id="cf-tpd" type="text" class="input" readonly value="5"
                      style="background:var(--bg-soft)">
-              <div class="text-secondary mt-1" style="font-size:.72rem">Computed</div>
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">Computed</div>
             </div>
 
-            <div class="col-md-3">
-              <label class="form-label" for="cf-gpt">Games / team</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-gpt">Games / team</label>
               <input id="cf-gpt" type="number" name="games_per_team" min="1" max="200" value="162"
-                     class="form-control form-control-sm">
+                     class="input">
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="cf-sdays">Season length (days)</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-sdays">Season length (days)</label>
               <input id="cf-sdays" type="number" name="season_days" min="14" max="240" value="186"
-                     class="form-control form-control-sm">
+                     class="input">
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="cf-intra">Intra-div weight</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-intra">Intra-div weight</label>
               <input id="cf-intra" type="number" name="intra_division_weight" min="0" max="1" step="0.01" value="0.46"
-                     class="form-control form-control-sm">
-              <div class="text-secondary mt-1" style="font-size:.72rem">Share of games vs. own division</div>
+                     class="input">
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">Share of games vs. own division</div>
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="cf-inter">Inter-div weight</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-inter">Inter-div weight</label>
               <input id="cf-inter" type="number" name="inter_division_weight" min="0" max="1" step="0.01" value="0.54"
-                     class="form-control form-control-sm">
-              <div class="text-secondary mt-1" style="font-size:.72rem">Share vs. other divisions</div>
+                     class="input">
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">Share vs. other divisions</div>
             </div>
 
-            <div class="col-md-3">
-              <label class="form-label" for="cf-syear">Season year</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-syear">Season year</label>
               <input id="cf-syear" type="number" name="season_year" min="1900" max="2100" value="2026"
-                     class="form-control form-control-sm">
+                     class="input">
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="cf-smonth">Start month</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-smonth">Start month</label>
               <input id="cf-smonth" type="number" name="season_start_month" min="1" max="12" value="4"
-                     class="form-control form-control-sm">
+                     class="input">
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="cf-sday">Start day</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-sday">Start day</label>
               <input id="cf-sday" type="number" name="season_start_day" min="1" max="31" value="1"
-                     class="form-control form-control-sm">
+                     class="input">
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="cf-level">Talent level</label>
-              <select id="cf-level" name="level" class="form-select form-select-sm">
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-level">Talent level</label>
+              <select id="cf-level" name="level" class="select">
                 <option value="MLB" selected>MLB</option>
                 <option value="AAA">AAA</option>
                 <option value="AA">AA</option>
@@ -217,9 +217,9 @@
               </select>
             </div>
 
-            <div class="col-md-6">
-              <label class="form-label" for="cf-region-preset">Name region</label>
-              <select id="cf-region-preset" name="name_region_preset" class="form-select form-select-sm">
+            <div class="col-span-12 md:col-span-6">
+              <label class="label" for="cf-region-preset">Name region</label>
+              <select id="cf-region-preset" name="name_region_preset" class="select">
                 <optgroup label="Blended presets ({{ name_region_presets|length }})">
                   {% for pid, p in name_region_presets.items() %}
                   <option value="{{ pid }}" {% if pid == 'americas_pro' %}selected{% endif %}>{{ p.label }}</option>
@@ -231,53 +231,53 @@
                   {% endfor %}
                 </optgroup>
               </select>
-              <div class="text-secondary mt-1" style="font-size:.72rem">
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">
                 Blended preset spreads names across many regions per its weights;
                 single region puts 100% of names there (pick Zaryanovia, Japan,
                 Cuba, etc. for a thematic league). {{ name_regions|length }} regions available.
               </div>
             </div>
 
-            <div class="col-12">
-              <div class="text-secondary" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px">
+            <div class="col-span-12">
+              <div class="text-muted-foreground" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px">
                 Playing style &amp; setting <span style="text-transform:none">— optional; the newer per-league features</span>
               </div>
             </div>
-            <div class="col-md-4">
-              <label class="form-label" for="cf-style">Style (talent profile)</label>
-              <select id="cf-style" name="cf_style" class="form-select form-select-sm">
+            <div class="col-span-12 md:col-span-4">
+              <label class="label" for="cf-style">Style (talent profile)</label>
+              <select id="cf-style" name="cf_style" class="select">
                 <option value="">Balanced (neutral)</option>
                 {% for s in style_options if s.key != 'balanced' %}
                 <option value="{{ s.key }}">{{ s.label }}</option>
                 {% endfor %}
               </select>
-              <div class="text-secondary mt-1" style="font-size:.72rem">Biases the talent the generator produces.</div>
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">Biases the talent the generator produces.</div>
             </div>
-            <div class="col-md-4">
-              <label class="form-label" for="cf-home-region">Home region (cities &amp; weather)</label>
-              <select id="cf-home-region" name="cf_home_region" class="form-select form-select-sm">
+            <div class="col-span-12 md:col-span-4">
+              <label class="label" for="cf-home-region">Home region (cities &amp; weather)</label>
+              <select id="cf-home-region" name="cf_home_region" class="select">
                 <option value="">(use real franchises &amp; cities)</option>
                 {% for o in locale_options %}<option value="{{ o.id }}">{{ o.label }} — {{ o.group }}</option>{% endfor %}
               </select>
-              <div class="text-secondary mt-1" style="font-size:.72rem">
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">
                 Picks generated clubs in that region — its cities drive the weather. Overrides Name region above.
               </div>
             </div>
-            <div class="col-md-4">
-              <label class="form-label" for="cf-park">Park source</label>
-              <select id="cf-park" name="cf_park" class="form-select form-select-sm">
+            <div class="col-span-12 md:col-span-4">
+              <label class="label" for="cf-park">Park source</label>
+              <select id="cf-park" name="cf_park" class="select">
                 {% for g in park_options %}
                 <optgroup label="{{ g.group }}">
                   {% for p in g.options %}<option value="{{ p.value }}">{{ p.label }}</option>{% endfor %}
                 </optgroup>
                 {% endfor %}
               </select>
-              <div class="text-secondary mt-1" style="font-size:.72rem">Procedural geometry profile, realistic-but-varied real shapes, or play in actual stadiums (real dimensions, walls &amp; factors).</div>
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">Procedural geometry profile, realistic-but-varied real shapes, or play in actual stadiums (real dimensions, walls &amp; factors).</div>
             </div>
 
-            <div class="col-12">
-              <label class="form-label">League-wide off-days</label>
-              <div class="d-flex gap-3 flex-wrap" style="font-size:.86rem">
+            <div class="col-span-12">
+              <label class="label">League-wide off-days</label>
+              <div class="flex gap-4 flex-wrap" style="font-size:.86rem">
                 {% set dow_labels = [(0,'Mon'),(1,'Tue'),(2,'Wed'),(3,'Thu'),(4,'Fri'),(5,'Sat'),(6,'Sun')] %}
                 {% for v, lab in dow_labels %}
                 <label style="cursor:pointer">
@@ -286,64 +286,64 @@
                 </label>
                 {% endfor %}
               </div>
-              <div class="text-secondary mt-1" style="font-size:.72rem">
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">
                 No games on these weekdays. Real MLB skips most Mondays. Active series pause and resume the next playable day.
               </div>
             </div>
 
-            <div class="col-md-3">
-              <label class="form-label" for="cf-mcd">Max consecutive game-days</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-mcd">Max consecutive game-days</label>
               <input id="cf-mcd" type="number" name="max_consecutive_game_days" min="5" max="40" value="20"
-                     class="form-control form-control-sm">
-              <div class="text-secondary mt-1" style="font-size:.72rem">Real MLB cap is 20 (CBA). Forces an off-day at this streak.</div>
+                     class="input">
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">Real MLB cap is 20 (CBA). Forces an off-day at this streak.</div>
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="cf-stand">Target stand length (series)</label>
+            <div class="col-span-12 md:col-span-3">
+              <label class="label" for="cf-stand">Target stand length (series)</label>
               <input id="cf-stand" type="number" name="target_stand_length" min="1" max="6" value="3"
-                     class="form-control form-control-sm">
-              <div class="text-secondary mt-1" style="font-size:.72rem">Series in a row at home / on road before flipping. Real MLB ≈ 3.</div>
+                     class="input">
+              <div class="text-muted-foreground mt-1" style="font-size:.72rem">Series in a row at home / on road before flipping. Real MLB ≈ 3.</div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="row g-3 mb-4 align-items-end">
-        <div class="col-md-4">
-          <label class="form-label" for="rng-seed">RNG Seed</label>
-          <div class="d-flex gap-1">
+      <div class="grid grid-cols-12 gap-4 mb-6 items-end">
+        <div class="col-span-12 md:col-span-4">
+          <label class="label" for="rng-seed">RNG Seed</label>
+          <div class="flex gap-1">
             <input id="rng-seed" type="number" name="rng_seed" value="42" min="0"
-                   class="form-control form-control-sm" style="width:140px">
-            <button type="button" id="rng-seed-randomize" class="btn btn-sm btn-outline-secondary"
+                   class="input" style="width:140px">
+            <button type="button" id="rng-seed-randomize" class="btn" data-variant="outline" data-size="sm"
                     title="Pick a random seed">🎲</button>
           </div>
-          <div class="text-secondary mt-1" style="font-size:.75rem">Change for a different random league</div>
+          <div class="text-muted-foreground mt-1" style="font-size:.75rem">Change for a different random league</div>
         </div>
-        <div class="col-md-8">
-          <label class="form-label">Pre-season auction</label>
+        <div class="col-span-12 md:col-span-8">
+          <label class="label">Pre-season auction</label>
           <label style="cursor:pointer;display:flex;align-items:flex-start;gap:8px;font-size:.86rem">
             <input type="checkbox" name="run_auction_on_start" value="1" style="margin-top:3px">
             <span>
               Run an IPL-style auction before the first pitch.
-              <span class="text-secondary" style="display:block;font-size:.76rem">
+              <span class="text-muted-foreground" style="display:block;font-size:.76rem">
                 Each team protects 3 keepers; the rest go to a Vickrey auction.
                 Works with any preset or custom config.
               </span>
             </span>
           </label>
-          <label class="form-label mt-3">College tier</label>
+          <label class="label mt-4">College tier</label>
           <label style="cursor:pointer;display:flex;align-items:flex-start;gap:8px;font-size:.86rem">
             <input type="checkbox" name="seed_college_on_start" value="1" style="margin-top:3px">
             <span>
               Seed the college tier alongside the pro league.
-              <span class="text-secondary" style="display:block;font-size:.76rem">
+              <span class="text-muted-foreground" style="display:block;font-size:.76rem">
                 195 NCAA-style programs across 18 real conferences, 35-man rosters,
                 full schedule + postseason. The college sim co-runs on the pro clock;
                 graduating prospects can land via FA, auction, or direct assign.
               </span>
             </span>
           </label>
-          <div class="mt-2 ms-3 small">
-            <span class="text-secondary me-2">College name gender:</span>
+          <div class="mt-2 ms-4 text-xs">
+            <span class="text-muted-foreground me-2">College name gender:</span>
             <label class="me-2"><input type="radio" name="college_gender" value="same" checked> Same as pro</label>
             <label class="me-2"><input type="radio" name="college_gender" value="male"> Male</label>
             <label class="me-2"><input type="radio" name="college_gender" value="female"> Female</label>
@@ -352,14 +352,14 @@
         </div>
       </div>
 
-      <div class="row g-3 mb-4 align-items-end">
-        <div class="col-md-6">
-          <label class="form-label" for="postseason-format">Postseason format</label>
-          <select id="postseason-format" name="postseason_format" class="form-select form-select-sm" style="max-width:320px">
+      <div class="grid grid-cols-12 gap-4 mb-6 items-end">
+        <div class="col-span-12 md:col-span-6">
+          <label class="label" for="postseason-format">Postseason format</label>
+          <select id="postseason-format" name="postseason_format" class="select" style="max-width:320px">
             <option value="bracket" selected>Playoff bracket — postseason series crown the champion</option>
             <option value="none">Table winner — best regular-season record wins (no bracket)</option>
           </select>
-          <div class="text-secondary mt-1" style="font-size:.75rem">
+          <div class="text-muted-foreground mt-1" style="font-size:.75rem">
             Bracket: each league seeds a playoff (and a World Series with two leagues).
             Table winner (soccer model): the regular-season leader of each league is champion.
             Applies to any team count or division layout.
@@ -367,14 +367,14 @@
         </div>
       </div>
 
-      <div class="row g-3 mb-4 align-items-end">
-        <div class="col-md-12">
-          <label class="form-label">Optional rules</label>
+      <div class="grid grid-cols-12 gap-4 mb-6 items-end">
+        <div class="col-span-12 md:col-span-12">
+          <label class="label">Optional rules</label>
           <label style="cursor:pointer;display:flex;align-items:flex-start;gap:8px;font-size:.86rem">
             <input type="checkbox" name="power_play_enabled" value="1" style="margin-top:3px">
             <span>
               Power Play — let the fielding manager deploy a 10th defender (the nickel fielder).
-              <span class="text-secondary" style="display:block;font-size:.76rem">
+              <span class="text-muted-foreground" style="display:block;font-size:.76rem">
                 A short, use-or-lose window that cuts off extra-base gaps and tightens the
                 whole defense. Applies to every team in this league; off by default.
               </span>
@@ -384,7 +384,7 @@
             <input type="checkbox" name="cricket_order_enabled" value="1" style="margin-top:3px">
             <span>
               Cricket Batting Order — flip the lineup (1-9 → 9-1) after every trip through the order.
-              <span class="text-secondary" style="display:block;font-size:.76rem">
+              <span class="text-muted-foreground" style="display:block;font-size:.76rem">
                 The flip only fires on a trip where no joker was deployed — using a joker locks
                 the order for that cycle. Applies to every team in this league; off by default.
               </span>
@@ -393,44 +393,44 @@
         </div>
       </div>
 
-      <div class="d-flex gap-2 align-items-center">
-        <button type="submit" class="btn btn-primary" id="submit-btn">
+      <div class="flex gap-2 items-center">
+        <button type="submit" class="btn" data-variant="primary" id="submit-btn">
           Generate League
         </button>
-        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Cancel</a>
-        <span class="text-secondary ms-2" style="font-size:.82rem" id="submit-note"></span>
+        <a href="{{ url_for('index') }}" class="btn" data-variant="outline">Cancel</a>
+        <span class="text-muted-foreground ms-2" style="font-size:.82rem" id="submit-note"></span>
       </div>
     </form>
 
     {# --- All-presets reference table --- #}
-    <div class="panel mt-4">
-      <div class="panel-head">
+    <div class="si-block mt-6">
+      <div class="si-title">
         <span>All Preset Configurations</span>
       </div>
-      <table class="table dense-table mb-0">
+      <table class="table si-dense mb-0">
         <thead>
           <tr>
             <th>Config</th>
-            <th class="num">Teams</th>
+            <th class="si-num">Teams</th>
             <th>Level</th>
-            <th class="num">Divisions</th>
-            <th class="num">Teams/Div</th>
-            <th class="num">Games/Team</th>
-            <th class="num">Season Days</th>
-            <th class="num">Total Games</th>
+            <th class="si-num">Divisions</th>
+            <th class="si-num">Teams/Div</th>
+            <th class="si-num">Games/Team</th>
+            <th class="si-num">Season Days</th>
+            <th class="si-num">Total Games</th>
           </tr>
         </thead>
         <tbody>
           {% for cfg_id, cfg in configs.items() %}
           <tr>
-            <td class="team-abbrev">{{ cfg_id }}</td>
-            <td class="num">{{ cfg.team_count }}</td>
-            <td><span class="badge bg-secondary">{{ cfg.level }}</span></td>
-            <td class="num">{% if cfg.divisions_per_league is defined %}{{ cfg.divisions_per_league * (cfg.leagues|length) }}{% else %}—{% endif %}</td>
-            <td class="num">{{ cfg.teams_per_division if cfg.teams_per_division is defined else '—' }}</td>
-            <td class="num">{{ cfg.games_per_team }}</td>
-            <td class="num">{{ cfg.season_days }}</td>
-            <td class="num fw-bold">{{ (cfg.team_count * cfg.games_per_team) // 2 }}</td>
+            <td class="si-b">{{ cfg_id }}</td>
+            <td class="si-num">{{ cfg.team_count }}</td>
+            <td><span class="badge" data-variant="secondary">{{ cfg.level }}</span></td>
+            <td class="si-num">{% if cfg.divisions_per_league is defined %}{{ cfg.divisions_per_league * (cfg.leagues|length) }}{% else %}—{% endif %}</td>
+            <td class="si-num">{{ cfg.teams_per_division if cfg.teams_per_division is defined else '—' }}</td>
+            <td class="si-num">{{ cfg.games_per_team }}</td>
+            <td class="si-num">{{ cfg.season_days }}</td>
+            <td class="si-num font-semibold">{{ (cfg.team_count * cfg.games_per_team) // 2 }}</td>
           </tr>
           {% endfor %}
         </tbody>

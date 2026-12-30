@@ -2,19 +2,19 @@
 {% block title %}Streaks & Records{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Streaks &amp; Records</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Streaks &amp; Records</h1>
+    <div class="text-muted-foreground text-xs">
       In-season streaks &amp; single-game bests
       {% if selected_league %}· {{ selected_league }}{% endif %}
       · all-time records span every season
     </div>
   </div>
-  <div class="d-flex gap-2 align-items-center flex-wrap">
+  <div class="flex gap-2 items-center flex-wrap">
     {% if leagues %}
     <form method="get" class="mb-0">
-      <select name="league" class="form-select form-select-sm"
+      <select name="league" class="select"
               onchange="this.form.submit()">
         {% for lg in leagues %}
         <option value="{{ lg }}" {% if lg == selected_league %}selected{% endif %}>{{ lg }}</option>
@@ -22,140 +22,140 @@
       </select>
     </form>
     {% endif %}
-    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('streaks_and_records', format='json') }}">JSON</a>
+    <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('streaks_and_records', format='json') }}">JSON</a>
   </div>
 </div>
 
 {# ----- reusable cards ---------------------------------------------------- #}
 
 {# Consecutive-game streak (HR / hits / on-base / K-starts). #}
-{% macro consec_card(title, rows, unit, col='col-lg-4 col-md-6') %}
+{% macro consec_card(title, rows, unit, col='col-span-12 md:col-span-6 lg:col-span-4') %}
 <div class="{{ col }}">
-  <div class="panel">
-    <div class="panel-head"><span>{{ title }}</span><span class="ms-auto sub">Top 10</span></div>
+  <div class="si-block">
+    <div class="si-title"><span>{{ title }}</span><span class="ms-auto si-m">Top 10</span></div>
     {% if rows %}
-    <table class="table dense-table mb-0">
+    <table class="table si-dense mb-0">
       <thead><tr>
         <th style="width:22px"></th><th>Player</th><th></th>
-        <th class="num">{{ unit }}</th><th class="text-secondary">Span</th>
+        <th class="si-num">{{ unit }}</th><th class="text-muted-foreground">Span</th>
       </tr></thead>
       <tbody>
         {% for r in rows %}
         <tr>
-          <td class="text-secondary num">{{ loop.index }}</td>
+          <td class="text-muted-foreground si-num">{{ loop.index }}</td>
           <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a>
-              {% if r.active %}<span class="badge bg-success">active</span>{% endif %}</td>
-          <td class="team-abbrev">{{ r.team_abbrev }}</td>
-          <td class="num fw-bold">{{ r.length }}</td>
-          <td class="text-secondary small">{{ r.start_date }} → {{ r.end_date }}</td>
+              {% if r.active %}<span class="badge" data-variant="secondary">active</span>{% endif %}</td>
+          <td class="si-b">{{ r.team_abbrev }}</td>
+          <td class="si-num font-semibold">{{ r.length }}</td>
+          <td class="text-muted-foreground text-xs">{{ r.start_date }} → {{ r.end_date }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
-    {% else %}<div class="panel-body text-secondary small">None yet.</div>{% endif %}
+    {% else %}<div class="text-muted-foreground text-xs">None yet.</div>{% endif %}
   </div>
 </div>
 {% endmacro %}
 
 {# Scoreless-outs streak (O27's innings-free run-prevention streak). #}
-{% macro scoreless_card(title, rows, col='col-lg-4 col-md-6') %}
+{% macro scoreless_card(title, rows, col='col-span-12 md:col-span-6 lg:col-span-4') %}
 <div class="{{ col }}">
-  <div class="panel">
-    <div class="panel-head"><span>{{ title }}</span><span class="ms-auto sub">Top 10</span></div>
+  <div class="si-block">
+    <div class="si-title"><span>{{ title }}</span><span class="ms-auto si-m">Top 10</span></div>
     {% if rows %}
-    <table class="table dense-table mb-0">
+    <table class="table si-dense mb-0">
       <thead><tr>
         <th style="width:22px"></th><th>Player</th><th></th>
-        <th class="num" title="Consecutive outs recorded without allowing a run">Outs</th><th class="text-secondary">Span</th>
+        <th class="si-num" title="Consecutive outs recorded without allowing a run">Outs</th><th class="text-muted-foreground">Span</th>
       </tr></thead>
       <tbody>
         {% for r in rows %}
         <tr>
-          <td class="text-secondary num">{{ loop.index }}</td>
+          <td class="text-muted-foreground si-num">{{ loop.index }}</td>
           <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a></td>
-          <td class="team-abbrev">{{ r.team_abbrev }}</td>
-          <td class="num fw-bold">{{ r.outs }}</td>
-          <td class="text-secondary small">{{ r.start_date }} → {{ r.end_date }}</td>
+          <td class="si-b">{{ r.team_abbrev }}</td>
+          <td class="si-num font-semibold">{{ r.outs }}</td>
+          <td class="text-muted-foreground text-xs">{{ r.start_date }} → {{ r.end_date }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
-    {% else %}<div class="panel-body text-secondary small">None yet.</div>{% endif %}
+    {% else %}<div class="text-muted-foreground text-xs">None yet.</div>{% endif %}
   </div>
 </div>
 {% endmacro %}
 
 {# Single-game record card: value + opponent + date. #}
-{% macro sg_card(title, rows, key, fmt='%d', col='col-lg-4 col-md-6') %}
+{% macro sg_card(title, rows, key, fmt='%d', col='col-span-12 md:col-span-6 lg:col-span-4') %}
 <div class="{{ col }}">
-  <div class="panel">
-    <div class="panel-head"><span>{{ title }}</span><span class="ms-auto sub">Top 5</span></div>
+  <div class="si-block">
+    <div class="si-title"><span>{{ title }}</span><span class="ms-auto si-m">Top 5</span></div>
     {% if rows %}
-    <table class="table dense-table mb-0">
+    <table class="table si-dense mb-0">
       <tbody>
         {% for r in rows %}
         <tr>
-          <td class="text-secondary num" style="width:22px">{{ loop.index }}</td>
+          <td class="text-muted-foreground si-num" style="width:22px">{{ loop.index }}</td>
           <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a></td>
-          <td class="team-abbrev">{{ r.team_abbrev }}</td>
-          <td class="num fw-bold">{{ fmt|format(r[key]) }}</td>
-          <td class="text-secondary small">vs {{ r.opp_abbrev }} · {{ r.game_date }}</td>
+          <td class="si-b">{{ r.team_abbrev }}</td>
+          <td class="si-num font-semibold">{{ fmt|format(r[key]) }}</td>
+          <td class="text-muted-foreground text-xs">vs {{ r.opp_abbrev }} · {{ r.game_date }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
-    {% else %}<div class="panel-body text-secondary small">None yet.</div>{% endif %}
+    {% else %}<div class="text-muted-foreground text-xs">None yet.</div>{% endif %}
   </div>
 </div>
 {% endmacro %}
 
 {# Career all-time card: value + seasons span. #}
-{% macro career_card(title, rows, key, fmt='%d', col='col-lg-3 col-md-6') %}
+{% macro career_card(title, rows, key, fmt='%d', col='col-span-12 md:col-span-6 lg:col-span-3') %}
 <div class="{{ col }}">
-  <div class="panel">
-    <div class="panel-head"><span>{{ title }}</span><span class="ms-auto sub">Top 10</span></div>
+  <div class="si-block">
+    <div class="si-title"><span>{{ title }}</span><span class="ms-auto si-m">Top 10</span></div>
     {% if rows %}
-    <table class="table dense-table mb-0">
+    <table class="table si-dense mb-0">
       <tbody>
         {% for r in rows %}
         <tr>
-          <td class="text-secondary num" style="width:22px">{{ loop.index }}</td>
+          <td class="text-muted-foreground si-num" style="width:22px">{{ loop.index }}</td>
           <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a></td>
-          <td class="team-abbrev">{{ r.team_abbrev }}</td>
-          <td class="num fw-bold">{{ fmt|format(r[key]) }}</td>
-          <td class="text-secondary small">{{ r.seasons }}{{ ' szn' if r.seasons == 1 else ' szns' }}</td>
+          <td class="si-b">{{ r.team_abbrev }}</td>
+          <td class="si-num font-semibold">{{ fmt|format(r[key]) }}</td>
+          <td class="text-muted-foreground text-xs">{{ r.seasons }}{{ ' szn' if r.seasons == 1 else ' szns' }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
-    {% else %}<div class="panel-body text-secondary small">None yet.</div>{% endif %}
+    {% else %}<div class="text-muted-foreground text-xs">None yet.</div>{% endif %}
   </div>
 </div>
 {% endmacro %}
 
 {# Best-single-season card: value + which season. #}
-{% macro season_card(title, rows, key, fmt='%d', col='col-lg-3 col-md-6') %}
+{% macro season_card(title, rows, key, fmt='%d', col='col-span-12 md:col-span-6 lg:col-span-3') %}
 <div class="{{ col }}">
-  <div class="panel">
-    <div class="panel-head"><span>{{ title }}</span><span class="ms-auto sub">Top 10</span></div>
+  <div class="si-block">
+    <div class="si-title"><span>{{ title }}</span><span class="ms-auto si-m">Top 10</span></div>
     {% if rows %}
-    <table class="table dense-table mb-0">
+    <table class="table si-dense mb-0">
       <tbody>
         {% for r in rows %}
         <tr>
-          <td class="text-secondary num" style="width:22px">{{ loop.index }}</td>
+          <td class="text-muted-foreground si-num" style="width:22px">{{ loop.index }}</td>
           <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a></td>
-          <td class="team-abbrev">{{ r.team_abbrev }}</td>
-          <td class="num fw-bold">{{ fmt|format(r[key]) }}</td>
-          <td class="text-secondary small">
-            {% if r.is_current %}<span class="badge bg-primary">Current</span>
+          <td class="si-b">{{ r.team_abbrev }}</td>
+          <td class="si-num font-semibold">{{ fmt|format(r[key]) }}</td>
+          <td class="text-muted-foreground text-xs">
+            {% if r.is_current %}<span class="badge" data-variant="primary">Current</span>
             {% else %}{{ r.year or ('S' ~ r.season_number) }}{% endif %}
           </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
-    {% else %}<div class="panel-body text-secondary small">None yet.</div>{% endif %}
+    {% else %}<div class="text-muted-foreground text-xs">None yet.</div>{% endif %}
   </div>
 </div>
 {% endmacro %}
@@ -163,22 +163,22 @@
 {# ----- in-season streaks ------------------------------------------------ #}
 <h4 class="mt-1">Streaks · This Season</h4>
 {% if games_played == 0 %}
-  <div class="panel panel-body text-center text-secondary mb-4">
+  <div class="si-block text-center text-muted-foreground mb-6">
     No games played yet — streaks appear once the season is underway.
   </div>
 {% else %}
-<div class="row g-3 mb-2">
+<div class="grid grid-cols-12 gap-4 mb-2">
   {{ consec_card('Home Run Streak', streaks.hr, 'G') }}
   {{ consec_card('Hitting Streak', streaks.hits, 'G') }}
   {{ consec_card('On-Base Streak', streaks.on_base, 'G') }}
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ consec_card('Double-Digit K Starts', streaks.k_starts, 'GS') }}
   {{ scoreless_card('Scoreless-Outs Streak', streaks.scoreless) }}
-  <div class="col-lg-4 col-md-6">
-    <div class="panel">
-      <div class="panel-head"><span>About these streaks</span></div>
-      <div class="panel-body text-secondary small">
+  <div class="col-span-12 md:col-span-6 lg:col-span-4">
+    <div class="si-block">
+      <div class="si-title"><span>About these streaks</span></div>
+      <div class="text-muted-foreground text-xs">
         Streaks read from per-game box lines (regulation only). A no-PA day
         carries a streak without extending it. The scoreless streak counts
         consecutive OUTS recorded without allowing a run across appearances
@@ -192,41 +192,41 @@
 {# ----- no-hitters & perfect games --------------------------------------- #}
 {% if no_hitters or perfect_games %}
 <h4>Records · No-Hitters &amp; Perfect Games</h4>
-<div class="row g-3 mb-3">
-  <div class="col-lg-6">
-    <div class="panel">
-      <div class="panel-head"><span>No-Hitters</span><span class="ms-auto sub">{{ no_hitters|length }}</span></div>
+<div class="grid grid-cols-12 gap-4 mb-4">
+  <div class="col-span-12 lg:col-span-6">
+    <div class="si-block">
+      <div class="si-title"><span>No-Hitters</span><span class="ms-auto si-m">{{ no_hitters|length }}</span></div>
       {% if no_hitters %}
-      <table class="table dense-table mb-0"><tbody>
+      <table class="table si-dense mb-0"><tbody>
         {% for n in no_hitters %}
         <tr>
           <td><a href="{{ url_for('player_detail', player_id=n.player_id) }}">{{ n.player_name }}</a></td>
-          <td class="team-abbrev">{{ n.team_abbrev }}</td>
-          <td class="text-secondary small">vs {{ n.opp_abbrev }}</td>
-          <td class="num">{{ n.k }} K</td>
-          <td class="text-secondary small">{{ n.game_date }}</td>
+          <td class="si-b">{{ n.team_abbrev }}</td>
+          <td class="text-muted-foreground text-xs">vs {{ n.opp_abbrev }}</td>
+          <td class="si-num">{{ n.k }} K</td>
+          <td class="text-muted-foreground text-xs">{{ n.game_date }}</td>
         </tr>
         {% endfor %}
       </tbody></table>
-      {% else %}<div class="panel-body text-secondary small">None yet.</div>{% endif %}
+      {% else %}<div class="text-muted-foreground text-xs">None yet.</div>{% endif %}
     </div>
   </div>
-  <div class="col-lg-6">
-    <div class="panel">
-      <div class="panel-head"><span>Perfect Games</span><span class="ms-auto sub">{{ perfect_games|length }}</span></div>
+  <div class="col-span-12 lg:col-span-6">
+    <div class="si-block">
+      <div class="si-title"><span>Perfect Games</span><span class="ms-auto si-m">{{ perfect_games|length }}</span></div>
       {% if perfect_games %}
-      <table class="table dense-table mb-0"><tbody>
+      <table class="table si-dense mb-0"><tbody>
         {% for p in perfect_games %}
         <tr>
           <td><a href="{{ url_for('player_detail', player_id=p.player_id) }}">{{ p.player_name }}</a></td>
-          <td class="team-abbrev">{{ p.team_abbrev }}</td>
-          <td class="text-secondary small">vs {{ p.opp_abbrev }}</td>
-          <td class="num">{{ p.k }} K</td>
-          <td class="text-secondary small">{{ p.game_date }}</td>
+          <td class="si-b">{{ p.team_abbrev }}</td>
+          <td class="text-muted-foreground text-xs">vs {{ p.opp_abbrev }}</td>
+          <td class="si-num">{{ p.k }} K</td>
+          <td class="text-muted-foreground text-xs">{{ p.game_date }}</td>
         </tr>
         {% endfor %}
       </tbody></table>
-      {% else %}<div class="panel-body text-secondary small">None yet.</div>{% endif %}
+      {% else %}<div class="text-muted-foreground text-xs">None yet.</div>{% endif %}
     </div>
   </div>
 </div>
@@ -235,12 +235,12 @@
 {# ----- single-game records ---------------------------------------------- #}
 {% if games_played %}
 <h4>Single-Game Records · This Season</h4>
-<div class="row g-3 mb-2">
+<div class="grid grid-cols-12 gap-4 mb-2">
   {{ sg_card('Most HR, Game', sg_bat.hr, 'hr') }}
   {{ sg_card('Most RBI, Game', sg_bat.rbi, 'rbi') }}
   {{ sg_card('Most Hits, Game', sg_bat.h, 'h') }}
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ sg_card('Most Total Bases, Game', sg_bat.tb, 'tb') }}
   {{ sg_card('Most Strikeouts, Game (P)', sg_pit.k, 'k') }}
   {{ sg_card('Longest Outing (Outs)', sg_pit.outs, 'outs') }}
@@ -249,57 +249,61 @@
 
 {# ----- all-time: career ------------------------------------------------- #}
 <h4>All-Time · Career Leaders</h4>
-<div class="text-secondary small mb-2">
+<div class="text-muted-foreground text-xs mb-2">
   Summed across every season (archived seasons + the season in progress).
   Live-season pitcher wins are credited once the season is archived.
 </div>
-<div class="row g-3 mb-2">
+<div class="grid grid-cols-12 gap-4 mb-2">
   {{ career_card('HR', career_bat.hr, 'hr') }}
   {{ career_card('Hits', career_bat.h, 'h') }}
   {{ career_card('RBI', career_bat.rbi, 'rbi') }}
   {{ career_card('Runs', career_bat.r, 'r') }}
 </div>
-<div class="row g-3 mb-2">
+<div class="grid grid-cols-12 gap-4 mb-2">
   {{ career_card('Walks', career_bat.bb, 'bb') }}
   {{ career_card('Stolen Bases', career_bat.sb, 'sb') }}
   {{ career_card('Doubles', career_bat.d2, 'd2') }}
   {{ career_card('Triples', career_bat.d3, 'd3') }}
 </div>
-<div class="row g-3 mb-2">
+<div class="grid grid-cols-12 gap-4 mb-2">
   {{ career_card('AVG', career_bat.avg, 'avg', '%.3f') }}
   {{ career_card('OBP', career_bat.obp, 'obp', '%.3f') }}
   {{ career_card('SLG', career_bat.slg, 'slg', '%.3f') }}
   {{ career_card('OPS', career_bat.ops, 'ops', '%.3f') }}
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ career_card('Strikeouts (P)', career_pit.p_k, 'p_k') }}
   {{ career_card('Outs Pitched', career_pit.outs, 'outs') }}
   {{ career_card('Wins', career_pit.w, 'w') }}
   {{ career_card('ERA', career_pit.era, 'era', '%.2f') }}
 </div>
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {{ career_card('WHIP', career_pit.whip, 'whip', '%.2f') }}
   {{ career_card('K / 9', career_pit.k9, 'k9', '%.1f') }}
 </div>
 
 {# ----- all-time: single season ------------------------------------------ #}
 <h4>All-Time · Best Single Seasons</h4>
-<div class="row g-3 mb-2">
+<div class="grid grid-cols-12 gap-4 mb-2">
   {{ season_card('HR, Season', season_bat.hr, 'hr') }}
   {{ season_card('RBI, Season', season_bat.rbi, 'rbi') }}
   {{ season_card('Hits, Season', season_bat.h, 'h') }}
   {{ season_card('OPS, Season', season_bat.ops, 'ops', '%.3f') }}
 </div>
-<div class="row g-3 mb-2">
+<div class="grid grid-cols-12 gap-4 mb-2">
   {{ season_card('AVG, Season', season_bat.avg, 'avg', '%.3f') }}
   {{ season_card('SB, Season', season_bat.sb, 'sb') }}
   {{ season_card('Strikeouts, Season (P)', season_pit.p_k, 'p_k') }}
   {{ season_card('Wins, Season', season_pit.w, 'w') }}
 </div>
-<div class="row g-3 mb-4">
+<div class="grid grid-cols-12 gap-4 mb-6">
   {{ season_card('ERA, Season', season_pit.era, 'era', '%.2f') }}
   {{ season_card('WHIP, Season', season_pit.whip, 'whip', '%.2f') }}
   {{ season_card('K/9, Season', season_pit.k9, 'k9', '%.1f') }}
 </div>
 
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='si/groups.js') }}"></script>
+<script>siGroups({heads: 'h4', label: 'Record groups'});</script>
 {% endblock %}

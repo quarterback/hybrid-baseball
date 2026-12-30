@@ -76,7 +76,8 @@ The CapSpace button opens a panel at the right of whatever page is showing. On S
 - Keep Flask and Jinja. The desktop build stays a single Python package.
 - Use Basecoat for components. It provides shadcn styled components without React and has a prebuilt stylesheet and Jinja templates. Vendor its files as Bootstrap is vendored now. Replace Bootstrap screen by screen.
 - Map the Super Innings tokens onto the Basecoat theme variables once. No inline colors in templates.
-- Type is Clash Display and Satoshi from Fontshare, with tabular figures. The mockups use stand ins.
+- Type is PP Neue Montreal (Book, Medium, Semibold) for all text and PP Formula Extended Bold for the wordmark, scores and figures that stand alone. The files are in the tennis-team-manager repo under `app/web/static/fonts`; copy them into `o27v2/web/static/fonts`.
+- The look is light: white ground, `#f3f6f0` for raised areas and hover, ash `#b6c8a9` for the current menu item and home games, mauve `#b0413e` for the sim command and selected prices, ink `#141a12`. Controls have a 10px radius. Table rows are separated by a faint line and spacing. Each club shows as a small square in its color.
 - Icons are Lucide.
 - Grid: 12 columns, 24px gutters, 40px margins.
 - Sentence case everywhere. No label above a heading and no caption under one.

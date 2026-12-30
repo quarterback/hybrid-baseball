@@ -2,29 +2,29 @@
 {% block title %}Free Agents{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Free Agents</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Free Agents</h1>
+    <div class="text-muted-foreground text-xs">
       {{ total }} player{{ '' if total == 1 else 's' }} unclaimed
       {% if total %}· showing {{ showing_from }}–{{ showing_to }}{% endif %}
       {% if last_sweep %}· last match-day sweep <strong>{{ last_sweep }}</strong>{% endif %}
     </div>
   </div>
-  <form method="post" action="{{ url_for('api_fa_sign_round') }}" class="d-flex flex-wrap gap-2 align-items-center">
-    <select name="scope" class="form-select form-select-sm" style="max-width:180px">
+  <form method="post" action="{{ url_for('api_fa_sign_round') }}" class="flex flex-wrap gap-2 items-center">
+    <select name="scope" class="select" style="max-width:180px">
       <option value="all" selected>All FAs (prospects → existing)</option>
       <option value="prospects">Prospects only (from college)</option>
       <option value="existing">Existing FAs only</option>
     </select>
-    <button class="btn btn-sm btn-primary" type="submit"
+    <button class="btn" data-variant="primary" data-size="sm" type="submit"
             title="Run a non-destructive signing round — teams bid based on need + valuation; rostered players are not touched.">
       Run signing round
     </button>
   </form>
 </div>
 
-<p class="text-secondary small mb-3" style="max-width:780px">
+<p class="text-muted-foreground text-xs mb-4" style="max-width:780px">
   The free-agent pool. Players land here when they're undrafted at season start
   or when a team cuts them on a Sunday match-day sweep. Each Sunday during the
   season the league runs an automated sweep (worst-record team picks first,
@@ -32,10 +32,10 @@
   weakest at their position has a way onto a roster.
 </p>
 
-<form method="get" class="filter-bar mb-3">
+<form method="get" class="si-filters mb-4">
   <div>
-    <label class="form-label" for="f-pos">Position</label>
-    <select id="f-pos" name="pos" class="form-select form-select-sm" style="width:140px">
+    <label class="label" for="f-pos">Position</label>
+    <select id="f-pos" name="pos" class="select" style="width:140px">
       <option value="">All Positions</option>
       {% for pos in positions %}
       <option value="{{ pos }}" {% if selected_pos == pos %}selected{% endif %}>{{ pos }}</option>
@@ -43,64 +43,64 @@
     </select>
   </div>
   <div>
-    <label class="form-label" for="f-kind">Kind</label>
-    <select id="f-kind" name="kind" class="form-select form-select-sm" style="width:130px">
+    <label class="label" for="f-kind">Kind</label>
+    <select id="f-kind" name="kind" class="select" style="width:130px">
       <option value="all"      {% if kind == 'all' %}selected{% endif %}>All</option>
       <option value="hitters"  {% if kind == 'hitters' %}selected{% endif %}>Hitters</option>
       <option value="pitchers" {% if kind == 'pitchers' %}selected{% endif %}>Pitchers</option>
     </select>
   </div>
   <div>
-    <label class="form-label" for="f-sort">Sort</label>
-    <select id="f-sort" name="sort" class="form-select form-select-sm" style="width:140px">
+    <label class="label" for="f-sort">Sort</label>
+    <select id="f-sort" name="sort" class="select" style="width:140px">
       <option value="ovr"  {% if sort == 'ovr' %}selected{% endif %}>Overall</option>
       <option value="pos"  {% if sort == 'pos' %}selected{% endif %}>Position</option>
       <option value="name" {% if sort == 'name' %}selected{% endif %}>Name</option>
     </select>
   </div>
-  <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+  <button type="submit" class="btn" data-variant="primary" data-size="sm">Apply</button>
   {% if selected_pos or kind != 'all' or sort != 'ovr' %}
-  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('free_agents') }}">Clear</a>
+  <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('free_agents') }}">Clear</a>
   {% endif %}
 </form>
 
 {% if free_agents %}
-<div class="table-responsive">
-  <table class="table table-sm table-hover align-middle">
+<div class="table-container">
+  <table class="table align-middle">
     <thead>
       <tr>
         <th>Name</th>
         <th>Pos</th>
         <th>Archetype</th>
-        <th class="text-end">Ovr</th>
-        <th class="text-end">Skill / Stuff</th>
-        <th class="text-end">Contact / Cmd</th>
-        <th class="text-end">Power / Mvmt</th>
-        <th class="text-end">Eye / Stamina</th>
-        <th class="text-end">Age</th>
-        <th class="text-end" title="Asking price — projected contract value at the default tier cap.">Asking</th>
+        <th class="text-right">Ovr</th>
+        <th class="text-right">Skill / Stuff</th>
+        <th class="text-right">Contact / Cmd</th>
+        <th class="text-right">Power / Mvmt</th>
+        <th class="text-right">Eye / Stamina</th>
+        <th class="text-right">Age</th>
+        <th class="text-right" title="Asking price — projected contract value at the default tier cap.">Asking</th>
       </tr>
     </thead>
     <tbody>
       {% for p in free_agents %}
       <tr>
         <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a></td>
-        <td><span class="badge bg-secondary">{{ p.position }}</span></td>
-        <td class="text-secondary small">{{ p.archetype or '—' }}</td>
-        <td class="text-end" data-sort-value="{{ p.overall }}">{{ overall_chip(p) }}</td>
+        <td><span class="badge" data-variant="secondary">{{ p.position }}</span></td>
+        <td class="text-muted-foreground text-xs">{{ p.archetype or '—' }}</td>
+        <td class="text-right" data-sort-value="{{ p.overall }}">{{ overall_chip(p) }}</td>
         {% if p.is_pitcher %}
-        <td class="text-end num">{{ p.pitcher_skill }}</td>
-        <td class="text-end num">{{ p.command }}</td>
-        <td class="text-end num">{{ p.movement }}</td>
-        <td class="text-end num">{{ p.stamina }}</td>
+        <td class="text-right si-num">{{ p.pitcher_skill }}</td>
+        <td class="text-right si-num">{{ p.command }}</td>
+        <td class="text-right si-num">{{ p.movement }}</td>
+        <td class="text-right si-num">{{ p.stamina }}</td>
         {% else %}
-        <td class="text-end num">{{ p.skill }}</td>
-        <td class="text-end num">{{ p.contact }}</td>
-        <td class="text-end num">{{ p.power }}</td>
-        <td class="text-end num">{{ p.eye }}</td>
+        <td class="text-right si-num">{{ p.skill }}</td>
+        <td class="text-right si-num">{{ p.contact }}</td>
+        <td class="text-right si-num">{{ p.power }}</td>
+        <td class="text-right si-num">{{ p.eye }}</td>
         {% endif %}
-        <td class="text-end num">{{ p.age }}</td>
-        <td class="text-end num">{{ p.salary | money }}</td>
+        <td class="text-right si-num">{{ p.age }}</td>
+        <td class="text-right si-num">{{ p.salary | money }}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -108,29 +108,29 @@
 </div>
 
 {% if page_count > 1 %}
-<nav class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3"
+<nav class="flex justify-between items-center flex-wrap gap-2 mt-4"
      aria-label="Free-agent pages">
-  <div class="text-secondary small">
+  <div class="text-muted-foreground text-xs">
     Page {{ page }} of {{ page_count }} · {{ total }} total
   </div>
-  <ul class="pagination pagination-sm mb-0">
-    <li class="page-item {% if page <= 1 %}disabled{% endif %}">
-      <a class="page-link"
+  <ul class="si-pages mb-0">
+    <li class="{% if page <= 1 %}disabled{% endif %}">
+      <a class="si-page"
          href="{{ url_for('free_agents', pos=selected_pos, kind=kind, sort=sort, page=page-1) }}"
          aria-label="Previous"><i class="bi bi-chevron-left"></i></a>
     </li>
     {% for p in range(1, page_count + 1) %}
       {% if p == 1 or p == page_count or (p >= page - 2 and p <= page + 2) %}
-      <li class="page-item {% if p == page %}active{% endif %}">
-        <a class="page-link"
+      <li class="{% if p == page %}active{% endif %}">
+        <a class="si-page"
            href="{{ url_for('free_agents', pos=selected_pos, kind=kind, sort=sort, page=p) }}">{{ p }}</a>
       </li>
       {% elif p == page - 3 or p == page + 3 %}
-      <li class="page-item disabled"><span class="page-link">…</span></li>
+      <li class="disabled"><span class="si-page">…</span></li>
       {% endif %}
     {% endfor %}
-    <li class="page-item {% if page >= page_count %}disabled{% endif %}">
-      <a class="page-link"
+    <li class="{% if page >= page_count %}disabled{% endif %}">
+      <a class="si-page"
          href="{{ url_for('free_agents', pos=selected_pos, kind=kind, sort=sort, page=page+1) }}"
          aria-label="Next"><i class="bi bi-chevron-right"></i></a>
     </li>
@@ -138,7 +138,7 @@
 </nav>
 {% endif %}
 {% else %}
-<div class="panel panel-body text-secondary">
+<div class="si-block text-muted-foreground">
   No free agents match the current filter.
 </div>
 {% endif %}

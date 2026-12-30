@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Engine Tunables{% endblock %}
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-2">
-  <h2 class="mb-0">Engine Tunables</h2>
-  <span class="text-secondary small">{{ override_count }} value(s) changed from default</span>
+<div class="flex items-center justify-between mb-2">
+  <h1 class="mb-0">Engine Tunables</h1>
+  <span class="text-muted-foreground text-xs">{{ override_count }} value(s) changed from default</span>
 </div>
-<div class="text-secondary small mb-3" style="line-height:1.45">
+<div class="text-muted-foreground text-xs mb-4" style="line-height:1.45">
   Tune the simulation engine yourself — every editable constant is below, grouped and searchable.
   Edit any field and hit <strong>Save Tuning</strong>; changes take effect on the
   <strong>next game simulated</strong>. Build whatever run environment you want — a deadball era,
@@ -23,42 +23,42 @@
 
 {# ---------- Manual tuning: the main event ---------- #}
 <form method="post" action="{{ url_for('engine_settings_post') }}">
-  <div class="dense mb-3">
-    <div class="p-2 d-flex flex-wrap gap-2 align-items-center">
-      <button type="submit" name="action" value="save" class="btn btn-sm btn-primary">Save Tuning</button>
-      <input type="text" name="save_as" class="form-control form-control-sm" style="max-width:240px"
+  <div class="si-block mb-4">
+    <div class="p-2 flex flex-wrap gap-2 items-center">
+      <button type="submit" name="action" value="save" class="btn" data-variant="primary" data-size="sm">Save Tuning</button>
+      <input type="text" name="save_as" class="input" style="max-width:240px"
              placeholder="…and save as environment (optional name)">
-      <button type="button" id="bench-btn" class="btn btn-sm btn-outline-secondary">Benchmark (live tuning)</button>
-      <input type="search" id="tune-search" class="form-control form-control-sm ms-auto"
+      <button type="button" id="bench-btn" class="btn" data-variant="outline" data-size="sm">Benchmark (live tuning)</button>
+      <input type="search" id="tune-search" class="input ms-auto"
              placeholder="Filter constants…" style="max-width:280px" autocomplete="off">
     </div>
-    <div id="bench-out" class="px-2 pb-2 small" style="display:none"></div>
+    <div id="bench-out" class="px-2 pb-2 text-xs" style="display:none"></div>
   </div>
 
   {% for group_label, items in fields %}
-  <div class="dense mb-3 tune-group">
-    <div class="panel-title">{{ group_label }}</div>
+  <div class="si-block mb-4 tune-group">
+    <div class="si-title">{{ group_label }}</div>
     <div class="p-2">
-      <div class="row g-3">
+      <div class="grid grid-cols-12 gap-4">
         {% for key, label in items %}
-        <div class="col-12 col-md-6 col-lg-4 tune-field"
+        <div class="col-span-12 md:col-span-6 lg:col-span-4 tune-field"
              data-name="{{ key|lower }}" data-label="{{ label|lower }}">
           {% if key in bool_keys %}
-          <div class="form-check mt-3">
-            <input class="form-check-input" type="checkbox" id="f-{{ key }}" name="{{ key }}"
+          <div class="flex items-center gap-2 mt-4">
+            <input type="checkbox" id="f-{{ key }}" name="{{ key }}"
                    {% if effective[key] %}checked{% endif %}>
-            <label class="form-check-label small" for="f-{{ key }}">
+            <label class="label text-xs" for="f-{{ key }}">
               {{ label }}{% if key in overrides %} <span title="changed">●</span>{% endif %}
             </label>
           </div>
           {% else %}
-          <label class="form-label small mb-0" for="f-{{ key }}">
+          <label class="label text-xs mb-0" for="f-{{ key }}">
             {{ label }}{% if key in overrides %} <span title="changed" style="color:var(--accent)">●</span>{% endif %}
           </label>
           <input type="number" step="any" id="f-{{ key }}" name="{{ key }}"
                  value="{{ effective[key] }}"
-                 class="form-control form-control-sm" style="max-width:150px">
-          <div class="text-secondary" style="font-size:.72rem">
+                 class="input" style="max-width:150px">
+          <div class="text-muted-foreground" style="font-size:.72rem">
             <code>{{ key }}</code> · default {{ defaults[key] }}
           </div>
           {% endif %}
@@ -69,103 +69,103 @@
   </div>
   {% endfor %}
 
-  <div class="dense mb-3" style="position:sticky;bottom:0">
-    <div class="p-2 d-flex gap-2 align-items-center">
-      <button type="submit" name="action" value="save" class="btn btn-sm btn-primary">Save Tuning</button>
-      <button type="submit" name="action" value="reset" class="btn btn-sm btn-outline-danger"
+  <div class="si-block mb-4" style="position:sticky;bottom:0">
+    <div class="p-2 flex gap-2 items-center">
+      <button type="submit" name="action" value="save" class="btn" data-variant="primary" data-size="sm">Save Tuning</button>
+      <button type="submit" name="action" value="reset" class="btn" data-variant="outline" data-size="sm"
               onclick="return confirm('Discard all changes and restore every constant to its default?');">Reset to Defaults</button>
-      <span class="text-secondary small">Takes effect on the next simulated game.</span>
+      <span class="text-muted-foreground text-xs">Takes effect on the next simulated game.</span>
     </div>
   </div>
 </form>
 
 {# ---------- Saved environments: your library of contexts ---------- #}
-<div class="dense mb-3">
-  <div class="panel-title">Your Environments</div>
+<div class="si-block mb-4">
+  <div class="si-title">Your Environments</div>
   <div class="p-2">
-    <form method="post" action="{{ url_for('engine_settings_post') }}" class="d-flex gap-2 align-items-center mb-2">
+    <form method="post" action="{{ url_for('engine_settings_post') }}" class="flex gap-2 items-center mb-2">
       <input type="hidden" name="action" value="save_env">
-      <input type="text" name="env_name" class="form-control form-control-sm" style="max-width:240px"
+      <input type="text" name="env_name" class="input" style="max-width:240px"
              placeholder="Name this environment" required>
-      <button type="submit" class="btn btn-sm btn-outline-primary">Save current tuning as environment</button>
+      <button type="submit" class="btn" data-variant="outline" data-size="sm">Save current tuning as environment</button>
     </form>
     {% if environments %}
-    <table class="table table-sm dense-table mb-0">
-      <thead><tr><th>Environment</th><th class="num">Changed constants</th><th></th></tr></thead>
+    <table class="table si-dense mb-0">
+      <thead><tr><th>Environment</th><th class="si-num">Changed constants</th><th></th></tr></thead>
       <tbody>
       {% for name, n in environments.items() %}
         <tr>
           <td>{{ name }}</td>
-          <td class="num text-secondary">{{ n }}</td>
-          <td class="d-flex gap-2 align-items-center">
+          <td class="si-num text-muted-foreground">{{ n }}</td>
+          <td class="flex gap-2 items-center">
             <form method="post" action="{{ url_for('engine_settings_post') }}" style="margin:0">
               <input type="hidden" name="action" value="load_env">
               <input type="hidden" name="env_name" value="{{ name }}">
-              <button type="submit" class="btn btn-sm btn-link p-0">Load</button>
+              <button type="submit" class="si-lk p-0">Load</button>
             </form>
-            <button type="button" class="btn btn-sm btn-link p-0 bench-env" data-env="{{ name }}">Benchmark</button>
+            <button type="button" class="si-lk p-0 bench-env" data-env="{{ name }}">Benchmark</button>
             <form method="post" action="{{ url_for('engine_settings_post') }}" style="margin:0"
                   onsubmit="return confirm('Delete environment “{{ name }}”?');">
               <input type="hidden" name="action" value="delete_env">
               <input type="hidden" name="env_name" value="{{ name }}">
-              <button type="submit" class="btn btn-sm btn-link text-danger p-0">Delete</button>
+              <button type="submit" class="si-lk si-loss p-0">Delete</button>
             </form>
-            <span class="bench-env-out text-secondary" data-env="{{ name }}" style="font-size:.78rem"></span>
+            <span class="bench-env-out text-muted-foreground" data-env="{{ name }}" style="font-size:.78rem"></span>
           </td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
     {% else %}
-    <div class="text-secondary small">No saved environments yet. Tune the constants above, then save this tuning under a name to start your library.</div>
+    <div class="text-muted-foreground text-xs">No saved environments yet. Tune the constants above, then save this tuning under a name to start your library.</div>
     {% endif %}
   </div>
 </div>
 
 {# ---------- Starting examples (optional) ---------- #}
-<div class="dense mb-3">
-  <div class="panel-title">Starting examples</div>
+<div class="si-block mb-4">
+  <div class="si-title">Starting examples</div>
   <div class="p-2">
-    <div class="text-secondary small mb-2">
+    <div class="text-muted-foreground text-xs mb-2">
       Optional jump-off points. Loading one drops it into your working tuning so you can edit it
       and save your own variant — it doesn't lock you into anything.
     </div>
-    <div class="d-flex flex-wrap gap-2">
+    <div class="flex flex-wrap gap-2">
       {% for key, label in examples.items() %}
       <form method="post" action="{{ url_for('engine_settings_post') }}" style="margin:0">
         <input type="hidden" name="action" value="load_example">
         <input type="hidden" name="preset" value="{{ key }}">
-        <button type="submit" class="btn btn-sm btn-outline-secondary">Load: {{ label }}</button>
+        <button type="submit" class="btn" data-variant="outline" data-size="sm">Load: {{ label }}</button>
       </form>
       {% endfor %}
     </div>
 
     {# ---------- Eclectic randomizer ---------- #}
-    <hr class="my-3">
-    <div class="text-secondary small mb-2">
+    <hr class="my-4">
+    <div class="text-muted-foreground text-xs mb-2">
       <strong>Eclectic randomizer</strong> — roll a guard-railed random tuning (8–12 knobs
       perturbed within sensible ranges). Most rolls play fairly normal; the fun is the
       occasional weird one. Leave the seed blank for a fresh roll, or set one to reproduce it.
     </div>
     <form method="post" action="{{ url_for('engine_settings_post') }}"
-          class="d-flex flex-wrap gap-2 align-items-center" style="margin:0">
+          class="flex flex-wrap gap-2 items-center" style="margin:0">
       <input type="hidden" name="action" value="randomize">
-      <input type="number" name="rand_seed" class="form-control form-control-sm"
+      <input type="number" name="rand_seed" class="input"
              style="max-width:160px" placeholder="seed (optional)" step="1">
-      <button type="submit" class="btn btn-sm btn-outline-warning">🎲 Randomize (Eclectic)</button>
+      <button type="submit" class="btn" data-variant="outline" data-size="sm">🎲 Randomize (Eclectic)</button>
     </form>
 
     {# ---------- Reseed a fresh league into a style ---------- #}
-    <hr class="my-3">
-    <div class="text-secondary small mb-2">
+    <hr class="my-4">
+    <div class="text-muted-foreground text-xs mb-2">
       <strong>Reseed a fresh league into a style</strong> — wipe the current league and
       regenerate a brand-new one with this style live, so its talent-pool shifts
       (GEN_SHIFT) actually shape the new players. <span style="color:var(--accent)">This
       destroys the current league and players</span> — it does not touch a league you keep
       unless you run it.
     </div>
-    <div class="d-flex flex-wrap gap-2 align-items-center">
-      <select id="reseed-style" class="form-select form-select-sm" style="max-width:320px">
+    <div class="flex flex-wrap gap-2 items-center">
+      <select id="reseed-style" class="select" style="max-width:320px">
         <option value="">Current working tuning</option>
         <optgroup label="Presets">
           {% for key, label in examples.items() %}
@@ -180,15 +180,15 @@
         </optgroup>
         {% endif %}
       </select>
-      <select id="reseed-config" class="form-select form-select-sm" style="max-width:200px">
+      <select id="reseed-config" class="select" style="max-width:200px">
         {% for cid in league_configs %}
         <option value="{{ cid }}"{% if cid == '30teams' %} selected{% endif %}>{{ cid }}</option>
         {% endfor %}
       </select>
-      <input type="number" id="reseed-seed" class="form-control form-control-sm"
+      <input type="number" id="reseed-seed" class="input"
              style="max-width:140px" placeholder="rng seed" value="42" step="1">
-      <button type="button" id="reseed-btn" class="btn btn-sm btn-outline-danger">Reseed into style</button>
-      <span id="reseed-out" class="small text-secondary"></span>
+      <button type="button" id="reseed-btn" class="btn" data-variant="outline" data-size="sm">Reseed into style</button>
+      <span id="reseed-out" class="text-xs text-muted-foreground"></span>
     </div>
   </div>
 </div>
@@ -238,7 +238,7 @@
       + d.r_per_game + ' R/g, ' + d.hr_per_game + ' HR/g, '
       + d.avg.toFixed(3).replace(/^0/, '') + ' AVG, '
       + d.k_pct + '% K, ' + d.bb_pct + '% BB '
-      + '<span class="text-secondary">(' + d.games + ' g, per team)</span>';
+      + '<span class="text-muted-foreground">(' + d.games + ' g, per team)</span>';
   }
   async function runBench(url) {
     var r = await fetch(url);
@@ -250,7 +250,7 @@
   if (btn) {
     btn.addEventListener('click', async function () {
       out.style.display = 'block';
-      out.innerHTML = '<span class="text-secondary">Simulating the saved tuning… (a few seconds)</span>';
+      out.innerHTML = '<span class="text-muted-foreground">Simulating the saved tuning… (a few seconds)</span>';
       btn.disabled = true;
       try { out.innerHTML = fmt(await runBench('{{ url_for("engine_benchmark") }}')); }
       catch (e) { out.innerHTML = '⚠ ' + e.message; }
@@ -285,6 +285,22 @@
       });
       grp.style.display = anyVisible ? '' : 'none';
     });
+  });
+})();
+</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='si/groups.js') }}"></script>
+<script>
+siGroups({blocks: '.tune-group', title: '.si-title', label: 'Setting groups'});
+/* The filter searches every group, so all groups show while it has text. */
+(function () {
+  var f = document.getElementById('tune-search'); if (!f) return;
+  var shown = null;
+  f.addEventListener('input', function () {
+    var wraps = document.querySelectorAll('.si-c10 > div');
+    if (f.value && !shown) { shown = []; wraps.forEach(function (w) { shown.push(w.hidden); w.hidden = false; }); }
+    else if (!f.value && shown) { wraps.forEach(function (w, i) { w.hidden = shown[i]; }); shown = null; }
   });
 })();
 </script>

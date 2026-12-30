@@ -2,51 +2,51 @@
 {% block title %}{{ box.game.away_short }} @ {{ box.game.home_short }}{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">
+    <h1 class="mb-1">
       <a href="{{ url_for('college_program_view', program_id=box.game.away_program_id) }}">{{ box.game.away_short }}</a>
       <span style="font-family:monospace">{{ box.game.away_score }}</span>
       —
       <span style="font-family:monospace">{{ box.game.home_score }}</span>
       <a href="{{ url_for('college_program_view', program_id=box.game.home_program_id) }}">{{ box.game.home_short }}</a>
-    </h2>
-    <div class="text-secondary small">
+    </h1>
+    <div class="text-muted-foreground text-xs">
       {{ box.game.game_date }} · {{ box.game.phase }}
       {% if box.game.bracket_meta %}· {{ box.game.bracket_meta }}{% endif %}
     </div>
   </div>
-  <a href="{{ url_for('college_view', season=box.game.season) }}" class="btn btn-sm btn-outline-secondary">← Standings</a>
+  <a href="{{ url_for('college_view', season=box.game.season) }}" class="btn" data-variant="outline" data-size="sm">← Standings</a>
 </div>
 
 {% macro batter_table(name, rows) %}
-<div class="panel mb-3">
-  <div class="panel-title"><strong>{{ name }} — Batting</strong></div>
-  <div class="panel-body">
-    <table class="table table-sm dense-table mb-0" style="font-size:.82rem">
+<div class="si-block mb-4">
+  <div class="si-title"><strong>{{ name }} — Batting</strong></div>
+  <div>
+    <table class="table si-dense mb-0" style="font-size:.82rem">
       <thead><tr>
         <th>Player</th><th>Pos</th>
-        <th class="text-end">PA</th><th class="text-end">AB</th>
-        <th class="text-end">R</th><th class="text-end">H</th>
-        <th class="text-end">2B</th><th class="text-end">3B</th>
-        <th class="text-end">HR</th><th class="text-end">RBI</th>
-        <th class="text-end">BB</th><th class="text-end">K</th>
+        <th class="text-right">PA</th><th class="text-right">AB</th>
+        <th class="text-right">R</th><th class="text-right">H</th>
+        <th class="text-right">2B</th><th class="text-right">3B</th>
+        <th class="text-right">HR</th><th class="text-right">RBI</th>
+        <th class="text-right">BB</th><th class="text-right">K</th>
       </tr></thead>
       <tbody>
       {% for b in rows %}
         <tr>
           <td><a href="{{ url_for('college_player_view', player_id=b.player_id) }}">{{ b.player_name }}</a></td>
           <td>{{ b.position or '—' }}</td>
-          <td class="text-end">{{ b.pa }}</td>
-          <td class="text-end">{{ b.ab }}</td>
-          <td class="text-end">{{ b.r }}</td>
-          <td class="text-end">{{ b.h }}</td>
-          <td class="text-end">{{ b.doubles }}</td>
-          <td class="text-end">{{ b.triples }}</td>
-          <td class="text-end">{{ b.hr }}</td>
-          <td class="text-end">{{ b.rbi }}</td>
-          <td class="text-end">{{ b.bb }}</td>
-          <td class="text-end">{{ b.k }}</td>
+          <td class="text-right">{{ b.pa }}</td>
+          <td class="text-right">{{ b.ab }}</td>
+          <td class="text-right">{{ b.r }}</td>
+          <td class="text-right">{{ b.h }}</td>
+          <td class="text-right">{{ b.doubles }}</td>
+          <td class="text-right">{{ b.triples }}</td>
+          <td class="text-right">{{ b.hr }}</td>
+          <td class="text-right">{{ b.rbi }}</td>
+          <td class="text-right">{{ b.bb }}</td>
+          <td class="text-right">{{ b.k }}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -56,29 +56,29 @@
 {% endmacro %}
 
 {% macro pitcher_table(name, rows) %}
-<div class="panel mb-3">
-  <div class="panel-title"><strong>{{ name }} — Pitching</strong></div>
-  <div class="panel-body">
-    <table class="table table-sm dense-table mb-0" style="font-size:.82rem">
+<div class="si-block mb-4">
+  <div class="si-title"><strong>{{ name }} — Pitching</strong></div>
+  <div>
+    <table class="table si-dense mb-0" style="font-size:.82rem">
       <thead><tr>
         <th>Player</th>
-        <th class="text-end">IP</th>
-        <th class="text-end">H</th><th class="text-end">R</th><th class="text-end">ER</th>
-        <th class="text-end">BB</th><th class="text-end">K</th><th class="text-end">HR</th>
-        <th class="text-end">BF</th>
+        <th class="text-right">IP</th>
+        <th class="text-right">H</th><th class="text-right">R</th><th class="text-right">ER</th>
+        <th class="text-right">BB</th><th class="text-right">K</th><th class="text-right">HR</th>
+        <th class="text-right">BF</th>
       </tr></thead>
       <tbody>
       {% for p in rows %}
         <tr>
           <td><a href="{{ url_for('college_player_view', player_id=p.player_id) }}">{{ p.player_name }}</a></td>
-          <td class="text-end">{{ "%.1f"|format(p.outs / 3.0) }}</td>
-          <td class="text-end">{{ p.h }}</td>
-          <td class="text-end">{{ p.r }}</td>
-          <td class="text-end">{{ p.er }}</td>
-          <td class="text-end">{{ p.bb }}</td>
-          <td class="text-end">{{ p.k }}</td>
-          <td class="text-end">{{ p.hr }}</td>
-          <td class="text-end">{{ p.bf }}</td>
+          <td class="text-right">{{ "%.1f"|format(p.outs / 3.0) }}</td>
+          <td class="text-right">{{ p.h }}</td>
+          <td class="text-right">{{ p.r }}</td>
+          <td class="text-right">{{ p.er }}</td>
+          <td class="text-right">{{ p.bb }}</td>
+          <td class="text-right">{{ p.k }}</td>
+          <td class="text-right">{{ p.hr }}</td>
+          <td class="text-right">{{ p.bf }}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -87,12 +87,12 @@
 </div>
 {% endmacro %}
 
-<div class="row g-3">
-  <div class="col-lg-6">
+<div class="grid grid-cols-12 gap-4">
+  <div class="col-span-12 lg:col-span-6">
     {{ batter_table(box.game.away_short, box.away_batters) }}
     {{ pitcher_table(box.game.away_short, box.away_pitchers) }}
   </div>
-  <div class="col-lg-6">
+  <div class="col-span-12 lg:col-span-6">
     {{ batter_table(box.game.home_short, box.home_batters) }}
     {{ pitcher_table(box.game.home_short, box.home_pitchers) }}
   </div>

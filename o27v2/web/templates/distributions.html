@@ -2,10 +2,10 @@
 {% block title %}Distributions{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Distributions</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Distributions</h1>
+    <div class="text-muted-foreground text-xs">
       {% if scope == 'teams' %}
         Team-level distributions · {{ games_played }} games played
         {% if n_teams %} · {{ n_teams }} teams{% endif %}
@@ -20,23 +20,23 @@
       {% endif %}
     </div>
   </div>
-  <div class="d-flex gap-2">
-    <a class="btn btn-sm btn-outline-secondary"
+  <div class="flex gap-2">
+    <a class="btn" data-variant="outline" data-size="sm"
        href="{{ url_for('distributions', scope=scope, highlight=highlight, format='json') }}">JSON</a>
   </div>
 </div>
 
 {# View-toggle pill: Players (default) / Teams #}
-<div class="btn-group btn-group-sm mb-3" role="group" aria-label="Distribution scope">
+<div class="button-group mb-4" role="group" aria-label="Distribution scope">
   <a href="{{ url_for('distributions', highlight=highlight) }}"
-     class="btn btn-outline-secondary {% if scope != 'teams' %}active{% endif %}">Players</a>
+     class="btn {% if scope != 'teams' %}active{% endif %}" data-variant="outline">Players</a>
   <a href="{{ url_for('distributions', scope='teams') }}"
-     class="btn btn-outline-secondary {% if scope == 'teams' %}active{% endif %}">Teams</a>
+     class="btn {% if scope == 'teams' %}active{% endif %}" data-variant="outline">Teams</a>
 </div>
 
 {% if games_played == 0 %}
-<div class="panel panel-body text-center text-secondary">
-  No games played yet. Use <span class="badge bg-success">Sim Today</span> in the top bar.
+<div class="si-block text-center text-muted-foreground">
+  No games played yet. Use <span class="badge" data-variant="secondary">Sim Today</span> in the top bar.
 </div>
 {% else %}
 
@@ -45,33 +45,33 @@
    ============================================================ #}
 {% if scope == 'teams' %}
 
-<div class="panel mb-3">
-  <div class="panel-head">
+<div class="si-block mb-4">
+  <div class="si-title">
     <span>Distribution &amp; Quartiles</span>
-    <span class="ms-auto sub">across all {{ n_teams }} teams · σ = population stdev</span>
+    <span class="ms-auto si-m">across all {{ n_teams }} teams · σ = population stdev</span>
   </div>
-  <div class="table-responsive">
-  <table class="table dense-table mb-0">
+  <div class="table-container">
+  <table class="table si-dense mb-0">
     <thead><tr>
       <th>Metric</th>
-      <th class="num">Min</th>
-      <th class="num">Q1</th>
-      <th class="num">Median</th>
-      <th class="num">Q3</th>
-      <th class="num">Max</th>
-      <th class="num">σ</th>
+      <th class="si-num">Min</th>
+      <th class="si-num">Q1</th>
+      <th class="si-num">Median</th>
+      <th class="si-num">Q3</th>
+      <th class="si-num">Max</th>
+      <th class="si-num">σ</th>
     </tr></thead>
     <tbody>
     {% macro team_dist_row(label, d, fmt='%.3f') %}
       {% if d.n %}
       <tr>
         <td>{{ label }}</td>
-        <td class="num">{{ fmt|format(d.min) }}</td>
-        <td class="num">{{ fmt|format(d.q1) }}</td>
-        <td class="num fw-bold">{{ fmt|format(d.median) }}</td>
-        <td class="num">{{ fmt|format(d.q3) }}</td>
-        <td class="num">{{ fmt|format(d.max) }}</td>
-        <td class="num text-secondary">{{ '%.3f'|format(d.std) }}</td>
+        <td class="si-num">{{ fmt|format(d.min) }}</td>
+        <td class="si-num">{{ fmt|format(d.q1) }}</td>
+        <td class="si-num font-semibold">{{ fmt|format(d.median) }}</td>
+        <td class="si-num">{{ fmt|format(d.q3) }}</td>
+        <td class="si-num">{{ fmt|format(d.max) }}</td>
+        <td class="si-num text-muted-foreground">{{ '%.3f'|format(d.std) }}</td>
       </tr>
       {% endif %}
     {% endmacro %}
@@ -89,34 +89,34 @@
   </div>
 </div>
 
-<div class="row g-3 mb-3">
+<div class="grid grid-cols-12 gap-4 mb-4">
   {% macro outlier_panel(label, items, fmt='%.3f', invert=False) %}
   {% if items %}
-  <div class="col-lg-6 col-md-12">
-    <div class="panel">
-      <div class="panel-head">
+  <div class="col-span-12 md:col-span-12 lg:col-span-6">
+    <div class="si-block">
+      <div class="si-title">
         <span>{{ label }} — outliers</span>
-        <span class="ms-auto sub">top &amp; bottom 3 · z = std-devs from mean</span>
+        <span class="ms-auto si-m">top &amp; bottom 3 · z = std-devs from mean</span>
       </div>
-      <div class="panel-body" style="padding:8px 12px">
-        <table class="table dense-table mb-0">
-          <thead><tr><th>Tm</th><th class="num">Value</th><th class="num">z</th></tr></thead>
+      <div style="padding:8px 12px">
+        <table class="table si-dense mb-0">
+          <thead><tr><th>Tm</th><th class="si-num">Value</th><th class="si-num">z</th></tr></thead>
           <tbody>
           {% set top3 = items[:3] %}
           {% set bot3 = items[-3:]|reverse|list %}
           {% for o in top3 %}
             <tr>
-              <td><span class="team-abbrev">{{ o.label }}</span></td>
-              <td class="num fw-bold">{{ fmt|format(o.value) }}</td>
-              <td class="num {% if o.z|abs > 1.5 %}strk-w{% endif %}">{{ '%+.2f'|format(o.z) }}</td>
+              <td><span class="si-b">{{ o.label }}</span></td>
+              <td class="si-num font-semibold">{{ fmt|format(o.value) }}</td>
+              <td class="si-num {% if o.z|abs > 1.5 %}si-win{% endif %}">{{ '%+.2f'|format(o.z) }}</td>
             </tr>
           {% endfor %}
-          <tr><td colspan="3" class="text-secondary small" style="border-top:1px dashed var(--border-soft);padding:4px 0">…</td></tr>
+          <tr><td colspan="3" class="text-muted-foreground text-xs" style="border-top:1px dashed var(--border-soft);padding:4px 0">…</td></tr>
           {% for o in bot3 %}
             <tr>
-              <td><span class="team-abbrev">{{ o.label }}</span></td>
-              <td class="num">{{ fmt|format(o.value) }}</td>
-              <td class="num {% if o.z|abs > 1.5 %}strk-l{% endif %}">{{ '%+.2f'|format(o.z) }}</td>
+              <td><span class="si-b">{{ o.label }}</span></td>
+              <td class="si-num">{{ fmt|format(o.value) }}</td>
+              <td class="si-num {% if o.z|abs > 1.5 %}si-loss{% endif %}">{{ '%+.2f'|format(o.z) }}</td>
             </tr>
           {% endfor %}
           </tbody>
@@ -133,9 +133,9 @@
   {{ outlier_panel('Pythag luck', team_outliers['Pythag luck'],  '%+.1f') }}
 </div>
 
-<details class="mb-4 mt-3">
-  <summary class="text-secondary small" style="cursor:pointer">Methodology</summary>
-  <div class="text-secondary small mt-2 p-3" style="background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius);line-height:1.55">
+<details class="mb-6 mt-4">
+  <summary class="text-muted-foreground text-xs" style="cursor:pointer">Methodology</summary>
+  <div class="text-muted-foreground text-xs mt-2 p-4" style="background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius);line-height:1.55">
     Quartiles use linear interpolation across the 30 team-aggregate values
     (matches numpy's default <code>percentile()</code>). σ is population
     standard deviation, not sample.
@@ -160,25 +160,25 @@
 
 {# Player highlight strip — accepts a player ID and re-renders with their
    value marked on each histogram. #}
-<form method="get" class="filter-bar mb-3 d-flex gap-2 align-items-end">
+<form method="get" class="si-filters mb-4 flex gap-2 items-end">
   <div style="flex:1">
-    <label class="form-label" for="hi-id">
-      Highlight a player <span class="text-secondary" style="text-transform:none;letter-spacing:0;font-weight:400">— marks where they sit on every distribution</span>
+    <label class="label" for="hi-id">
+      Highlight a player <span class="text-muted-foreground" style="text-transform:none;letter-spacing:0;font-weight:400">— marks where they sit on every distribution</span>
     </label>
     <input id="hi-id" type="number" name="highlight" value="{{ highlight or '' }}"
-           class="form-control form-control-sm" placeholder="Player ID, e.g. 815">
+           class="input" placeholder="Player ID, e.g. 815">
   </div>
   <div>
-    <button class="btn btn-primary btn-sm">Highlight</button>
-    {% if highlight %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('distributions') }}">Clear</a>{% endif %}
+    <button class="btn" data-variant="primary" data-size="sm">Highlight</button>
+    {% if highlight %}<a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('distributions') }}">Clear</a>{% endif %}
   </div>
 </form>
 
 {% if highlight_player %}
 <div class="alert" style="background:#eff5fc;border:1px solid var(--link);color:var(--text);padding:10px 14px;border-radius:var(--radius)">
   Marking <strong><a href="{{ url_for('player_detail', player_id=highlight_player.player_id) }}">{{ highlight_player.player_name }}</a></strong>
-  <span class="team-abbrev">{{ highlight_player.team_abbrev }}</span> on every histogram below.
-  <a href="{{ url_for('compare', ids=highlight_player.player_id) }}" class="btn-link ms-2">Compare ↗</a>
+  <span class="si-b">{{ highlight_player.team_abbrev }}</span> on every histogram below.
+  <a href="{{ url_for('compare', ids=highlight_player.player_id) }}" class="si-lk ms-2">Compare ↗</a>
 </div>
 {% elif highlight %}
 <div class="alert" style="background:#fff4dc;border:1px solid var(--warn);color:#5a3f00;padding:10px 14px;border-radius:var(--radius)">
@@ -190,18 +190,18 @@
    Macro: render one stat's histogram + percentile table
    ============================================================ #}
 {% macro dist_panel(d, key) %}
-<div class="col-lg-6 col-md-12 mb-3">
-  <div class="panel">
-    <div class="panel-head">
+<div class="col-span-12 md:col-span-12 lg:col-span-6 mb-4">
+  <div class="si-block">
+    <div class="si-title">
       <span>{{ d.label }}</span>
-      <span class="ms-auto sub">n={{ d.n }} · μ={{ ('%.1f%%'|format(d.mean*100)) if d.is_pct else (d.fmt|format(d.mean)) }} · σ={{ ('%.1f%%'|format(d.std*100)) if d.is_pct else ('%.3f'|format(d.std)) }}</span>
+      <span class="ms-auto si-m">n={{ d.n }} · μ={{ ('%.1f%%'|format(d.mean*100)) if d.is_pct else (d.fmt|format(d.mean)) }} · σ={{ ('%.1f%%'|format(d.std*100)) if d.is_pct else ('%.3f'|format(d.std)) }}</span>
     </div>
-    <div class="panel-body" style="padding:8px 12px">
+    <div style="padding:8px 12px">
       {# ---- Histogram ---- #}
       <div style="display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;font-family:'JetBrains Mono', monospace;font-size:.78rem;line-height:1.3">
         {% for b in d.buckets %}
           {% set highlight_in_bucket = (d.highlight_value is defined and d.highlight_value is not none and d.highlight_value >= b.lo and (d.highlight_value < b.hi or loop.last)) %}
-          <div class="text-secondary" style="text-align:right;{% if highlight_in_bucket %}font-weight:700;color:var(--accent){% endif %}">
+          <div class="text-muted-foreground" style="text-align:right;{% if highlight_in_bucket %}font-weight:700;color:var(--accent){% endif %}">
             {{ ('%.1f%%'|format(b.lo*100)) if d.is_pct else (d.fmt|format(b.lo)) }}
           </div>
           <div style="background:var(--bg-alt);height:14px;border:1px solid var(--border-soft);position:relative">
@@ -210,21 +210,21 @@
             <div title="Highlighted player here" style="position:absolute;top:-3px;right:0;color:var(--accent);font-size:.85rem;line-height:1">●</div>
             {% endif %}
           </div>
-          <div class="text-secondary" style="min-width:2.5em;text-align:right;{% if highlight_in_bucket %}font-weight:700;color:var(--accent){% endif %}">{{ b.count }}</div>
+          <div class="text-muted-foreground" style="min-width:2.5em;text-align:right;{% if highlight_in_bucket %}font-weight:700;color:var(--accent){% endif %}">{{ b.count }}</div>
         {% endfor %}
       </div>
 
       {# ---- Percentile table ---- #}
-      <table class="table dense-table mb-0 mt-2" style="background:var(--bg-soft)">
+      <table class="table si-dense mb-0 mt-2" style="background:var(--bg-soft)">
         <thead><tr>
-          <th class="num">10th</th><th class="num">25th</th>
-          <th class="num">Median</th>
-          <th class="num">75th</th><th class="num">90th</th>
-          <th class="num">95th</th><th class="num">99th</th>
+          <th class="si-num">10th</th><th class="si-num">25th</th>
+          <th class="si-num">Median</th>
+          <th class="si-num">75th</th><th class="si-num">90th</th>
+          <th class="si-num">95th</th><th class="si-num">99th</th>
         </tr></thead>
         <tbody><tr>
           {% for k in ('p10','p25','p50','p75','p90','p95','p99') %}
-            <td class="num{% if k == 'p50' %} fw-bold{% endif %}">
+            <td class="si-num{% if k == 'p50' %} font-semibold{% endif %}">
               {% if d.is_pct %}{{ '%.1f%%'|format(d.percentiles[k] * 100) }}
               {% else %}{{ d.fmt|format(d.percentiles[k]) }}{% endif %}
             </td>
@@ -233,7 +233,7 @@
       </table>
 
       {% if d.highlight_value is defined and d.highlight_value is not none %}
-      <div class="text-secondary small mt-2" style="line-height:1.4">
+      <div class="text-muted-foreground text-xs mt-2" style="line-height:1.4">
         Highlighted player:
         <strong style="color:var(--accent)">{% if d.is_pct %}{{ '%.1f%%'|format(d.highlight_value * 100) }}{% else %}{{ d.fmt|format(d.highlight_value) }}{% endif %}</strong>
         ·
@@ -257,22 +257,22 @@
 {% endmacro %}
 
 <h3 class="mt-2 mb-2">Batting distributions</h3>
-<div class="row g-3">
+<div class="grid grid-cols-12 gap-4">
 {% for key, d in bat_dists.items() %}
   {% if d.n > 0 %}{{ dist_panel(d, key) }}{% endif %}
 {% endfor %}
 </div>
 
-<h3 class="mt-3 mb-2">Pitching distributions</h3>
-<div class="row g-3">
+<h3 class="mt-4 mb-2">Pitching distributions</h3>
+<div class="grid grid-cols-12 gap-4">
 {% for key, d in pit_dists.items() %}
   {% if d.n > 0 %}{{ dist_panel(d, key) }}{% endif %}
 {% endfor %}
 </div>
 
-<details class="mb-4 mt-3">
-  <summary class="text-secondary small" style="cursor:pointer">Methodology</summary>
-  <div class="text-secondary small mt-2 p-3" style="background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius);line-height:1.55">
+<details class="mb-6 mt-4">
+  <summary class="text-muted-foreground text-xs" style="cursor:pointer">Methodology</summary>
+  <div class="text-muted-foreground text-xs mt-2 p-4" style="background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius);line-height:1.55">
     Each histogram is a 12-bucket equal-width binning of the qualifying-player population's values. Bucket bounds run from <code>min</code> to <code>max</code> across the population — no fixed domain. The labels on the left are the bucket's lower bound; the count on the right is how many players fell into it. Bar widths are normalized to the largest-count bucket (so the longest bar = 100% of the panel width).
     <br><br>
     Qualifying thresholds are the same as on the <a href="{{ url_for('leaders') }}">Leaders</a> page — ~1× games-per-team in PA for batters and outs for pitchers, scaled with games played.
@@ -288,4 +288,8 @@
 {% endif %}
 
 {% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='si/groups.js') }}"></script>
+<script>siGroups({heads: 'h3', label: 'Distribution groups'});</script>
 {% endblock %}

@@ -1,0 +1,201 @@
+<script>
+(function () {
+  // First-run orientation banner: shown unless this visitor dismissed it.
+  const introBanner = document.getElementById('intro-banner');
+  const introClose  = document.getElementById('intro-close');
+  if (introBanner) {
+    let dismissed = false;
+    try { dismissed = localStorage.getItem('o27.introDismissed') === '1'; } catch (e) {}
+    if (!dismissed) introBanner.style.display = '';
+    if (introClose) introClose.addEventListener('click', () => {
+      introBanner.style.display = 'none';
+      try { localStorage.setItem('o27.introDismissed', '1'); } catch (e) {}
+    });
+  }
+
+  const newSeasonBtn = document.getElementById('btn-new-season');
+  const multiBtn     = document.getElementById('btn-multi-season');
+  const nsPanel      = document.getElementById('ns-panel');
+  const nsClose      = document.getElementById('ns-close');
+  const nsGo         = document.getElementById('ns-go');
+  const msPanel      = document.getElementById('ms-panel');
+  const msClose      = document.getElementById('ms-close');
+  const msStart      = document.getElementById('ms-start');
+  const msStatus     = document.getElementById('ms-status');
+  const msPhase      = document.getElementById('ms-phase');
+  const msCount      = document.getElementById('ms-count');
+  const msBar        = document.getElementById('ms-bar');
+  const msDetail     = document.getElementById('ms-detail');
+  const msResults    = document.getElementById('ms-results');
+
+  // Dice buttons that fill the seed inputs with a random number so the
+  // user doesn't have to guess one.
+  [['ns-seed', 'ns-seed-randomize'], ['ms-seed', 'ms-seed-randomize']].forEach(([inputId, btnId]) => {
+    const inp = document.getElementById(inputId);
+    const btn = document.getElementById(btnId);
+    if (!inp || !btn) return;
+    btn.addEventListener('click', () => {
+      inp.value = Math.floor(Math.random() * 1_000_000);
+      inp.focus();
+    });
+  });
+
+  if (!newSeasonBtn || !multiBtn) return;
+
+  newSeasonBtn.addEventListener('click', () => {
+    nsPanel.style.display = 'block';
+    msPanel.style.display = 'none';
+  });
+  nsClose.addEventListener('click', () => { nsPanel.style.display = 'none'; });
+
+  nsGo.addEventListener('click', async () => {
+    const config  = document.getElementById('ns-config').value || '30teams';
+    const seed    = parseInt(document.getElementById('ns-seed').value, 10) || 42;
+    const archive = document.getElementById('ns-archive').checked;
+    nsGo.disabled = true;
+    nsGo.textContent = 'Resetting…';
+    try {
+      const r = await fetch('/api/season/reset', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({archive, config_id: config, rng_seed: seed}),
+      });
+      const data = await r.json();
+      if (!r.ok || !data.ok) throw new Error(data.error || 'reset failed');
+      window.location.reload();
+    } catch (err) {
+      alert('Reset failed: ' + err.message);
+      nsGo.disabled = false;
+      nsGo.textContent = 'Reset & Reseed';
+    }
+  });
+
+  multiBtn.addEventListener('click', () => {
+    msPanel.style.display = 'block';
+    nsPanel.style.display = 'none';
+  });
+  msClose.addEventListener('click', () => { msPanel.style.display = 'none'; });
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  function fmtPhase(p) {
+    return ({
+      idle: 'Idle', starting: 'Starting…',
+      seeding: 'Seeding new league',
+      simulating: 'Simulating season',
+      archiving: 'Archiving + invariants',
+      done: 'Done ✓', error: 'Error',
+    })[p] || p;
+  }
+
+  function renderRunningSummary(s) {
+    if (!s.seasons || !s.seasons.length) return '';
+    const rows = s.seasons.map(x => {
+      const inv = (x.invariant_fail > 0)
+        ? `<span class="si-loss">${x.invariant_pass}p / ${x.invariant_fail}F</span>`
+        : `<span class="si-win">${x.invariant_pass} pass</span>`;
+      return `<tr>
+        <td class="si-num">${escapeHtml(x.season_number)}</td>
+        <td class="si-num text-muted-foreground">${escapeHtml(x.year || '—')}</td>
+        <td class="si-num text-muted-foreground">${escapeHtml(x.seed)}</td>
+        <td class="si-num">${escapeHtml(x.games_simmed)}</td>
+        <td><span class="si-b">${escapeHtml(x.champion_abbrev || '—')}</span> ${escapeHtml(x.champion_name || '')}</td>
+        <td class="si-num">${escapeHtml(x.champion_w)}-${escapeHtml(x.champion_l)}</td>
+        <td class="si-num">${inv}</td>
+      </tr>`;
+    }).join('');
+    return `<table class="table si-dense mb-0"><thead><tr>
+      <th class="si-num">#</th><th class="si-num">Year</th><th class="si-num">Seed</th>
+      <th class="si-num">Games</th><th>Champion</th><th class="si-num">Record</th><th class="si-num">Inv</th>
+    </tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  let pollTimer = null;
+  async function pollStatus() {
+    try {
+      const r = await fetch('/api/sim/multi-season/status');
+      const s = await r.json();
+      msStatus.style.display = 'block';
+      const idx = s.current_season_index || 0;
+      const tgt = s.target_seasons || 0;
+      msPhase.textContent = `Season ${idx || '?'} / ${tgt} — ${fmtPhase(s.current_phase)}`;
+      let throughput = '';
+      if (s.games_per_sec) {
+        throughput = ` · ${s.games_per_sec} games/sec`;
+        if (s.eta_seconds != null && s.running) {
+          const m = Math.floor(s.eta_seconds / 60), sec = s.eta_seconds % 60;
+          throughput += ` · ~${m}:${String(sec).padStart(2,'0')} left`;
+        }
+      }
+      const modeTag = (s.detail === 'full') ? ' · full-detail' : ' · fast';
+      msCount.textContent = `${s.completed_seasons || 0} archived · ${s.games_simmed_total || 0} games simmed total${modeTag}${throughput}`;
+      const seasonPct = (s.current_phase === 'archiving' || s.current_phase === 'done') ? 1
+                      : (s.current_phase === 'simulating' || s.current_phase === 'seeding') ? 0.5
+                      : 0;
+      const overall = tgt ? Math.min(100, Math.round((((s.completed_seasons || 0) + seasonPct) / tgt) * 100)) : 0;
+      msBar.style.width = overall + '%';
+      msDetail.textContent =
+        `Current season: ${s.games_simmed_current || 0} games simmed (config ${s.config_id || '—'}, seed ${s.current_seed ?? '—'}).`;
+      msResults.innerHTML = renderRunningSummary(s);
+
+      if (!s.running) {
+        clearInterval(pollTimer); pollTimer = null;
+        msStart.disabled = false;
+        msStart.textContent = 'Run Now';
+        if (s.current_phase === 'done') {
+          msPhase.innerHTML = '<span class="si-win">Done ✓ — redirecting to Season History…</span>';
+          setTimeout(() => { window.location.href = '/seasons'; }, 1200);
+        } else if (s.current_phase === 'error') {
+          msResults.innerHTML += `<div class="si-loss mt-2 text-xs">Run failed: ${escapeHtml(s.error || 'unknown error')}</div>`;
+        }
+      }
+    } catch (e) { /* ignore transient poll failure */ }
+  }
+
+  msStart.addEventListener('click', async () => {
+    let n        = parseInt(document.getElementById('ms-n').value, 10) || 3;
+    n = Math.max(1, Math.min(10, n));
+    const seed   = parseInt(document.getElementById('ms-seed').value, 10) || 42;
+    const config = document.getElementById('ms-config').value || '30teams';
+    const fast   = document.getElementById('ms-fast').checked;
+    if (!confirm(`Run ${n} ${fast ? 'fast' : 'full-detail'} season(s) end-to-end?\n\nThis runs in the background. Progress polls every 1.5s and the page redirects to Season History when done.`)) return;
+
+    msStart.disabled = true;
+    msStart.textContent = 'Starting…';
+    msStatus.style.display = 'block';
+    msResults.innerHTML = '';
+
+    try {
+      const r = await fetch('/api/sim/multi-season', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({n, seed, config_id: config, fast}),
+      });
+      const data = await r.json();
+      if (!data.ok) throw new Error(data.message || data.error || 'failed to start');
+      msStart.textContent = 'Running…';
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(pollStatus, 1500);
+      pollStatus();
+    } catch (err) {
+      alert('Failed to start: ' + err.message);
+      msStart.disabled = false;
+      msStart.textContent = 'Run Now';
+    }
+  });
+
+  fetch('/api/sim/multi-season/status').then(r => r.json()).then(s => {
+    if (s.running) {
+      msPanel.style.display = 'block';
+      msStart.disabled = true;
+      msStart.textContent = 'Running…';
+      pollTimer = setInterval(pollStatus, 1500);
+      pollStatus();
+    }
+  }).catch(() => {});
+})();
+</script>

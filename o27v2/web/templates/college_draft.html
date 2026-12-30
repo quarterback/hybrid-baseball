@@ -3,30 +3,30 @@
 {% block title %}College Draft Board{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Draft Board</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Draft Board</h1>
+    <div class="text-muted-foreground text-xs">
       Graduated seniors available for pro signing. The league service report
       is the public consensus. Switch perspective to a team to see that team's
       independent draw side-by-side — cells tint red when the two scouts
       disagree by ≥ 15 points on an attribute.
     </div>
   </div>
-  <div class="d-flex gap-2 align-items-center flex-wrap">
-    <form method="post" action="{{ url_for('api_scout_perspective') }}" class="d-flex gap-1 align-items-center">
-      <label class="form-label small mb-0 me-1 text-secondary">View from:</label>
-      <select name="value" class="form-select form-select-sm" style="max-width:220px"
+  <div class="flex gap-2 items-center flex-wrap">
+    <form method="post" action="{{ url_for('api_scout_perspective') }}" class="flex gap-1 items-center">
+      <label class="label text-xs mb-0 me-1 text-muted-foreground">View from:</label>
+      <select name="value" class="select" style="max-width:220px"
               onchange="this.form.submit()">
         {% for val, label in perspective_options %}
           <option value="{{ val }}" {% if val == perspective %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </form>
-    <form method="get" action="{{ url_for('college_draft_view') }}" class="d-flex gap-2 align-items-center">
+    <form method="get" action="{{ url_for('college_draft_view') }}" class="flex gap-2 items-center">
       {% if season %}<input type="hidden" name="season" value="{{ season }}">{% endif %}
-      <label class="form-label small mb-0">Position:</label>
-      <select name="position" class="form-select form-select-sm" style="max-width:140px"
+      <label class="label text-xs mb-0">Position:</label>
+      <select name="position" class="select" style="max-width:140px"
               onchange="this.form.submit()">
         <option value="">All</option>
         {% for p in positions %}
@@ -34,13 +34,13 @@
         {% endfor %}
       </select>
     </form>
-    <a href="{{ url_for('college_view') }}" class="btn btn-sm btn-outline-secondary">← Standings</a>
+    <a href="{{ url_for('college_view') }}" class="btn" data-variant="outline" data-size="sm">← Standings</a>
   </div>
 </div>
 
 {% if not draft %}
-  <div class="panel" style="padding:16px">
-    <div class="text-secondary">
+  <div class="si-block" style="padding:16px">
+    <div class="text-muted-foreground">
       No graduates in the draft pool yet. Run a season + postseason + rollover —
       the "Auto-run full cycle" button on the college index page does all three
       in one click.
@@ -48,24 +48,24 @@
   </div>
 {% else %}
 
-<div class="panel">
-  <div class="panel-body p-0">
-    <table class="table table-sm dense-table mb-0" style="font-size:.78rem">
+<div class="si-block">
+  <div class="p-0">
+    <table class="table si-dense mb-0" style="font-size:.78rem">
       <thead>
         <tr>
           <th>Player</th>
           <th>Program</th>
           <th>Pos</th>
           <th>Source</th>
-          <th class="text-end">SKL</th>
-          <th class="text-end">CON</th>
-          <th class="text-end">POW</th>
-          <th class="text-end">EYE</th>
-          <th class="text-end">SPD</th>
-          <th class="text-end">PIT</th>
-          <th class="text-end">CMD</th>
-          <th class="text-end">MOV</th>
-          <th class="text-end">STA</th>
+          <th class="text-right">SKL</th>
+          <th class="text-right">CON</th>
+          <th class="text-right">POW</th>
+          <th class="text-right">EYE</th>
+          <th class="text-right">SPD</th>
+          <th class="text-right">PIT</th>
+          <th class="text-right">CMD</th>
+          <th class="text-right">MOV</th>
+          <th class="text-right">STA</th>
           <th>Sign</th>
         </tr>
       </thead>
@@ -77,30 +77,30 @@
         <tr style="border-top:2px solid var(--border)">
           <td rowspan="{{ row_span }}">
             <a href="{{ url_for('college_player_view', player_id=p.id) }}">{{ p.name }}</a>
-            {% if p.is_pitcher %}<span class="badge bg-info text-dark ms-1">P</span>{% endif %}
+            {% if p.is_pitcher %}<span class="badge text-foreground ms-1" data-variant="secondary">P</span>{% endif %}
           </td>
           <td rowspan="{{ row_span }}">{{ p.program_short }}</td>
           <td rowspan="{{ row_span }}">{{ p.position or '—' }}</td>
-          <td><span class="badge bg-info text-dark">Service</span></td>
+          <td><span class="badge text-foreground" data-variant="secondary">Service</span></td>
           {% set r = p.report_service %}
           {% for k in ['skill','contact','power','eye','speed','pitcher_skill','command','movement','stamina'] %}
-            <td class="text-end"
+            <td class="text-right"
                 style="{% if p.variance_flags.get('grade_' ~ k) %}background:rgba(220,53,69,.14);font-weight:600{% endif %}">
               {{ r['grade_' ~ k] if r and r['grade_' ~ k] else '—' }}
             </td>
           {% endfor %}
           <td rowspan="{{ row_span }}">
             <form method="post" action="{{ url_for('api_college_sign', college_player_id=p.id) }}" style="margin:0">
-              <button class="btn btn-sm btn-outline-primary" type="submit">Sign</button>
+              <button class="btn" data-variant="outline" data-size="sm" type="submit">Sign</button>
             </form>
           </td>
         </tr>
         {% if has_team %}
         <tr>
-          <td><span class="badge bg-secondary">{{ perspective_label }}</span></td>
+          <td><span class="badge" data-variant="secondary">{{ perspective_label }}</span></td>
           {% set r = p.report_perspective %}
           {% for k in ['skill','contact','power','eye','speed','pitcher_skill','command','movement','stamina'] %}
-            <td class="text-end"
+            <td class="text-right"
                 style="{% if p.variance_flags.get('grade_' ~ k) %}background:rgba(220,53,69,.14);font-weight:600{% endif %}">
               {{ r['grade_' ~ k] if r and r['grade_' ~ k] else '—' }}
             </td>
@@ -113,7 +113,7 @@
   </div>
 </div>
 {{ pager('college_draft_view', pager_args, page, page_count) }}
-<div class="text-secondary small mt-2">
+<div class="text-muted-foreground text-xs mt-2">
   {% if perspective == 'service' %}
     Only the public consensus is showing. Pick a team in the perspective
     dropdown to add their independent draw under each Service row.

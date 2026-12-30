@@ -2,49 +2,49 @@
 {% block title %}Playoffs{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-3">
-  <h2 class="mb-0">Postseason</h2>
+<div class="flex justify-between items-baseline flex-wrap gap-2 mb-4">
+  <h1 class="mb-0">Postseason</h1>
   {% if playoffs_initiated %}
-  <a href="{{ url_for('postseason_stats') }}" class="btn btn-sm btn-outline-secondary">Postseason Stats →</a>
+  <a href="{{ url_for('postseason_stats') }}" class="btn" data-variant="outline" data-size="sm">Postseason Stats →</a>
   {% endif %}
 </div>
 
 {% macro series_tile(s) %}
-<div class="mb-3 playoff-series-tile" style="padding-bottom: 8px; border-bottom: 1px dashed var(--border)">
-  <div class="d-flex justify-content-between align-items-center mb-1">
-    <span class="badge text-bg-dark">{{ round_label(s.series_kind) }}</span>
-    <span class="text-secondary small">Best of {{ s.best_of }}</span>
+<div class="mb-4 playoff-series-tile" style="padding-bottom: 8px; border-bottom: 1px dashed var(--border)">
+  <div class="flex justify-between items-center mb-1">
+    <span class="badge text-bg-dark" data-variant="secondary">{{ round_label(s.series_kind) }}</span>
+    <span class="text-muted-foreground text-xs">Best of {{ s.best_of }}</span>
   </div>
   {% if s.low_seed_team_id %}
-  <div class="d-flex justify-content-between align-items-baseline">
+  <div class="flex justify-between items-baseline">
     <span>
-      <span class="text-secondary small">#{{ s.high_seed }}</span>
+      <span class="text-muted-foreground text-xs">#{{ s.high_seed }}</span>
       <strong style="margin-left:4px {% if s.winner_team_id == s.high_seed_team_id %}; color: var(--accent){% endif %}">{{ s.high_abbrev }}</strong>
     </span>
-    <span class="num{% if s.high_wins > s.low_wins %} fw-bold{% endif %}">{{ s.high_wins }}</span>
+    <span class="si-num{% if s.high_wins > s.low_wins %} font-semibold{% endif %}">{{ s.high_wins }}</span>
   </div>
-  <div class="d-flex justify-content-between align-items-baseline">
+  <div class="flex justify-between items-baseline">
     <span>
-      <span class="text-secondary small">#{{ s.low_seed }}</span>
+      <span class="text-muted-foreground text-xs">#{{ s.low_seed }}</span>
       <strong style="margin-left:4px {% if s.winner_team_id == s.low_seed_team_id %}; color: var(--accent){% endif %}">{{ s.low_abbrev }}</strong>
     </span>
-    <span class="num{% if s.low_wins > s.high_wins %} fw-bold{% endif %}">{{ s.low_wins }}</span>
+    <span class="si-num{% if s.low_wins > s.high_wins %} font-semibold{% endif %}">{{ s.low_wins }}</span>
   </div>
   {% if s.winner_team_id %}
-  <div class="text-secondary small mt-1">Series final: {{ s.winner_abbrev }} advances, {{ s.high_wins if s.winner_team_id == s.high_seed_team_id else s.low_wins }}-{{ s.low_wins if s.winner_team_id == s.high_seed_team_id else s.high_wins }}</div>
+  <div class="text-muted-foreground text-xs mt-1">Series final: {{ s.winner_abbrev }} advances, {{ s.high_wins if s.winner_team_id == s.high_seed_team_id else s.low_wins }}-{{ s.low_wins if s.winner_team_id == s.high_seed_team_id else s.high_wins }}</div>
   {% else %}
-  <div class="text-secondary small mt-1">Series in progress: {{ s.high_abbrev }} {{ s.high_wins }}, {{ s.low_abbrev }} {{ s.low_wins }}</div>
+  <div class="text-muted-foreground text-xs mt-1">Series in progress: {{ s.high_abbrev }} {{ s.high_wins }}, {{ s.low_abbrev }} {{ s.low_wins }}</div>
   {% endif %}
   {% if s.games %}
-  <div class="mt-2 small">
+  <div class="mt-2 text-xs">
     {% for g in s.games %}
     {% set away_ab = team_abbrev.get(g.away_team_id, '—') %}
     {% set home_ab = team_abbrev.get(g.home_team_id, '—') %}
-    <div class="d-flex justify-content-between align-items-baseline">
-      <a href="{{ url_for('game_detail', game_id=g.id) }}" class="text-decoration-none">
-        <span class="text-secondary">G{{ loop.index }}</span> {{ away_ab }} @ {{ home_ab }}
+    <div class="flex justify-between items-baseline">
+      <a href="{{ url_for('game_detail', game_id=g.id) }}" class="no-underline">
+        <span class="text-muted-foreground">G{{ loop.index }}</span> {{ away_ab }} @ {{ home_ab }}
       </a>
-      <span class="num{% if not g.played %} text-muted{% endif %}">
+      <span class="si-num{% if not g.played %} text-muted-foreground{% endif %}">
         {% if g.played %}{{ g.away_score }}-{{ g.home_score }}{% else %}—{% endif %}
       </span>
     </div>
@@ -52,27 +52,27 @@
   </div>
   {% endif %}
   {% else %}
-  <div class="d-flex justify-content-between align-items-baseline">
+  <div class="flex justify-between items-baseline">
     <span>
-      <span class="text-secondary small">#{{ s.high_seed }}</span>
+      <span class="text-muted-foreground text-xs">#{{ s.high_seed }}</span>
       <strong style="margin-left:4px">{{ s.high_abbrev }}</strong>
     </span>
-    <span class="text-secondary small">bye</span>
+    <span class="text-muted-foreground text-xs">bye</span>
   </div>
   {% endif %}
 </div>
 {% endmacro %}
 
 {% if champion %}
-<div class="panel panel-body mb-3" style="border-left: 4px solid var(--accent)">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+<div class="si-block mb-4" style="border-left: 4px solid var(--accent)">
+  <div class="flex justify-between items-center flex-wrap gap-2">
     <div>
-      <div class="score-label">{% if world_series %}World Series Champion{% else %}Champion{% endif %}</div>
+      <div class="si-label">{% if world_series %}World Series Champion{% else %}Champion{% endif %}</div>
       <div style="font-size: 1.6rem; font-weight: 700">{{ champion.name }}
-        <span class="text-secondary" style="font-weight: 400">({{ champion.abbrev }})</span>
+        <span class="text-muted-foreground" style="font-weight: 400">({{ champion.abbrev }})</span>
       </div>
     </div>
-    <button class="btn btn-primary" type="button" id="advance-season-btn"
+    <button class="btn" data-variant="primary" type="button" id="advance-season-btn"
             onclick="advanceSeason(this)">Advance to Next Season →</button>
     <script>
       function advanceSeason(btn) {
@@ -98,14 +98,14 @@
 </div>
 {% elif league_champions %}
 {# Multi-league save with no single overall champion: show each league's winner. #}
-<div class="panel panel-body mb-3">
-  <div class="score-label mb-2">League Champions</div>
-  <div class="row g-2">
+<div class="si-block mb-4">
+  <div class="si-label mb-2">League Champions</div>
+  <div class="grid grid-cols-12 gap-4">
     {% for lc in league_champions %}
-    <div class="col-12 col-md-4">
-      <div class="panel panel-body" style="padding: 10px">
-        <div class="text-secondary small">{{ lc.league }}</div>
-        <div style="font-weight: 700">{{ lc.name }} <span class="text-secondary" style="font-weight:400">({{ lc.abbrev }})</span></div>
+    <div class="col-span-12 md:col-span-4">
+      <div class="si-block" style="padding: 10px">
+        <div class="text-muted-foreground text-xs">{{ lc.league }}</div>
+        <div style="font-weight: 700">{{ lc.name }} <span class="text-muted-foreground" style="font-weight:400">({{ lc.abbrev }})</span></div>
       </div>
     </div>
     {% endfor %}
@@ -117,34 +117,34 @@
 {% if table_champions %}
 {% if table_champions|length == 1 %}
 {% set tc = table_champions[0] %}
-<div class="panel panel-body mb-3" style="border-left: 4px solid var(--accent)">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+<div class="si-block mb-4" style="border-left: 4px solid var(--accent)">
+  <div class="flex justify-between items-center flex-wrap gap-2">
     <div>
-      <div class="score-label">League Champion · best record</div>
+      <div class="si-label">League Champion · best record</div>
       <div style="font-size: 1.6rem; font-weight: 700">{{ tc.name }}
-        <span class="text-secondary" style="font-weight: 400">({{ tc.abbrev }}) · {{ tc.wins }}-{{ tc.losses }}</span>
+        <span class="text-muted-foreground" style="font-weight: 400">({{ tc.abbrev }}) · {{ tc.wins }}-{{ tc.losses }}</span>
       </div>
     </div>
-    <button class="btn btn-primary" type="button" id="advance-season-btn"
+    <button class="btn" data-variant="primary" type="button" id="advance-season-btn"
             onclick="advanceSeason(this)">Advance to Next Season →</button>
   </div>
 </div>
 {% else %}
-<div class="panel panel-body mb-3" style="border-left: 4px solid var(--accent)">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-    <div class="score-label">League Champions · best record in each league</div>
-    <button class="btn btn-primary btn-sm" type="button" id="advance-season-btn"
+<div class="si-block mb-4" style="border-left: 4px solid var(--accent)">
+  <div class="flex justify-between items-center flex-wrap gap-2 mb-2">
+    <div class="si-label">League Champions · best record in each league</div>
+    <button class="btn" data-variant="primary" data-size="sm" type="button" id="advance-season-btn"
             onclick="advanceSeason(this)">Advance to Next Season →</button>
   </div>
-  <div class="row g-2">
+  <div class="grid grid-cols-12 gap-4">
     {% for tc in table_champions %}
-    <div class="col-12 col-md-4">
-      <div class="panel panel-body" style="padding: 10px">
-        <div class="text-secondary small">{{ tc.league }}</div>
+    <div class="col-span-12 md:col-span-4">
+      <div class="si-block" style="padding: 10px">
+        <div class="text-muted-foreground text-xs">{{ tc.league }}</div>
         <div style="font-weight: 700">{{ tc.name }}
-          <span class="text-secondary" style="font-weight:400">({{ tc.abbrev }})</span>
+          <span class="text-muted-foreground" style="font-weight:400">({{ tc.abbrev }})</span>
         </div>
-        <div class="text-secondary small">{{ tc.wins }}-{{ tc.losses }}</div>
+        <div class="text-muted-foreground text-xs">{{ tc.wins }}-{{ tc.losses }}</div>
       </div>
     </div>
     {% endfor %}
@@ -176,54 +176,54 @@
 {% set CAT_LABELS = cat_labels | default({'mvp': 'MVP', 'cy_young': 'Cy Young', 'roy': 'Rookie of the Year', 'ws_mvp': 'World Series MVP'}) %}
 
 {% if award_results %}
-<div class="panel panel-body mb-4">
-  <h3 class="mb-3" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary)">Awards</h3>
-  <div class="row g-3">
+<div class="si-block mb-6">
+  <h3 class="mb-4" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary)">Awards</h3>
+  <div class="grid grid-cols-12 gap-4">
     {% for cat, rows in award_results.items() %}
-    <div class="col-12 col-md-6">
-      <div class="panel" style="padding: 12px">
-        <div class="d-flex justify-content-between align-items-baseline mb-2">
-          <div class="score-label">{{ CAT_LABELS.get(cat, cat) }}</div>
-          <div class="text-secondary small">top 5 of {{ rows|length }} · BBWAA-style vote</div>
+    <div class="col-span-12 md:col-span-6">
+      <div class="si-block" style="padding: 12px">
+        <div class="flex justify-between items-baseline mb-2">
+          <div class="si-label">{{ CAT_LABELS.get(cat, cat) }}</div>
+          <div class="text-muted-foreground text-xs">top 5 of {{ rows|length }} · BBWAA-style vote</div>
         </div>
-        <table class="table table-sm table-hover align-middle mb-0">
+        <table class="table align-middle mb-0">
           <thead><tr>
             <th style="width: 1.5rem"></th><th>Player</th><th>Team</th>
-            <th class="text-end" title="1st-place votes">1st</th>
-            <th class="text-end" title="2nd-place votes">2nd</th>
-            <th class="text-end" title="3rd-place votes">3rd</th>
-            <th class="text-end" title="BBWAA points">Pts</th>
+            <th class="text-right" title="1st-place votes">1st</th>
+            <th class="text-right" title="2nd-place votes">2nd</th>
+            <th class="text-right" title="3rd-place votes">3rd</th>
+            <th class="text-right" title="BBWAA points">Pts</th>
           </tr></thead>
           <tbody>
             {% for r in rows %}
             <tr{% if loop.index == 1 %} style="font-weight: 600"{% endif %}>
-              <td class="text-secondary small">{{ loop.index }}</td>
-              <td>{% if r.player_id %}<a href="{{ url_for('player_detail', player_id=r.player_id) }}" class="text-decoration-none">{{ r.player_name }}</a>{% else %}{{ r.player_name }}{% endif %}</td>
-              <td class="text-secondary">{{ r.team_abbrev }}</td>
-              <td class="text-end num">{{ r.first_place }}</td>
-              <td class="text-end num">{{ r.second_place }}</td>
-              <td class="text-end num">{{ r.third_place }}</td>
-              <td class="text-end num">{{ r.points }}</td>
+              <td class="text-muted-foreground text-xs">{{ loop.index }}</td>
+              <td>{% if r.player_id %}<a href="{{ url_for('player_detail', player_id=r.player_id) }}" class="no-underline">{{ r.player_name }}</a>{% else %}{{ r.player_name }}{% endif %}</td>
+              <td class="text-muted-foreground">{{ r.team_abbrev }}</td>
+              <td class="text-right si-num">{{ r.first_place }}</td>
+              <td class="text-right si-num">{{ r.second_place }}</td>
+              <td class="text-right si-num">{{ r.third_place }}</td>
+              <td class="text-right si-num">{{ r.points }}</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
-        {% if rows[0].headline_stat %}<div class="text-secondary small mt-2">{{ rows[0].headline_stat }}</div>{% endif %}
+        {% if rows[0].headline_stat %}<div class="text-muted-foreground text-xs mt-2">{{ rows[0].headline_stat }}</div>{% endif %}
       </div>
     </div>
     {% endfor %}
   </div>
 </div>
 {% elif awards %}
-<div class="panel panel-body mb-4">
-  <h3 class="mb-3" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary)">Awards</h3>
-  <div class="row g-2">
+<div class="si-block mb-6">
+  <h3 class="mb-4" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary)">Awards</h3>
+  <div class="grid grid-cols-12 gap-4">
     {% for a in awards %}
-    <div class="col-12 col-md-6 col-lg-3">
-      <div class="panel panel-body" style="padding: 10px">
-        <div class="score-label">{{ CAT_LABELS.get(a.category, a.category) }}</div>
+    <div class="col-span-12 md:col-span-6 lg:col-span-3">
+      <div class="si-block" style="padding: 10px">
+        <div class="si-label">{{ CAT_LABELS.get(a.category, a.category) }}</div>
         <div style="font-weight: 700">{{ a.player_name }}</div>
-        <div class="text-secondary small">{{ a.team_abbrev }} · {{ a.headline_stat }}</div>
+        <div class="text-muted-foreground text-xs">{{ a.team_abbrev }} · {{ a.headline_stat }}</div>
       </div>
     </div>
     {% endfor %}
@@ -233,13 +233,13 @@
 
 {# ── Pre-initiation: live settings control + projected field ─────────────── #}
 {% if not playoffs_initiated and not postseason_disabled %}
-<form method="post" action="{{ url_for('playoffs_settings_save') }}" class="panel panel-body mb-4">
-  <h3 class="mb-3" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary)">Postseason Format</h3>
-  <p class="text-secondary small">Set before the bracket locks. Each league runs its own bracket{% if settings.n_leagues == 2 %}; the two league champions meet in the World Series{% endif %}. Division winners are seeded first; wild cards are the highest-ranked non-division-winners needed to fill the field.</p>
-  <div class="row g-3 align-items-end">
-    <div class="col-6 col-md-3">
-      <label class="form-label small">Teams per league</label>
-      <select name="teams_per_league" class="form-select form-select-sm">
+<form method="post" action="{{ url_for('playoffs_settings_save') }}" class="si-block mb-6">
+  <h3 class="mb-4" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary)">Postseason Format</h3>
+  <p class="text-muted-foreground text-xs">Set before the bracket locks. Each league runs its own bracket{% if settings.n_leagues == 2 %}; the two league champions meet in the World Series{% endif %}. Division winners are seeded first; wild cards are the highest-ranked non-division-winners needed to fill the field.</p>
+  <div class="grid grid-cols-12 gap-4 items-end">
+    <div class="col-span-6 md:col-span-3">
+      <label class="label text-xs">Teams per league</label>
+      <select name="teams_per_league" class="select">
         {% for n in [2,4,6,8,10] %}
         <option value="{{ n }}"{% if settings.teams_per_league == n %} selected{% endif %}>{{ n }}</option>
         {% endfor %}
@@ -248,9 +248,9 @@
     {% set kinds = [('wild_card','Wild Card'),('division','Division Series'),('championship','League Championship'),('world_series','World Series')] %}
     {% for key, label in kinds %}
     {% if key != 'world_series' or settings.n_leagues == 2 %}
-    <div class="col-6 col-md-2">
-      <label class="form-label small">{{ label }}</label>
-      <select name="bestof_{{ key }}" class="form-select form-select-sm">
+    <div class="col-span-6 md:col-span-2">
+      <label class="label text-xs">{{ label }}</label>
+      <select name="bestof_{{ key }}" class="select">
         {% for n in allowed_best_of %}
         <option value="{{ n }}"{% if settings.series_lengths.get(key) == n %} selected{% endif %}>Best of {{ n }}</option>
         {% endfor %}
@@ -259,15 +259,15 @@
     {% endif %}
     {% endfor %}
     {% if settings.n_leagues == 2 %}
-    <div class="col-6 col-md-2">
-      <div class="form-check">
-        <input class="form-check-input" type="checkbox" name="world_series" value="1" id="wsToggle"{% if settings.world_series %} checked{% endif %}>
-        <label class="form-check-label small" for="wsToggle">Play World Series</label>
+    <div class="col-span-6 md:col-span-2">
+      <div class="flex items-center gap-2">
+        <input type="checkbox" name="world_series" value="1" id="wsToggle"{% if settings.world_series %} checked{% endif %}>
+        <label class="label text-xs" for="wsToggle">Play World Series</label>
       </div>
     </div>
     {% endif %}
-    <div class="col-12 col-md-auto">
-      <button type="submit" class="btn btn-sm btn-primary">Save Format</button>
+    <div class="col-span-12">
+      <button type="submit" class="btn" data-variant="primary" data-size="sm">Save Format</button>
     </div>
   </div>
 </form>
@@ -276,31 +276,31 @@
 {% if not playoffs_initiated %}
   {% if postseason_disabled %}
   {% if table_champions %}
-  <p class="text-secondary">Table-winner model — the title is decided by regular-season record (crowned above). No postseason bracket.</p>
+  <p class="text-muted-foreground">Table-winner model — the title is decided by regular-season record (crowned above). No postseason bracket.</p>
   {% else %}
-  <p class="text-secondary">This league uses the table-winner model — the best regular-season record wins the title. No postseason bracket; champions are crowned once the season finishes. See <a href="{{ url_for('league') }}">Standings</a>.</p>
+  <p class="text-muted-foreground">This league uses the table-winner model — the best regular-season record wins the title. No postseason bracket; champions are crowned once the season finishes. See <a href="{{ url_for('league') }}">Standings</a>.</p>
   {% endif %}
   {% elif regular_season_complete %}
-  <p class="text-secondary">Regular season is complete. Run the next sim step to initiate the bracket.</p>
+  <p class="text-muted-foreground">Regular season is complete. Run the next sim step to initiate the bracket.</p>
   {% elif projected_by_league %}
-  <h3 class="mb-3" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary)">Projected Field</h3>
-  <p class="text-secondary small">If the season ended today. Final seeds lock when the regular season concludes.</p>
-  <div class="row g-3">
+  <h3 class="mb-4" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary)">Projected Field</h3>
+  <p class="text-muted-foreground text-xs">If the season ended today. Final seeds lock when the regular season concludes.</p>
+  <div class="grid grid-cols-12 gap-4">
     {% for lg, field in projected_by_league.items() %}
-    <div class="col-12 col-lg-6">
-      <div class="panel" style="padding: 12px">
-        <div class="score-label mb-2">{{ lg }}</div>
-        <table class="table table-sm table-hover align-middle mb-0">
-          <thead><tr><th>Seed</th><th>Team</th><th class="text-end">W</th><th class="text-end">L</th><th class="text-end">Pct</th><th>Bid</th></tr></thead>
+    <div class="col-span-12 lg:col-span-6">
+      <div class="si-block" style="padding: 12px">
+        <div class="si-label mb-2">{{ lg }}</div>
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Seed</th><th>Team</th><th class="text-right">W</th><th class="text-right">L</th><th class="text-right">Pct</th><th>Bid</th></tr></thead>
           <tbody>
             {% for t in field %}
             <tr>
-              <td><span class="badge bg-secondary">#{{ t.seed }}</span></td>
-              <td><strong>{{ t.abbrev }}</strong> {{ t.name }} <span class="text-secondary small">({{ t.division }})</span></td>
-              <td class="text-end num">{{ t.wins }}</td>
-              <td class="text-end num">{{ t.losses }}</td>
-              <td class="text-end num">{{ '%.3f' % t.win_pct }}</td>
-              <td><span class="badge {% if t.kind == 'div_champ' %}bg-success{% else %}bg-info text-dark{% endif %}">{{ 'Div Champ' if t.kind == 'div_champ' else 'Wild Card' }}</span></td>
+              <td><span class="badge" data-variant="secondary">#{{ t.seed }}</span></td>
+              <td><strong>{{ t.abbrev }}</strong> {{ t.name }} <span class="text-muted-foreground text-xs">({{ t.division }})</span></td>
+              <td class="text-right si-num">{{ t.wins }}</td>
+              <td class="text-right si-num">{{ t.losses }}</td>
+              <td class="text-right si-num">{{ '%.3f' % t.win_pct }}</td>
+              <td><span class="badge {% if t.kind == 'div_champ' %}{% else %} text-foreground{% endif %}" data-variant="secondary">{{ 'Div Champ' if t.kind == 'div_champ' else 'Wild Card' }}</span></td>
             </tr>
             {% endfor %}
           </tbody>
@@ -310,21 +310,21 @@
     {% endfor %}
   </div>
   {% else %}
-  <p class="text-secondary">Playoffs haven't been seeded yet.</p>
+  <p class="text-muted-foreground">Playoffs haven't been seeded yet.</p>
   {% endif %}
 {% endif %}
 
 {# ── Per-league brackets ─────────────────────────────────────────────────── #}
 {% if leagues %}
 {% for lg, rounds in leagues.items() %}
-<h3 class="mt-4 mb-3" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary)">{{ lg }} Bracket</h3>
-<div class="row g-3">
+<h3 class="mt-6 mb-4" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary)">{{ lg }} Bracket</h3>
+<div class="grid grid-cols-12 gap-4">
   {% for rnd in rounds %}
-  <div class="col-12 col-md-6 col-lg-3">
-    <div class="panel" style="padding: 12px">
-      <div class="d-flex justify-content-between align-items-baseline mb-2">
+  <div class="col-span-12 md:col-span-6 lg:col-span-3">
+    <div class="si-block" style="padding: 12px">
+      <div class="flex justify-between items-baseline mb-2">
         <strong>{{ round_label(rnd.series_kind) }}</strong>
-        <span class="text-secondary small">best of {{ rnd.best_of }}</span>
+        <span class="text-muted-foreground text-xs">best of {{ rnd.best_of }}</span>
       </div>
       {% for s in rnd.series %}{{ series_tile(s) }}{% endfor %}
     </div>
@@ -336,13 +336,13 @@
 
 {# ── World Series ────────────────────────────────────────────────────────── #}
 {% if world_series %}
-<h3 class="mt-4 mb-3" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--accent)">World Series</h3>
-<div class="row g-3">
-  <div class="col-12 col-md-6 col-lg-4">
-    <div class="panel" style="padding: 12px; border-left: 3px solid var(--accent)">
-      <div class="d-flex justify-content-between align-items-baseline mb-2">
+<h3 class="mt-6 mb-4" style="font-size: 1rem; letter-spacing: .04em; text-transform: uppercase; color: var(--accent)">World Series</h3>
+<div class="grid grid-cols-12 gap-4">
+  <div class="col-span-12 md:col-span-6 lg:col-span-4">
+    <div class="si-block" style="padding: 12px; border-left: 3px solid var(--accent)">
+      <div class="flex justify-between items-baseline mb-2">
         <strong>World Series</strong>
-        <span class="text-secondary small">best of {{ world_series[0].best_of }}</span>
+        <span class="text-muted-foreground text-xs">best of {{ world_series[0].best_of }}</span>
       </div>
       {% for s in world_series %}{{ series_tile(s) }}{% endfor %}
     </div>

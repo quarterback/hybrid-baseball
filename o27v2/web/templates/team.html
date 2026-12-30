@@ -1,28 +1,7 @@
 {% extends "base.html" %}
+{% import "_si.html" as si %}
 {% block title %}{{ team.name }}{% endblock %}
 {% block content %}
-
-<nav aria-label="breadcrumb" class="mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <ol class="breadcrumb small mb-0">
-    <li class="breadcrumb-item"><a href="{{ url_for('teams') }}">Teams</a></li>
-    <li class="breadcrumb-item active">{{ team.name }}</li>
-  </ol>
-  <div class="d-flex flex-wrap gap-2">
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ url_for('team_hall_of_fame', team_id=team.id) }}"
-       title="Team Hall of Fame">Hall of Fame</a>
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ url_for('team_edit_get', team_id=team.id) }}"
-       title="Rename team / change city">Edit</a>
-    <button class="copy-md btn btn-sm btn-outline-secondary"
-            data-md-url="{{ url_for('team_detail_export', team_id=team.id) }}"
-            title="Copy team summary as markdown">Copy as MD</button>
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ url_for('team_detail', team_id=team.id, format='json') }}">JSON</a>
-  </div>
-</nav>
-
-{# ---- Hero header ---- #}
 {% set org_label = ('Elite+' if org_strength and org_strength >= 81
   else 'Elite' if org_strength and org_strength >= 75
   else 'Excellent' if org_strength and org_strength >= 65
@@ -30,24 +9,204 @@
   else 'Average' if org_strength and org_strength >= 45
   else 'Replacement' if org_strength and org_strength >= 30
   else 'Sub-Repl') %}
-<div class="hero">
-  <span class="hero-mark">{{ team.abbrev }}</span>
-  <div class="hero-titles">
-    <div class="hero-name">{{ team.name }}</div>
-    <div class="hero-meta">
-      <span>{{ team.city }}</span>
-      <span class="dot">•</span>
-      <span>{{ team.division }}</span>
+
+<div class="si-grid">
+  <div class="si-head" style="gap:8px 16px">
+    <h1>{{ team.city }} {{ team.name }}</h1>
+    <span class="si-fig si-m">{{ team.wins }}–{{ team.losses }}</span>
+    {% if place %}<span>{{ place }} in the {{ team.division }}</span>{% endif %}
+    <div class="si-seg si-end" role="group" aria-label="View">
+      <button type="button" data-view="overview" aria-pressed="true">Overview</button>
+      <button type="button" data-view="batting" aria-pressed="false">Batting</button>
+      <button type="button" data-view="pitching" aria-pressed="false">Pitching</button>
+      <button type="button" data-view="club" aria-pressed="false">Club</button>
     </div>
   </div>
-  <div class="hero-record">
-    <div class="hr-wl">{{ team.wins }}–{{ team.losses }}</div>
-    <div class="hr-pct">{{ win_pct(team) }}</div>
-  </div>
-</div>
+  <nav class="si-c12 si-links" aria-label="{{ team.name }} pages">
+    <a href="{{ url_for('schedule', team=team.id) }}">Schedule</a>
+    <a href="{{ url_for('team_rotation', team_id=team.id) }}">Rotation</a>
+    <a href="{{ url_for('transactions', team=team.id) }}">Transactions</a>
+    <a href="{{ url_for('team_hall_of_fame', team_id=team.id) }}">Hall of Fame</a>
+    <a href="{{ url_for('team_edit_get', team_id=team.id) }}">Edit name and city</a>
+    <button class="copy-md si-lkb" data-md-url="{{ url_for('team_detail_export', team_id=team.id) }}">Copy as Markdown</button>
+    <a href="{{ url_for('team_detail', team_id=team.id, format='json') }}">JSON</a>
+  </nav>
 
-{# ---- Franchise honors banner: one pill per accolade, with the years won ---- #}
-{% if honors %}
+  {# ---------------- Overview ---------------- #}
+  <div class="si-c12 si-grid" data-pane="overview">
+    {% if postseason_status and postseason_status.made %}
+    <p class="si-c12" style="margin:0"><b>In the postseason</b> as seed {{ postseason_status.seed }}, {{ postseason_status.berth }}. {{ postseason_status.state }}, series {{ postseason_status.series_wins }}–{{ postseason_status.series_losses }}. <a class="si-lk" href="{{ url_for('playoffs_view') }}">Open the bracket</a></p>
+    {% endif %}
+    <div class="si-c4 si-stack">
+      <table class="table"><thead><tr><th class="si-h" scope="col">Recent games</th><th scope="col"></th><th class="si-n" scope="col" style="width:84px"></th></tr></thead><tbody>
+      {% for g in recent[:6] %}{% set is_home = g.home_team_id == team.id %}{% set won = g.winner_id == team.id %}
+        <tr><td class="si-m">{{ g.game_date | longdate }}</td><td>{{ '' if is_home else 'at ' }}{{ g.away_name if is_home else g.home_name }}</td>
+          <td class="si-n"><a class="si-b" href="{{ url_for('game_detail', game_id=g.id) }}">{{ 'W' if won else 'L' }} {{ g.home_score if is_home else g.away_score }}–{{ g.away_score if is_home else g.home_score }}</a></td></tr>
+      {% else %}<tr><td colspan="3" class="si-m">No games played yet</td></tr>{% endfor %}
+      </tbody></table>
+      {% if upcoming %}
+      <table class="table"><thead><tr><th class="si-h" scope="col">Next games</th><th scope="col"></th></tr></thead><tbody>
+      {% for g in upcoming %}{% set is_home = g.home_team_id == team.id %}
+        <tr><td class="si-m"><a href="{{ url_for('schedule', date=g.game_date) }}">{{ g.game_date | longdate }}</a></td><td>{{ '' if is_home else 'at ' }}{{ g.away_name if is_home else g.home_name }}</td></tr>
+      {% endfor %}
+      </tbody></table>
+      {% endif %}
+    </div>
+    <section class="si-c4">
+      <table class="table si-dense"><thead><tr><th class="si-h" scope="col">Batting</th><th class="si-n" scope="col">PA</th><th class="si-n" scope="col">H</th><th class="si-n" scope="col">HR</th><th class="si-n" scope="col">RBI</th><th class="si-n si-w" scope="col">AVG</th></tr></thead><tbody>
+      {% for p in (batters | selectattr('pa') | sort(attribute='pa', reverse=true) | list)[:12] %}
+        <tr><td><a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a></td><td class="si-n">{{ p.pa }}</td><td class="si-n">{{ p.h }}</td><td class="si-n">{{ p.hr }}</td><td class="si-n">{{ p.rbi }}</td><td class="si-n si-w">{{ p.avg | pct3 }}</td></tr>
+      {% else %}<tr><td colspan="6" class="si-m">No batting lines yet</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+    <section class="si-c4">
+      <table class="table si-dense"><thead><tr><th class="si-h" scope="col">Pitching</th><th class="si-n" scope="col">G</th><th class="si-n si-w" scope="col">Outs</th><th class="si-n" scope="col">BB</th><th class="si-n" scope="col">K</th><th class="si-n si-w" scope="col">xRA</th></tr></thead><tbody>
+      {% for p in (pitchers | selectattr('outs') | sort(attribute='outs', reverse=true) | list)[:12] %}
+        <tr><td><a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a></td><td class="si-n">{{ p.g }}</td><td class="si-n si-w">{{ p.outs }}</td><td class="si-n">{{ p.bb }}</td><td class="si-n">{{ p.k }}</td><td class="si-n si-w">{{ '%.2f' | format(p.werra) if p.werra is not none else '' }}</td></tr>
+      {% else %}<tr><td colspan="6" class="si-m">No pitching lines yet</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+    <section class="si-c4">{{ si.division(team.division, division_teams, extras, win_pct, gb) }}</section>
+    <section class="si-c4">
+      <table class="table"><thead><tr><th class="si-h" scope="col">League rank</th><th class="si-n si-w" scope="col"></th><th class="si-n si-w si-so" scope="col">Rank</th></tr></thead><tbody>
+      {% for label, value, rank in ranks %}<tr><td>{{ label }}</td><td class="si-n si-w">{{ value }}</td><td class="si-n si-w si-so">{{ rank }}</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+    <section class="si-c4">
+      <table class="table"><thead><tr><th class="si-h" scope="col">Injuries and moves</th><th scope="col"></th><th scope="col"></th></tr></thead><tbody>
+      {% for m in moves %}<tr><td class="si-m">{{ m.game_date | longdate }}</td><td>{% if m.player_id %}<a href="{{ url_for('player_detail', player_id=m.player_id) }}">{{ m.name }}</a>{% endif %}</td><td>{{ m.event_type | replace('_', ' ') | capitalize }}</td></tr>
+      {% else %}<tr><td colspan="3" class="si-m">Nothing yet this season</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+  </div>
+
+  {# ---------------- Batting and pitching: the full roster tables ---------------- #}
+  <div class="si-c12" data-pane="batting" hidden>
+    <div class="si-block">
+      <div class="si-title">Batting</div>
+      {% if batters %}
+      <table class="table si-dense sortable mb-0">
+        <thead><tr>
+          <th>Name</th><th>Pos</th><th title="Bats / Throws">B/T</th>
+          <th class="si-num">Age</th>
+          <th class="si-num">GP</th><th class="si-num">PA</th><th class="si-num">AB</th>
+          <th class="si-num">H</th><th class="si-num">HR</th><th class="si-num">RBI</th><th class="si-num">R</th><th class="si-num">BB</th><th class="si-num">SO</th>
+          <th class="si-num">AVG</th><th class="si-num">OBP</th><th class="si-num">SLG</th><th class="si-num">OPS</th>
+          <th class="si-num" title="OPS relative to league avg (100 = avg)">OPS+</th>
+          <th class="si-num" title="Park-adjusted league-relative runs created (100 = league avg at this park)">wRC+</th>
+          <th class="si-num" title="Persisted salary (the wage ledger). Toggle the pill to view in USD or EUR.">Salary</th>
+        </tr></thead>
+        <tbody>
+        {% for p in batters %}
+        <tr>
+          <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.is_joker %} <span class="si-badge">JKR</span>{% endif %}{% if p.nickel_eligible %} <span title="Nickel-eligible — can deploy as the 10th defender (Power Play)" style="cursor:help">🪙</span>{% endif %}</td>
+          <td class="text-muted-foreground">{{ p.position }}</td>
+          <td class="text-muted-foreground text-xs">{{ p.bats or '—' }}/{{ p.throws or '—' }}</td>
+          <td class="si-num text-muted-foreground">{{ p.age }}</td>
+          <td class="si-num">{{ p.gp or 0 }}</td>
+          <td class="si-num">{{ p.pa or 0 }}</td>
+          <td class="si-num">{{ p.ab or 0 }}</td>
+          <td class="si-num font-semibold">{{ p.h or 0 }}</td>
+          <td class="si-num">{{ p.hr or 0 }}</td>
+          <td class="si-num">{{ p.rbi or 0 }}</td>
+          <td class="si-num">{{ p.r or 0 }}</td>
+          <td class="si-num">{{ p.bb or 0 }}</td>
+          <td class="si-num">{{ p.k or 0 }}</td>
+          <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(p.avg) }}">{{ '%.3f'|format(p.avg) }}</td>
+          <td class="si-num" data-sort-value="{{ '%.4f'|format(p.obp) }}">{{ '%.3f'|format(p.obp) }}</td>
+          <td class="si-num" data-sort-value="{{ '%.4f'|format(p.slg) }}">{{ '%.3f'|format(p.slg) }}</td>
+          <td class="si-num font-semibold" data-sort-value="{{ '%.4f'|format(p.ops) }}">{{ '%.3f'|format(p.ops) }}</td>
+          <td class="si-num" data-sort-value="{{ '%.1f'|format(p.ops_plus or 100) }}">{{ (p.ops_plus or 100)|round|int }}</td>
+          <td class="si-num font-semibold" data-sort-value="{{ '%.1f'|format(p.wrc_plus or 100) }}">{{ (p.wrc_plus or 100)|round|int }}</td>
+          <td class="si-num text-muted-foreground" data-sort-value="{{ p.salary or 0 }}">{% if p.salary %}{{ p.salary | money }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="p-4 text-center text-muted-foreground text-xs">No batters on roster.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="si-c12" data-pane="pitching" hidden>
+    <div class="si-block">
+      <div class="si-title flex justify-between items-baseline">
+        <span>Pitching</span>
+        <a class="text-xs" href="{{ url_for('team_rotation', team_id=team.id) }}">Rotation &amp; crew »</a>
+      </div>
+      {% if staff_wera and staff_wera.staff_wera_mean is not none %}
+      <div class="flex flex-wrap gap-4 mb-2 pb-2" style="border-bottom:1px solid var(--border-soft); font-size:0.85rem">
+        <div>
+          <span class="text-muted-foreground">Staff xRA:</span>
+          <span class="si-num font-semibold">{{ '%.2f'|format(staff_wera.staff_wera_mean) }}</span>
+        </div>
+        <div title="Outs-weighted stdev of per-pitcher xRA. Higher = more cascade-prone — the 21-18 blowouts come from one pitcher melting down. Lower = more stable, fewer floor-collapse losses.">
+          <span class="text-muted-foreground">σ:</span>
+          <span class="si-num font-semibold">{{ '%.2f'|format(staff_wera.staff_wera_std) }}</span>
+          <span class="text-muted-foreground text-xs">
+            ({{ '%.2f'|format(staff_wera.staff_wera_min) }}–{{ '%.2f'|format(staff_wera.staff_wera_max) }})
+          </span>
+        </div>
+        <div class="text-muted-foreground text-xs">{{ staff_wera.n_pitchers }} pitchers</div>
+      </div>
+      {% endif %}
+      {% if pitchers %}
+      <table class="table si-dense sortable mb-0">
+        <thead><tr>
+          <th>Name</th>
+          <th title="Throws">T</th>
+          <th class="si-num">Age</th>
+          <th class="si-num">G</th><th class="si-num">GS</th><th class="si-num">W</th><th class="si-num">L</th>
+          <th class="si-num" title="Park-adjusted league-relative xRA (100 = league avg at this park, higher = better)">xRA+</th>
+          <th class="si-num" title="Z-score Game Score (100 / 15 scale)">GSc Idx</th>
+          <th class="si-num" title="Expected Runs Allowed — non-negative linear weights, anchored to league RA/27">xRA</th>
+          <th class="si-num">ER</th><th class="si-num">OUT</th><th class="si-num">K</th>
+          <th class="si-num" title="(K + foul-outs) / BF">K%</th>
+          <th class="si-num" title="Walk-Back Stop% — strand rate for the post-HR rule-placed runner on 3B (Manfred-runner analog). Higher = better.">WB%</th>
+          <th class="si-num" title="XO Crossover ERA — MLB-readable z-anchored to league mean+sd">XO-ERA</th>
+          <th class="si-num" title="XO Crossover WHIP — MLB-readable z-anchored to league mean+sd">XO-WHIP</th>
+          <th class="si-num" title="Persisted salary (the wage ledger). Toggle the pill to view in USD or EUR.">Salary</th>
+        </tr></thead>
+        <tbody>
+        {% for p in pitchers %}
+        <tr>
+          <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.staff_label %} <span class="text-muted-foreground text-xs" title="Starter / Reliever — the crew role is a per-game call, set on the rotation page">· {{ p.staff_label }}</span>{% endif %}</td>
+          <td class="text-muted-foreground text-xs">{{ p.throws or '—' }}</td>
+          <td class="si-num text-muted-foreground">{{ p.age }}</td>
+          <td class="si-num">{{ p.gp or p.g or 0 }}</td>
+          <td class="si-num">{{ p.gs or 0 }}</td>
+          <td class="si-num">{{ p.w or 0 }}</td>
+          <td class="si-num">{{ p.l or 0 }}</td>
+          <td class="si-num font-semibold" data-sort-value="{{ '%.1f'|format(p.wera_plus or 100) }}">{{ (p.wera_plus or 100)|round|int }}</td>
+          <td class="si-num" data-sort-value="{{ '%.1f'|format(p.gsc_index or 100) }}">{{ (p.gsc_index or 100)|round|int }}</td>
+          <td class="si-num" data-sort-value="{{ '%.3f'|format(p.xra or 0) }}">{{ '%.2f'|format(p.xra or 0) }}</td>
+          <td class="si-num">{{ p.er or 0 }}</td>
+          <td class="si-num" data-sort-value="{{ p.outs or 0 }}">{{ p.outs or 0 }}</td>
+          <td class="si-num">{{ p.k or 0 }}</td>
+          <td class="si-num" data-sort-value="{{ '%.4f'|format(p.k_pct or 0) }}">{{ '%.1f'|format((p.k_pct or 0) * 100) }}%</td>
+          <td class="si-num{% if not p.wb_faced %} text-muted-foreground{% endif %}" data-sort-value="{{ '%.3f'|format(p.wb_stop_pct or 0) }}">{% if p.wb_faced %}{{ '%.0f'|format((p.wb_stop_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
+          <td class="si-num" data-sort-value="{{ '%.3f'|format((p.xo.era if p.xo else 0) or 0) }}">{{ '%.2f'|format((p.xo.era if p.xo else 0) or 0) }}</td>
+          <td class="si-num" data-sort-value="{{ '%.3f'|format((p.xo.whip if p.xo else 0) or 0) }}">{{ '%.2f'|format((p.xo.whip if p.xo else 0) or 0) }}</td>
+          <td class="si-num text-muted-foreground" data-sort-value="{{ p.salary or 0 }}">{% if p.salary %}{{ p.salary | money }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="p-4 text-center text-muted-foreground text-xs">No pitchers on roster.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ---------------- Club: honors, money, manager and park ---------------- #}
+  <div class="si-c12" data-pane="club" hidden>
+    <div class="si-fs" style="margin-bottom:16px">
+      {% call si.field('Record') %}{{ team.wins }}–{{ team.losses }}{% endcall %}
+      {% if team_payroll is defined %}{% call si.field('Payroll') %}{{ team_payroll | money }}{% endcall %}{% endif %}
+      {% if org_strength %}{% call si.field('Roster strength') %}{{ org_strength }}, {{ org_label }}{% endcall %}{% endif %}
+      {% if staff_wera and staff_wera.staff_wera_mean is not none %}{% call si.field('Staff xRA') %}{{ '%.2f' | format(staff_wera.staff_wera_mean) }} across {{ staff_wera.n_pitchers }} pitchers{% endcall %}{% endif %}
+    </div>
+    {% if honors %}
 <div class="honors-banner">
   {% for h in honors %}
   <span class="honor-pill honor-{{ h.kind }}"
@@ -74,64 +233,20 @@
 </style>
 {% endif %}
 
-{% if postseason_status and postseason_status.made %}
-<div class="panel panel-body mb-3" style="border-left:4px solid var(--accent)">
-  <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2">
-    <div>
-      <div class="score-label">Current postseason</div>
-      <div style="font-weight:700">Made postseason · #{{ postseason_status.seed }} {{ postseason_status.berth }}</div>
-      <div class="text-secondary small">{{ postseason_status.state }} · current/last series {{ postseason_status.series_wins }}–{{ postseason_status.series_losses }}</div>
-    </div>
-    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('playoffs_view') }}">View bracket →</a>
-  </div>
-</div>
-{% endif %}
-
-{# ---- Quick stat tiles ---- #}
-<div class="stat-tiles">
-  <div class="stat-tile accent">
-    <span class="st-label">Record</span>
-    <span class="st-value">{{ team.wins }}–{{ team.losses }}</span>
-    <span class="st-sub">{{ win_pct(team) }} win pct</span>
-  </div>
-  {% if team_payroll is defined %}
-  <div class="stat-tile"
-       title="Estimated team payroll — sum of derived player values across the active roster. Toggle the pill to view in USD or EUR.">
-    <span class="st-label">Payroll</span>
-    <span class="st-value" style="font-size:1.15rem;white-space:normal">{{ team_payroll | money }}</span>
-  </div>
-  {% endif %}
-  {% if org_strength %}
-  <div class="stat-tile"
-       title="Org strength — live roster talent grade (20-95), the average rating of the active roster blended with bench depth. Recomputed from the current roster, so trades and call-ups move it right away. 50 = league average; 75+ = elite. Also drives how fast this org develops its players.">
-    <span class="st-label">Org Strength</span>
-    <span class="st-value">{{ org_strength }}</span>
-    <span class="st-sub">{{ org_label }}</span>
-  </div>
-  {% endif %}
-  {% if staff_wera and staff_wera.staff_wera_mean is not none %}
-  <div class="stat-tile" title="Staff weighted ERA (mean) and its outs-weighted spread (σ).">
-    <span class="st-label">Staff xRA</span>
-    <span class="st-value">{{ '%.2f'|format(staff_wera.staff_wera_mean) }}</span>
-    <span class="st-sub">σ {{ '%.2f'|format(staff_wera.staff_wera_std) }} · {{ staff_wera.n_pitchers }} arms</span>
-  </div>
-  {% endif %}
-</div>
-
 {# ---- Manager card (fog-of-war: named character + 5-dot ratings) ---- #}
 {% if team.manager_archetype or team.manager_name %}
-<div class="panel">
-  <div class="panel-head">
+<div class="si-block">
+  <div class="si-title">
     Manager
-    {% if team.manager_name %}<span class="sub fw-bold" style="color:var(--text)">{{ team.manager_name }}</span>{% endif %}
-    {% if team.manager_archetype %}<span class="sub">· {{ team.manager_archetype | archetype_label }}</span>{% endif %}
+    {% if team.manager_name %}<span class="si-m font-semibold" style="color:var(--text)">{{ team.manager_name }}</span>{% endif %}
+    {% if team.manager_archetype %}<span class="si-m">· {{ team.manager_archetype | archetype_label }}</span>{% endif %}
   </div>
-  <div class="panel-body">
+  <div>
   {# Eight tactical axes rendered as 5-dot ratings. Internal labels
      (mgr_quick_hook, mgr_bullpen_aggression, ...) are mapped to
      customer-facing flavor names to preserve fog of war over the exact
      mechanism. Hover for the tactical hint. #}
-  <div class="d-flex flex-wrap gap-3" style="font-size:.82rem">
+  <div class="flex flex-wrap gap-4" style="font-size:.82rem">
   {% for label, val, hint in [
         ('Quick Hook',       team.mgr_quick_hook,           'Yanks starters at the first sign of trouble'),
         ('Bullpen Touch',    team.mgr_bullpen_aggression,   'Burns multiple relievers in high-leverage spots'),
@@ -142,7 +257,7 @@
         ('Greenlight',       team.mgr_run_game,             'Steals, hit-and-runs, takes the extra base'),
         ('Plays the Bench',  team.mgr_bench_usage,          'Defensive subs and pinch-runners late')] %}
     {% if val is not none %}
-    <span class="text-secondary" title="{{ hint }}">
+    <span class="text-muted-foreground" title="{{ hint }}">
       {{ label }}
       <span class="ms-1" style="color:var(--text);letter-spacing:.04em">{{ val | rating_stars }}</span>
     </span>
@@ -158,37 +273,37 @@
 {% set dims = team.park_dimensions | park_dimensions %}
 {% set shape_meta = team.park_shape | park_shape_meta %}
 {% set quirks = team.park_quirks | park_quirks %}
-<div class="panel">
-  <div class="panel-head">
+<div class="si-block">
+  <div class="si-title">
     Ballpark
-    {% if team.park_name %}<span class="sub fw-bold" style="color:var(--text)">{{ team.park_name }}</span>{% endif %}
-    {% if shape_meta.label %}<span class="sub" style="font-weight:600">· {{ shape_meta.label }}</span>{% endif %}
+    {% if team.park_name %}<span class="si-m font-semibold" style="color:var(--text)">{{ team.park_name }}</span>{% endif %}
+    {% if shape_meta.label %}<span class="si-m" style="font-weight:600">· {{ shape_meta.label }}</span>{% endif %}
   </div>
-  <div class="panel-body" style="font-size:.86rem">
+  <div style="font-size:.86rem">
   {% if dims %}
-  <div class="d-flex flex-wrap gap-3 mb-1" style="font-size:.82rem">
-    <span class="text-secondary" title="Foul-line / left-center / center / right-center / right-line distances in feet">
+  <div class="flex flex-wrap gap-4 mb-1" style="font-size:.82rem">
+    <span class="text-muted-foreground" title="Foul-line / left-center / center / right-center / right-line distances in feet">
       LF <strong style="color:var(--text)">{{ dims.lf }}'</strong>
       · LCF <strong style="color:var(--text)">{{ dims.lcf }}'</strong>
       · CF <strong style="color:var(--text)">{{ dims.cf }}'</strong>
       · RCF <strong style="color:var(--text)">{{ dims.rcf }}'</strong>
       · RF <strong style="color:var(--text)">{{ dims.rf }}'</strong>
     </span>
-    <span class="text-secondary" title="Outfield wall height (feet). 4-8 ft = cricket-ground tin; 8-14 ft = standard; 15-26 ft = high wall; 28+ ft = Green Monster / Polo Grounds class.">
+    <span class="text-muted-foreground" title="Outfield wall height (feet). 4-8 ft = cricket-ground tin; 8-14 ft = standard; 15-26 ft = high wall; 28+ ft = Green Monster / Polo Grounds class.">
       Wall <strong style="color:var(--text)">{{ dims.wall_h }}'</strong>
     </span>
     {% if team.park_hr %}
-    <span class="text-secondary" title="HR multiplier on contact (1.00 = neutral). Above 1.00 = hitter-friendly; below = pitcher-friendly.">
+    <span class="text-muted-foreground" title="HR multiplier on contact (1.00 = neutral). Above 1.00 = hitter-friendly; below = pitcher-friendly.">
       HR <strong style="color:var(--text)">{{ '%.2f'|format(team.park_hr) }}</strong>
     </span>
-    <span class="text-secondary" title="Overall hits multiplier (1.00 = neutral).">
+    <span class="text-muted-foreground" title="Overall hits multiplier (1.00 = neutral).">
       Hits <strong style="color:var(--text)">{{ '%.2f'|format(team.park_hits) }}</strong>
     </span>
     {% endif %}
   </div>
   {% endif %}
   {% if quirks %}
-  <div class="d-flex flex-wrap gap-2 mt-1">
+  <div class="flex flex-wrap gap-2 mt-1">
     {% for q in quirks %}
     <span class="tag" title="{{ q.blurb }}">{{ q.label }}</span>
     {% endfor %}
@@ -198,171 +313,8 @@
 </div>
 {% endif %}
 
-{# Batting / Pitching are each full-width; a tab toggle swaps between them
-   instead of cramming both into half the page. The shared scroll-x JS
-   re-pins the frozen name column when a hidden pane is first shown. #}
-<ul class="nav nav-tabs mb-3" id="teamStatTabs" role="tablist">
-  <li class="nav-item" role="presentation">
-    <button class="nav-link active" id="tab-batting-btn" data-bs-toggle="tab"
-            data-bs-target="#tab-batting" type="button" role="tab"
-            aria-controls="tab-batting" aria-selected="true">
-      Batting{% if batters %} <span class="text-secondary">· {{ batters|length }}</span>{% endif %}
-    </button>
-  </li>
-  <li class="nav-item" role="presentation">
-    <button class="nav-link" id="tab-pitching-btn" data-bs-toggle="tab"
-            data-bs-target="#tab-pitching" type="button" role="tab"
-            aria-controls="tab-pitching" aria-selected="false">
-      Pitching{% if pitchers %} <span class="text-secondary">· {{ pitchers|length }}</span>{% endif %}
-    </button>
-  </li>
-</ul>
-<div class="tab-content">
-  <div class="tab-pane fade show active" id="tab-batting" role="tabpanel" aria-labelledby="tab-batting-btn">
-    <div class="dense">
-      <div class="panel-title">Batting</div>
-      {% if batters %}
-      <table class="table table-sm dense-table sortable mb-0">
-        <thead><tr>
-          <th>Name</th><th>Pos</th><th title="Bats / Throws">B/T</th>
-          <th class="num">Age</th>
-          <th class="num">GP</th><th class="num">PA</th><th class="num">AB</th>
-          <th class="num">H</th><th class="num">HR</th><th class="num">RBI</th><th class="num">R</th><th class="num">BB</th><th class="num">SO</th>
-          <th class="num">AVG</th><th class="num">OBP</th><th class="num">SLG</th><th class="num">OPS</th>
-          <th class="num" title="OPS relative to league avg (100 = avg)">OPS+</th>
-          <th class="num" title="Park-adjusted league-relative runs created (100 = league avg at this park)">wRC+</th>
-          <th class="num" title="Persisted salary (the wage ledger). Toggle the pill to view in USD or EUR.">Salary</th>
-        </tr></thead>
-        <tbody>
-        {% for p in batters %}
-        <tr>
-          <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.is_joker %} <span class="si-badge">JKR</span>{% endif %}{% if p.nickel_eligible %} <span title="Nickel-eligible — can deploy as the 10th defender (Power Play)" style="cursor:help">🪙</span>{% endif %}</td>
-          <td class="text-secondary">{{ p.position }}</td>
-          <td class="text-secondary small">{{ p.bats or '—' }}/{{ p.throws or '—' }}</td>
-          <td class="num text-secondary">{{ p.age }}</td>
-          <td class="num">{{ p.gp or 0 }}</td>
-          <td class="num">{{ p.pa or 0 }}</td>
-          <td class="num">{{ p.ab or 0 }}</td>
-          <td class="num fw-bold">{{ p.h or 0 }}</td>
-          <td class="num">{{ p.hr or 0 }}</td>
-          <td class="num">{{ p.rbi or 0 }}</td>
-          <td class="num">{{ p.r or 0 }}</td>
-          <td class="num">{{ p.bb or 0 }}</td>
-          <td class="num">{{ p.k or 0 }}</td>
-          <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(p.avg) }}">{{ '%.3f'|format(p.avg) }}</td>
-          <td class="num" data-sort-value="{{ '%.4f'|format(p.obp) }}">{{ '%.3f'|format(p.obp) }}</td>
-          <td class="num" data-sort-value="{{ '%.4f'|format(p.slg) }}">{{ '%.3f'|format(p.slg) }}</td>
-          <td class="num fw-bold" data-sort-value="{{ '%.4f'|format(p.ops) }}">{{ '%.3f'|format(p.ops) }}</td>
-          <td class="num" data-sort-value="{{ '%.1f'|format(p.ops_plus or 100) }}">{{ (p.ops_plus or 100)|round|int }}</td>
-          <td class="num fw-bold" data-sort-value="{{ '%.1f'|format(p.wrc_plus or 100) }}">{{ (p.wrc_plus or 100)|round|int }}</td>
-          <td class="num text-secondary" data-sort-value="{{ p.salary or 0 }}">{% if p.salary %}{{ p.salary | money }}{% else %}—{% endif %}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-      {% else %}
-      <div class="p-3 text-center text-secondary small">No batters on roster.</div>
-      {% endif %}
-    </div>
-  </div>
 
-  <div class="tab-pane fade" id="tab-pitching" role="tabpanel" aria-labelledby="tab-pitching-btn">
-    <div class="dense">
-      <div class="panel-title d-flex justify-content-between align-items-baseline">
-        <span>Pitching</span>
-        <a class="small" href="{{ url_for('team_rotation', team_id=team.id) }}">Rotation &amp; crew »</a>
-      </div>
-      {% if staff_wera and staff_wera.staff_wera_mean is not none %}
-      <div class="d-flex flex-wrap gap-3 mb-2 pb-2" style="border-bottom:1px solid var(--border-soft); font-size:0.85rem">
-        <div>
-          <span class="text-secondary">Staff xRA:</span>
-          <span class="num fw-bold">{{ '%.2f'|format(staff_wera.staff_wera_mean) }}</span>
-        </div>
-        <div title="Outs-weighted stdev of per-pitcher xRA. Higher = more cascade-prone — the 21-18 blowouts come from one pitcher melting down. Lower = more stable, fewer floor-collapse losses.">
-          <span class="text-secondary">σ:</span>
-          <span class="num fw-bold">{{ '%.2f'|format(staff_wera.staff_wera_std) }}</span>
-          <span class="text-secondary small">
-            ({{ '%.2f'|format(staff_wera.staff_wera_min) }}–{{ '%.2f'|format(staff_wera.staff_wera_max) }})
-          </span>
-        </div>
-        <div class="text-secondary small">{{ staff_wera.n_pitchers }} pitchers</div>
-      </div>
-      {% endif %}
-      {% if pitchers %}
-      <table class="table table-sm dense-table sortable mb-0">
-        <thead><tr>
-          <th>Name</th>
-          <th title="Throws">T</th>
-          <th class="num">Age</th>
-          <th class="num">G</th><th class="num">GS</th><th class="num">W</th><th class="num">L</th>
-          <th class="num" title="Park-adjusted league-relative xRA (100 = league avg at this park, higher = better)">xRA+</th>
-          <th class="num" title="Z-score Game Score (100 / 15 scale)">GSc Idx</th>
-          <th class="num" title="Expected Runs Allowed — non-negative linear weights, anchored to league RA/27">xRA</th>
-          <th class="num">ER</th><th class="num">OUT</th><th class="num">K</th>
-          <th class="num" title="(K + foul-outs) / BF">K%</th>
-          <th class="num" title="Walk-Back Stop% — strand rate for the post-HR rule-placed runner on 3B (Manfred-runner analog). Higher = better.">WB%</th>
-          <th class="num" title="XO Crossover ERA — MLB-readable z-anchored to league mean+sd">XO-ERA</th>
-          <th class="num" title="XO Crossover WHIP — MLB-readable z-anchored to league mean+sd">XO-WHIP</th>
-          <th class="num" title="Persisted salary (the wage ledger). Toggle the pill to view in USD or EUR.">Salary</th>
-        </tr></thead>
-        <tbody>
-        {% for p in pitchers %}
-        <tr>
-          <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.staff_label %} <span class="text-secondary small" title="Starter / Reliever — the crew role is a per-game call, set on the rotation page">· {{ p.staff_label }}</span>{% endif %}</td>
-          <td class="text-secondary small">{{ p.throws or '—' }}</td>
-          <td class="num text-secondary">{{ p.age }}</td>
-          <td class="num">{{ p.gp or p.g or 0 }}</td>
-          <td class="num">{{ p.gs or 0 }}</td>
-          <td class="num">{{ p.w or 0 }}</td>
-          <td class="num">{{ p.l or 0 }}</td>
-          <td class="num fw-bold" data-sort-value="{{ '%.1f'|format(p.wera_plus or 100) }}">{{ (p.wera_plus or 100)|round|int }}</td>
-          <td class="num" data-sort-value="{{ '%.1f'|format(p.gsc_index or 100) }}">{{ (p.gsc_index or 100)|round|int }}</td>
-          <td class="num" data-sort-value="{{ '%.3f'|format(p.xra or 0) }}">{{ '%.2f'|format(p.xra or 0) }}</td>
-          <td class="num">{{ p.er or 0 }}</td>
-          <td class="num" data-sort-value="{{ p.outs or 0 }}">{{ p.outs or 0 }}</td>
-          <td class="num">{{ p.k or 0 }}</td>
-          <td class="num" data-sort-value="{{ '%.4f'|format(p.k_pct or 0) }}">{{ '%.1f'|format((p.k_pct or 0) * 100) }}%</td>
-          <td class="num{% if not p.wb_faced %} text-secondary{% endif %}" data-sort-value="{{ '%.3f'|format(p.wb_stop_pct or 0) }}">{% if p.wb_faced %}{{ '%.0f'|format((p.wb_stop_pct or 0) * 100) }}%{% else %}—{% endif %}</td>
-          <td class="num" data-sort-value="{{ '%.3f'|format((p.xo.era if p.xo else 0) or 0) }}">{{ '%.2f'|format((p.xo.era if p.xo else 0) or 0) }}</td>
-          <td class="num" data-sort-value="{{ '%.3f'|format((p.xo.whip if p.xo else 0) or 0) }}">{{ '%.2f'|format((p.xo.whip if p.xo else 0) or 0) }}</td>
-          <td class="num text-secondary" data-sort-value="{{ p.salary or 0 }}">{% if p.salary %}{{ p.salary | money }}{% else %}—{% endif %}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-      {% else %}
-      <div class="p-3 text-center text-secondary small">No pitchers on roster.</div>
-      {% endif %}
-    </div>
   </div>
 </div>
-
-<div class="dense mt-3">
-  <div class="panel-title">Last 10 Games</div>
-  {% if recent %}
-  <table class="table table-sm dense-table mb-0">
-    <thead><tr><th>Date</th><th>Opp</th><th class="num">Score</th><th>W/L</th><th>First pitch</th><th></th></tr></thead>
-    <tbody>
-    {% for g in recent %}
-    {% set is_home = (g.home_team_id == team.id) %}
-    {% set our_score = g.home_score if is_home else g.away_score %}
-    {% set their_score = g.away_score if is_home else g.home_score %}
-    {% set opp_abbrev = g.away_abbrev if is_home else g.home_abbrev %}
-    {% set opp_id = g.away_team_id if is_home else g.home_team_id %}
-    {% set won = (g.winner_id == team.id) %}
-    <tr>
-      <td class="text-secondary small">{{ g.game_date }}</td>
-      <td>{% if is_home %}vs{% else %}@{% endif %} <a href="{{ url_for('team_detail', team_id=opp_id) }}" class="team-abbrev">{{ opp_abbrev }}</a></td>
-      <td class="num fw-bold">{{ our_score }}–{{ their_score }}</td>
-      <td>{% if won %}<span class="strk-w">W</span>{% else %}<span class="strk-l">L</span>{% endif %}{% if g.super_inning %}<span class="si-badge ms-1" title="Super innings — {{ g.super_inning }} extra round{{ '' if g.super_inning == 1 else 's' }}">SI{% if g.super_inning > 1 %}/{{ g.super_inning }}{% endif %}</span>{% endif %}</td>
-      <td class="text-secondary small">{{ g | first_pitch }}</td>
-      <td><a href="{{ url_for('game_detail', game_id=g.id) }}" class="small">Box</a></td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <div class="p-3 text-center text-secondary small">No games played yet.</div>
-  {% endif %}
-</div>
+{{ si.view_switch('overview') }}
 {% endblock %}

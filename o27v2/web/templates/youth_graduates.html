@@ -10,33 +10,33 @@
   </span>
 {%- endmacro %}
 
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-center mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Youth Graduates → Pros</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">Youth Graduates → Pros</h1>
+    <div class="text-muted-foreground text-xs">
       Prospects who aged out of the youth league and crossed into the pro pool, newest first.
       Each lands as a free agent until a club signs them — possibly into a different-style league,
       where their development shows its true colours.
     </div>
   </div>
-  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('youth_view') }}">← Youth League</a>
+  <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('youth_view') }}">← Youth League</a>
 </div>
 
 {% if graduates %}
-<div class="dense">
-  <table class="table table-sm dense-table mb-0">
+<div class="si-block">
+  <table class="table si-dense mb-0">
     <thead><tr>
-      <th class="num">Year</th>
+      <th class="si-num">Year</th>
       <th>Player</th>
       <th>Pos</th>
-      <th class="num">Stars</th>
+      <th class="si-num">Stars</th>
       <th>From (nation)</th>
       <th>Landed at</th>
     </tr></thead>
     <tbody>
     {% for g in graduates %}
     <tr>
-      <td class="num">{{ g.grad_year }}</td>
+      <td class="si-num">{{ g.grad_year }}</td>
       <td>
         {% if g.country %}<span class="player-flag" title="{{ g.country }}">{{ g.country | flag }}</span> {% endif %}
         {% if g.pro_player_id %}
@@ -44,14 +44,14 @@
         {% else %}{{ g.name }}{% endif %}
       </td>
       <td>{% if g.is_pitcher %}P{% else %}{{ g.position }}{% endif %}</td>
-      <td class="num">{{ stars(g.recruit_stars) }}</td>
-      <td><span class="team-abbrev">{{ g.from_team_abbrev }}</span> {{ g.from_team }}</td>
+      <td class="si-num">{{ stars(g.recruit_stars) }}</td>
+      <td><span class="si-b">{{ g.from_team_abbrev }}</span> {{ g.from_team }}</td>
       <td>
         {% if g.pro_team_abbrev %}
-          <span class="team-abbrev">{{ g.pro_team_abbrev }}</span>
-          <span class="text-secondary small">{{ g.pro_league }}</span>
+          <span class="si-b">{{ g.pro_team_abbrev }}</span>
+          <span class="text-muted-foreground text-xs">{{ g.pro_league }}</span>
         {% else %}
-          <span class="text-secondary small">Free agent</span>
+          <span class="text-muted-foreground text-xs">Free agent</span>
         {% endif %}
       </td>
     </tr>
@@ -60,8 +60,8 @@
   </table>
 </div>
 {% else %}
-<div class="dense" style="padding:18px;text-align:center">
-  <div class="text-secondary">
+<div class="si-block" style="padding:18px;text-align:center">
+  <div class="text-muted-foreground">
     No graduates yet. Youth players graduate into the pro pool at season rollover
     (when the youth league is attached and a season is archived).
   </div>

@@ -2,40 +2,40 @@
 {% block title %}O27 Index — Advanced{% endblock %}
 {% block content %}
 
-<div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+<div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">O27 Index — Advanced</h2>
-    <div class="text-secondary small">
+    <h1 class="mb-1">O27 Index — Advanced</h1>
+    <div class="text-muted-foreground text-xs">
       Expanded metrics derived from tracking + state data · top 10 each ·
       <a href="{{ url_for('o27i_home') }}">O27 Index home</a>
     </div>
   </div>
-  <a class="btn btn-sm btn-outline-secondary"
+  <a class="btn" data-variant="outline" data-size="sm"
      href="{{ url_for('o27i_advanced', format='json') }}">JSON</a>
 </div>
 
 {% macro board(title, note, rows, cols) %}
-<div class="col-12 col-lg-6">
-  <div class="card h-100">
-    <div class="card-header py-2"><span class="fw-semibold">{{ title }}</span>
-      <span class="text-secondary small">· {{ note }}</span></div>
-    <div class="table-responsive">
-      <table class="table table-sm table-hover mb-0 align-middle">
+<div class="col-span-12 lg:col-span-6">
+  <div class="si-block h-full">
+    <div class="si-title py-2"><span class="font-semibold">{{ title }}</span>
+      <span class="text-muted-foreground text-xs">· {{ note }}</span></div>
+    <div class="table-container">
+      <table class="table mb-0 align-middle">
         <thead><tr>
           <th>Player</th>
-          {% for c in cols %}<th class="text-end">{{ c[1] }}</th>{% endfor %}
+          {% for c in cols %}<th class="text-right">{{ c[1] }}</th>{% endfor %}
         </tr></thead>
         <tbody>
           {% for r in rows %}
           <tr>
             <td><a href="{{ url_for('player_o27i', player_id=r.player_id) }}">{{ r.player_name }}</a>
-                <span class="text-secondary small">{{ r.team_abbrev }}</span></td>
+                <span class="text-muted-foreground text-xs">{{ r.team_abbrev }}</span></td>
             {% for c in cols %}
-              <td class="text-end" style="font-variant-numeric:tabular-nums">{{ r[c[0]] }}</td>
+              <td class="text-right" style="font-variant-numeric:tabular-nums">{{ r[c[0]] }}</td>
             {% endfor %}
           </tr>
           {% else %}
-          <tr><td colspan="9" class="text-secondary small">Not enough data yet.</td></tr>
+          <tr><td colspan="9" class="text-muted-foreground text-xs">Not enough data yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -44,7 +44,7 @@
 </div>
 {% endmacro %}
 
-<div class="row g-3">
+<div class="grid grid-cols-12 gap-4">
   {{ board("Win Probability Added — Hitters", "WPA · avg leverage (LI)", wpa_bat,
            [('wpa','WPA'),('li','LI'),('pa','PA')]) }}
   {{ board("Win Probability Added — Pitchers", "run prevention WPA", wpa_pit,
@@ -66,22 +66,22 @@
            [('k_tto1','1st'),('k_tto3','3rd'),('penalty','Δ')]) }}
 </div>
 
-<div class="card mt-3" style="max-width:520px">
-  <div class="card-body">
-    <div class="text-secondary small text-uppercase mb-1">League TTO K% curve</div>
-    <div class="d-flex gap-4">
+<div class="si-block mt-4" style="max-width:520px">
+  <div>
+    <div class="text-muted-foreground text-xs mb-1">League TTO K% curve</div>
+    <div class="flex gap-6">
       <div>1st: <b>{{ tto_league.k_tto1 }}%</b></div>
       <div>2nd: <b>{{ tto_league.k_tto2 }}%</b></div>
       <div>3rd: <b>{{ tto_league.k_tto3 }}%</b></div>
     </div>
-    <div class="text-secondary small mt-1">
+    <div class="text-muted-foreground text-xs mt-1">
       O27's single 27-out half shows little through-the-order penalty —
       starters don't fade the way a 9-inning workload makes them.
     </div>
   </div>
 </div>
 
-<div class="text-secondary small mt-3" style="max-width:820px">
+<div class="text-muted-foreground text-xs mt-4" style="max-width:820px">
   Win probability is split by batting half (using the persisted bat-first flag),
   so it respects O27's two-sequential-halves structure. Fielding OAA uses the
   engine's exact fielder on outs ({{ fielding_exact_pct }}% of chances) and
