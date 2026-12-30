@@ -1,628 +1,89 @@
 {% extends "base.html" %}
-{% block title %}Scores{% endblock %}
+{% import "_si.html" as si %}
+{% block title %}Home{% endblock %}
 {% block content %}
+{% macro leader_list(key, rows, fmt, head) %}
+<table class="si-t" data-list="{{ key }}" hidden>
+  <thead><tr><th style="width:20px"></th><th scope="col">Player</th><th scope="col">Team</th><th class="si-n si-w si-so" scope="col">{{ head }}</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td class="si-m">{{ loop.index }}</td>
+      <td><a class="si-b" href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a></td>
+      <td><a href="{{ url_for('team_detail', team_id=r.team_id) }}"><i class="si-sq" style="background:{{ r.team_abbrev | club_color }}"></i>{{ r.team_abbrev }}</a></td>
+      <td class="si-n si-w si-so">{{ fmt | format(r[key]) | replace('0.', '.') if fmt == '%.3f' else fmt | format(r[key]) }}</td></tr>
+  {% else %}
+    <tr><td></td><td colspan="3" class="si-m">No qualified players yet</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
 
-{# ============================================================
-   b-ref style game-card macro. Two-line score block (away then
-   home), W/L pitchers underneath for finals, no chrome between
-   cards beyond a thin border. Sized to pack 6-up at lg, 3-up at
-   md, 2-up at sm.
-   ============================================================ #}
-{% macro game_card(g) -%}
-<div style="border:1px solid var(--border-soft, #ddd); border-radius:3px;
-            padding:.4rem .55rem; font-size:.82rem; line-height:1.35;
-            background:var(--panel-bg, transparent); min-width:0">
-  {# Away line #}
-  <div class="d-flex justify-content-between align-items-baseline">
-    <a href="{{ url_for('team_detail', team_id=g.away_team_id) }}"
-       style="text-decoration:none; color:inherit;
-              {% if g.played and g.winner_id == g.away_team_id %}font-weight:700{% endif %}">
-      <span class="team-abbrev">{{ g.away_abbrev }}</span>
-      <span class="text-secondary small ms-1">{{ g.away_name }}</span>
-      {% if g.away_record %}<span class="text-secondary" style="font-size:.7rem; margin-left:.2rem">{{ g.away_record }}</span>{% endif %}
-    </a>
-    <span class="num"
-          style="{% if g.played and g.winner_id == g.away_team_id %}font-weight:700{% endif %}">
-      {% if g.played %}{{ g.away_score }}{% else %}—{% endif %}
-    </span>
+<div class="si-grid">
+  <div class="si-c8 si-leagues">
+    {% for league_name, divs in leagues.items() %}
+    <section class="si-stack" aria-label="{{ league_name }}">
+      {% for div_name, teams in divs.items() %}{{ si.division(div_name, teams, extras, win_pct, gb) }}{% endfor %}
+    </section>
+    {% endfor %}
   </div>
-  {# Home line + status link #}
-  <div class="d-flex justify-content-between align-items-baseline">
-    <a href="{{ url_for('team_detail', team_id=g.home_team_id) }}"
-       style="text-decoration:none; color:inherit;
-              {% if g.played and g.winner_id == g.home_team_id %}font-weight:700{% endif %}">
-      <span class="team-abbrev">{{ g.home_abbrev }}</span>
-      <span class="text-secondary small ms-1">{{ g.home_name }}</span>
-      {% if g.home_record %}<span class="text-secondary" style="font-size:.7rem; margin-left:.2rem">{{ g.home_record }}</span>{% endif %}
-    </a>
-    <span class="num"
-          style="{% if g.played and g.winner_id == g.home_team_id %}font-weight:700{% endif %}">
-      {% if g.played %}{{ g.home_score }}{% else %}—{% endif %}
-    </span>
+
+  <div class="si-c4 si-stack" style="gap:24px">
+    <section data-leaders="batting">
+      <div class="si-head" style="margin-bottom:4px"><h2>Batting</h2>
+        <select class="si-in si-end" aria-label="Batting category">
+          <option value="hr" data-all="All home run leaders">Home runs</option>
+          <option value="avg" data-all="All batting average leaders">Batting average</option>
+          <option value="rbi" data-all="All runs batted in leaders">Runs batted in</option>
+        </select></div>
+      {{ leader_list('hr', top.hr, '%d', 'HR') }}{{ leader_list('avg', top.avg, '%.3f', 'AVG') }}{{ leader_list('rbi', top.rbi, '%d', 'RBI') }}
+      <a class="si-lk" href="{{ url_for('leaders') }}" style="display:inline-block;margin-top:6px">All home run leaders</a>
+    </section>
+    <section data-leaders="pitching">
+      <div class="si-head" style="margin-bottom:4px"><h2>Pitching</h2>
+        <select class="si-in si-end" aria-label="Pitching category">
+          <option value="k" data-all="All strikeout leaders">Strikeouts</option>
+          <option value="w" data-all="All win leaders">Wins</option>
+          <option value="werra" data-all="All xRA leaders">xRA</option>
+        </select></div>
+      {{ leader_list('k', top.k, '%d', 'K') }}{{ leader_list('w', top.w, '%d', 'W') }}{{ leader_list('werra', top.werra, '%.2f', 'xRA') }}
+      <a class="si-lk" href="{{ url_for('leaders') }}" style="display:inline-block;margin-top:6px">All strikeout leaders</a>
+    </section>
   </div>
-  {# Status / decision lines #}
-  <div class="text-secondary" style="font-size:.72rem; margin-top:.2rem">
-    {% if g.played %}
-      <a href="{{ url_for('game_detail', game_id=g.id) }}"
-         style="text-decoration:none; color:inherit; font-weight:600">Final{% if g.super_inning %}/SI{% endif %}</a>
-      {% if g.w_pitcher %}
-      <div>W: {{ g.w_pitcher.name }} ({{ g.w_pitcher.w }}-{{ g.w_pitcher.l }})</div>
-      {% endif %}
-      {% if g.l_pitcher %}
-      <div>L: {{ g.l_pitcher.name }} ({{ g.l_pitcher.w }}-{{ g.l_pitcher.l }})</div>
-      {% endif %}
-      {% if g.f_pitcher %}
-      <div title="Finisher — terminal outs (entered with a lead, never lost it, finished the game)">F: {{ g.f_pitcher.name }} ({{ g.f_pitcher.to }})</div>
-      {% endif %}
-    {% else %}
-      Scheduled
-    {% endif %}
-  </div>
+
+  {% if team_lists.runs %}
+  <section class="si-c4">
+    <table class="si-t"><thead><tr><th class="si-h" scope="col">Most runs a game</th><th class="si-n" scope="col">G</th><th class="si-n si-w si-so" scope="col">R/G</th></tr></thead><tbody>
+    {% for t in team_lists.runs %}<tr><td>{{ si.club(t.id, t.abbrev, t.name) }}</td><td class="si-n">{{ extras[t.id].g }}</td><td class="si-n si-w si-so">{{ '%.1f' | format(extras[t.id].rpg) }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  <section class="si-c4">
+    <table class="si-t"><thead><tr><th class="si-h" scope="col">Fewest runs allowed a game</th><th class="si-n" scope="col">G</th><th class="si-n si-w si-so" scope="col">RA/G</th></tr></thead><tbody>
+    {% for t in team_lists.allowed %}<tr><td>{{ si.club(t.id, t.abbrev, t.name) }}</td><td class="si-n">{{ extras[t.id].g }}</td><td class="si-n si-w si-so">{{ '%.1f' | format(extras[t.id].rapg) }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  <section class="si-c4">
+    <table class="si-t"><thead><tr><th class="si-h" scope="col">Longest streaks</th><th class="si-n si-w" scope="col">Record</th><th class="si-n si-so" scope="col" style="width:72px">Streak</th></tr></thead><tbody>
+    {% for t in team_lists.streaks %}<tr><td>{{ si.club(t.id, t.abbrev, t.name) }}</td><td class="si-n si-w">{{ t.wins }}-{{ t.losses }}</td><td class="si-n si-so">{{ 'Won' if extras[t.id].streak_won else 'Lost' }} {{ extras[t.id].streak_n }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  {% endif %}
 </div>
-{%- endmacro %}
-
-{# ============================================================
-   First-run orientation banner. The app drops you straight onto the
-   Scores page with no context, so a newcomer (anyone the owner shares
-   the link with) gets a one-line "what this is" and a couple of places
-   to start. Dismissible and persisted in localStorage — the owner
-   clears it once and it stays gone; fresh visitors still see it.
-   ============================================================ #}
-<div id="intro-banner"
-     style="display:none; position:relative; border:1px solid var(--border-soft);
-            border-left:3px solid var(--accent); border-radius:3px;
-            background:var(--accent-soft); padding:.7rem 2.2rem .7rem .9rem;
-            margin-bottom:1rem; font-size:.86rem; line-height:1.45">
-  <button type="button" id="intro-close" aria-label="Dismiss orientation"
-          title="Dismiss"
-          style="position:absolute; top:.3rem; right:.45rem; background:transparent;
-                 border:0; color:var(--text-dim); font-size:1.2rem; line-height:1;
-                 cursor:pointer; padding:0 4px">&times;</button>
-  <div style="font-weight:700; font-size:.95rem; margin-bottom:.15rem">
-    New here? Welcome to O27 Baseball.
-  </div>
-  <div>
-    A fictional baseball variant — a single <strong>27-out</strong> inning per
-    side — and a season simulator you <em>read</em> rather than play.
-    Start with the <a href="{{ url_for('help_page') }}">60-second orientation</a>,
-    or just click any final below for a box score.
-  </div>
-</div>
-
-{# ============================================================
-   Date strip — the current sim date is the headline. All-Star Break
-   and Season-End dates live below it as small grey text; they're
-   reference info, not the page's primary content.
-   ============================================================ #}
-{% if sim.current_date or sim.all_star_date %}
-<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
-  <div>
-    {% if sim.current_date %}
-    <div style="display:flex; align-items:baseline; gap:.5rem; line-height:1.1">
-      {% if prev_date %}
-      <a href="?date={{ prev_date }}" title="Previous day with games"
-         style="text-decoration:none; font-size:1.4rem; color:var(--link)">&laquo;</a>
-      {% else %}
-      <span style="font-size:1.4rem; color:var(--text-secondary, #999)">&laquo;</span>
-      {% endif %}
-      <div style="font-size:1.6rem; font-weight:700">{{ sim.current_date }}</div>
-      {% if next_date %}
-      <a href="?date={{ next_date }}" title="Next day with games"
-         style="text-decoration:none; font-size:1.4rem; color:var(--link)">&raquo;</a>
-      {% else %}
-      <span style="font-size:1.4rem; color:var(--text-secondary, #999)">&raquo;</span>
-      {% endif %}
-    </div>
-    {% endif %}
-    <div class="text-secondary" style="font-size:.78rem; margin-top:.15rem">
-      {% if sim.season_complete %}
-        <span class="badge bg-success">Season complete</span>
-        {% if sim.last_date %}· Final game {{ sim.last_date }}{% endif %}
-      {% else %}
-        {% if sim.all_star_date %}All-Star Break {{ sim.all_star_date }}{% endif %}
-        {% if sim.all_star_date and sim.last_date %} · {% endif %}
-        {% if sim.last_date %}Season ends {{ sim.last_date }}{% endif %}
-      {% endif %}
-    </div>
-  </div>
-  <div class="ms-auto d-flex gap-2">
-    <a href="{{ url_for('seasons_index') }}" class="btn btn-sm btn-outline-secondary">Season History</a>
-    <button id="btn-new-season" type="button" class="btn btn-sm btn-warning">⟲ New Season</button>
-    <button id="btn-multi-season" type="button" class="btn btn-sm btn-secondary">⚙ Multi-Season Test</button>
-  </div>
-</div>
-
-{# === 📻 Daily recap card — one-tap league roundup audio (o27audio) ======== #}
-<div id="recap-card"
-     style="display:none; border:1px solid var(--border-soft, #ddd);
-            border-left:4px solid #1d6f42; border-radius:4px;
-            padding:.6rem .8rem; margin-bottom:1rem;
-            background:var(--panel-bg, transparent)">
-  <div class="d-flex align-items-center gap-2 flex-wrap">
-    <strong style="font-size:.95rem">📻 Today's League Recap</strong>
-    <span id="recap-msg" class="text-secondary" style="font-size:.8rem"></span>
-    <span class="ms-auto d-flex gap-2 align-items-center">
-      <button id="recap-gen" type="button" class="btn btn-sm btn-success"
-              style="display:none; background:#1d6f42; border:0">Generate</button>
-      <a href="{{ url_for('audio.roundup_player') }}"
-         class="btn btn-sm btn-outline-secondary">Open 📻</a>
-    </span>
-  </div>
-  <div id="recap-player" style="margin-top:.5rem"></div>
-</div>
-<script>
-(function () {
-  const card = document.getElementById('recap-card');
-  const msg = document.getElementById('recap-msg');
-  const gen = document.getElementById('recap-gen');
-  const player = document.getElementById('recap-player');
-  let polling = false;
-
-  function show() { card.style.display = 'block'; }
-  function play(url, dur) {
-    gen.style.display = 'none';
-    msg.textContent = dur ? '· ' + Math.round(dur/60*10)/10 + ' min' : '';
-    player.innerHTML = '<audio controls preload="none" style="width:100%" src="' + url + '"></audio>';
-    show();
-  }
-  async function check() {
-    let d;
-    try { d = await (await fetch('/audio/roundup/status')).json(); }
-    catch (e) { return; }
-    if (d.status === 'ok') { play(d.audio_url, d.duration_s); return; }
-    if (d.status === 'generating') {
-      show(); gen.style.display = 'none';
-      msg.textContent = '· on the air… auto-generating';
-      if (!polling) { polling = true; setTimeout(() => { polling = false; check(); }, 3000); }
-      return;
-    }
-    if (d.status === 'error') {
-      show(); gen.style.display = 'inline-block'; gen.textContent = 'Retry';
-      msg.textContent = '· last run failed'; return;
-    }
-    // 'none' — offer to generate (only meaningful once games are played)
-    show(); gen.style.display = 'inline-block'; gen.textContent = 'Generate';
-    msg.textContent = '· not made yet';
-  }
-  gen.addEventListener('click', async () => {
-    gen.disabled = true; gen.textContent = 'Working…';
-    msg.textContent = '· warming up the booth';
-    try {
-      const r = await (await fetch('/audio/roundup/generate', {method:'POST'})).json();
-      if (r.status === 'error') { msg.textContent = '· ' + (r.error || 'error'); gen.disabled = false; gen.textContent = 'Retry'; return; }
-    } catch (e) {}
-    gen.disabled = false; check();
-  });
-  check();
-})();
-</script>
-
-<div id="ns-panel" class="action-card" style="display:none">
-  <div class="head">
-    <span>Start a New Season</span>
-    <button type="button" class="close-btn" id="ns-close" aria-label="Close">&times;</button>
-  </div>
-  <div class="row g-3 align-items-end">
-    <div class="col-auto">
-      <label class="form-label" for="ns-config">League size</label>
-      <select id="ns-config" class="form-select form-select-sm">
-        <option value="8teams">8 teams</option>
-        <option value="12teams">12 teams</option>
-        <option value="16teams">16 teams</option>
-        <option value="24teams">24 teams</option>
-        <option value="30teams" selected>30 teams</option>
-        <option value="36teams">36 teams</option>
-      </select>
-    </div>
-    <div class="col-auto">
-      <label class="form-label" for="ns-seed">RNG seed</label>
-      <div class="d-flex gap-1">
-        <input type="number" id="ns-seed" value="42" min="0" class="form-control form-control-sm" style="width:110px">
-        <button type="button" id="ns-seed-randomize" class="btn btn-sm btn-outline-secondary"
-                title="Pick a random seed">🎲</button>
-      </div>
-    </div>
-    <div class="col-auto pb-1">
-      <div class="form-check">
-        <input class="form-check-input" type="checkbox" id="ns-archive" checked>
-        <label class="form-check-label small" for="ns-archive" style="text-transform:none;letter-spacing:0">Archive current league first</label>
-      </div>
-    </div>
-    <div class="col-auto">
-      <button id="ns-go" type="button" class="btn btn-sm btn-warning">Reset &amp; Reseed</button>
-    </div>
-    <div class="col text-secondary small" style="line-height:1.4">
-      Drops the current database and reseeds a fresh league + schedule from your chosen config and seed.
-    </div>
-  </div>
-</div>
-
-<div id="ms-panel" class="action-card" style="display:none">
-  <div class="head">
-    <span>Multi-Season Test Run</span>
-    <button type="button" class="close-btn" id="ms-close" aria-label="Close">&times;</button>
-  </div>
-  <div class="row g-3 align-items-end">
-    <div class="col-auto">
-      <label class="form-label" for="ms-n">Seasons</label>
-      <input type="number" id="ms-n" value="3" min="1" max="10" class="form-control form-control-sm" style="width:80px">
-    </div>
-    <div class="col-auto">
-      <label class="form-label" for="ms-seed">Base seed</label>
-      <div class="d-flex gap-1">
-        <input type="number" id="ms-seed" value="42" min="0" class="form-control form-control-sm" style="width:110px">
-        <button type="button" id="ms-seed-randomize" class="btn btn-sm btn-outline-secondary"
-                title="Pick a random base seed">🎲</button>
-      </div>
-    </div>
-    <div class="col-auto">
-      <label class="form-label" for="ms-config">Config</label>
-      <select id="ms-config" class="form-select form-select-sm">
-        {% for c in league_configs %}
-        <option value="{{ c.id }}"{% if c.id == '30teams' %} selected{% endif %}>{{ c.label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-auto">
-      <div class="form-check" style="margin-bottom:.35rem">
-        <input class="form-check-input" type="checkbox" id="ms-fast" checked>
-        <label class="form-check-label small" for="ms-fast"
-               title="Skip per-game play-by-play logs. Standings, leaders and stats are unaffected — only the discarded narrative is skipped, so the run finishes faster.">
-          Fast sim
-        </label>
-      </div>
-      <button id="ms-start" type="button" class="btn btn-sm btn-primary">Run Now</button>
-    </div>
-    <div class="col text-secondary small" style="line-height:1.4">
-      1–10 seasons. Each: drop DB → reseed (seed = base + n) → simulate → archive standings &amp; leaders → run invariant suite. Background job; redirects to Season History when done.
-      <em>Fast sim</em> skips play-by-play logs (no effect on standings/leaders).
-    </div>
-  </div>
-  <div id="ms-status" class="mt-3 pt-3" style="display:none;border-top:1px solid var(--border-soft)">
-    <div class="d-flex justify-content-between small mb-1">
-      <span id="ms-phase" class="text-secondary">Starting…</span>
-      <span id="ms-count" class="text-secondary"></span>
-    </div>
-    <div class="progress mb-2" style="height:12px">
-      <div id="ms-bar" class="progress-bar" role="progressbar" style="width:0%;background:var(--link)"></div>
-    </div>
-    <div id="ms-detail" class="small text-secondary mb-2"></div>
-    <div id="ms-results"></div>
-  </div>
-</div>
-{% endif %}
-
-{# ============================================================
-   Main grid: scoreboard column + leaders sidebar
-   ============================================================ #}
-<div class="row g-3">
-
-  <div class="col-md-7 col-lg-8">
-
-    {# ---- Today ---- #}
-    <div class="panel">
-      <div class="panel-head">
-        <span>Today's Games</span>
-        {% if today %}<span class="sub">· {{ today }}</span>{% endif %}
-        <span class="ms-auto"><a href="{{ url_for('schedule') }}" class="btn-link" style="font-size:.78rem">Full schedule →</a></span>
-      </div>
-      {% if today_games %}
-      <div class="p-2" style="display:grid;
-                              grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
-                              gap:.5rem">
-      {% for g in today_games %}
-        {{ game_card(g) }}
-      {% endfor %}
-      </div>
-      {% else %}
-      <div class="panel-body text-center text-secondary small">No games scheduled for today.</div>
-      {% endif %}
-    </div>
-
-    {# ---- Last played ---- #}
-    <div class="panel">
-      <div class="panel-head">
-        <span>{% if yesterday %}Last Played{% else %}Recent Finals{% endif %}</span>
-        {% if yesterday %}<span class="sub">· {{ yesterday }}</span>{% endif %}
-        <span class="ms-auto"><a href="{{ url_for('schedule', status='played') }}" class="btn-link" style="font-size:.78rem">All results →</a></span>
-      </div>
-      {% if yesterday_games %}
-      <div class="p-2" style="display:grid;
-                              grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
-                              gap:.5rem">
-      {% for g in yesterday_games %}
-        {{ game_card(g) }}
-      {% endfor %}
-      </div>
-      {% else %}
-      <div class="panel-body text-center text-secondary small">No games played yet.</div>
-      {% endif %}
-    </div>
-
-    {# ---- Division leaders ---- #}
-    <div class="panel">
-      <div class="panel-head">
-        <span>Division Leaders</span>
-        <span class="ms-auto"><a href="{{ url_for('standings') }}" class="btn-link" style="font-size:.78rem">Full standings →</a></span>
-      </div>
-      <table class="table dense-table mb-0">
-        <thead><tr>
-          <th>Division</th>
-          <th>Leader</th><th class="num">W-L</th>
-          <th>2nd</th><th class="num">W-L</th><th class="num">GB</th>
-        </tr></thead>
-        <tbody>
-        {% for div_name, div_teams in divisions.items() %}
-        {% set leader = div_teams[0] %}
-        <tr>
-          <td class="division-header">{{ div_name }}</td>
-          <td><a href="{{ url_for('team_detail', team_id=leader.id) }}" class="team-abbrev">{{ leader.abbrev }}</a></td>
-          <td class="num">{{ leader.wins }}-{{ leader.losses }}</td>
-          {% if div_teams|length > 1 %}
-            {% set second = div_teams[1] %}
-            <td><a href="{{ url_for('team_detail', team_id=second.id) }}" class="team-abbrev">{{ second.abbrev }}</a></td>
-            <td class="num">{{ second.wins }}-{{ second.losses }}</td>
-            <td class="num text-secondary">{{ gb(leader, second) }}</td>
-          {% else %}
-            <td class="text-secondary">—</td><td class="num text-secondary">—</td><td class="num text-secondary">—</td>
-          {% endif %}
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-  </div>
-
-  {# ---- Top-5 leaders sidebar ---- #}
-  <div class="col-md-5 col-lg-4">
-    {% macro mini_card(label, rows, val_fmt, val_key) -%}
-    <div class="mb-3">
-      <div class="d-flex justify-content-between align-items-baseline mb-1">
-        <strong style="font-size:.78rem;text-transform:uppercase;letter-spacing:.06em">{{ label }}</strong>
-        <a href="{{ url_for('leaders') }}" class="btn-link" style="font-size:.74rem">More →</a>
-      </div>
-      {% if rows %}
-      <table class="table dense-table mb-0" style="border:1px solid var(--border-soft);border-radius:var(--radius)">
-        <tbody>
-        {% for r in rows %}
-        <tr>
-          <td class="text-secondary num" style="width:22px">{{ loop.index }}</td>
-          <td><a href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.player_name }}</a></td>
-          <td><a href="{{ url_for('team_detail', team_id=r.team_id) }}" class="team-abbrev">{{ r.team_abbrev }}</a></td>
-          <td class="num fw-bold">{{ val_fmt|format(r[val_key]) }}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-      {% else %}
-      <div class="text-center text-secondary small p-2" style="border:1px solid var(--border-soft);border-radius:var(--radius)">No qualifiers yet.</div>
-      {% endif %}
-    </div>
-    {%- endmacro %}
-
-    <div class="panel">
-      <div class="panel-head"><span>Batting Leaders</span></div>
-      <div class="panel-body">
-        {{ mini_card('AVG · Top 5', top.avg, '%.3f', 'avg') }}
-        {{ mini_card('HR · Top 5',  top.hr,  '%d',   'hr') }}
-        {{ mini_card('RBI · Top 5', top.rbi, '%d',   'rbi') }}
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-head"><span>Pitching Leaders</span></div>
-      <div class="panel-body">
-        {{ mini_card('W · Top 5',    top.w,     '%d',   'w') }}
-        {{ mini_card('xRA · Top 5', top.werra, '%.2f', 'werra') }}
-        {{ mini_card('K · Top 5',    top.k,     '%d',   'k') }}
-      </div>
-    </div>
-  </div>
-</div>
-
 {% endblock %}
 
 {% block scripts %}
 <script>
-(function () {
-  // First-run orientation banner: shown unless this visitor dismissed it.
-  const introBanner = document.getElementById('intro-banner');
-  const introClose  = document.getElementById('intro-close');
-  if (introBanner) {
-    let dismissed = false;
-    try { dismissed = localStorage.getItem('o27.introDismissed') === '1'; } catch (e) {}
-    if (!dismissed) introBanner.style.display = '';
-    if (introClose) introClose.addEventListener('click', () => {
-      introBanner.style.display = 'none';
-      try { localStorage.setItem('o27.introDismissed', '1'); } catch (e) {}
-    });
+/* Category selectors. Each one changes only its own list. The last choice
+   is kept for the next visit. */
+document.querySelectorAll('[data-leaders]').forEach(function (box) {
+  var sel = box.querySelector('select'), link = box.querySelector('.si-lk');
+  var key = 'si.home.' + box.dataset.leaders;
+  function show() {
+    box.querySelectorAll('[data-list]').forEach(function (t) { t.hidden = t.dataset.list !== sel.value; });
+    link.textContent = sel.selectedOptions[0].dataset.all;
   }
-
-  const newSeasonBtn = document.getElementById('btn-new-season');
-  const multiBtn     = document.getElementById('btn-multi-season');
-  const nsPanel      = document.getElementById('ns-panel');
-  const nsClose      = document.getElementById('ns-close');
-  const nsGo         = document.getElementById('ns-go');
-  const msPanel      = document.getElementById('ms-panel');
-  const msClose      = document.getElementById('ms-close');
-  const msStart      = document.getElementById('ms-start');
-  const msStatus     = document.getElementById('ms-status');
-  const msPhase      = document.getElementById('ms-phase');
-  const msCount      = document.getElementById('ms-count');
-  const msBar        = document.getElementById('ms-bar');
-  const msDetail     = document.getElementById('ms-detail');
-  const msResults    = document.getElementById('ms-results');
-
-  // Dice buttons that fill the seed inputs with a random number so the
-  // user doesn't have to guess one.
-  [['ns-seed', 'ns-seed-randomize'], ['ms-seed', 'ms-seed-randomize']].forEach(([inputId, btnId]) => {
-    const inp = document.getElementById(inputId);
-    const btn = document.getElementById(btnId);
-    if (!inp || !btn) return;
-    btn.addEventListener('click', () => {
-      inp.value = Math.floor(Math.random() * 1_000_000);
-      inp.focus();
-    });
-  });
-
-  if (!newSeasonBtn || !multiBtn) return;
-
-  newSeasonBtn.addEventListener('click', () => {
-    nsPanel.style.display = 'block';
-    msPanel.style.display = 'none';
-  });
-  nsClose.addEventListener('click', () => { nsPanel.style.display = 'none'; });
-
-  nsGo.addEventListener('click', async () => {
-    const config  = document.getElementById('ns-config').value || '30teams';
-    const seed    = parseInt(document.getElementById('ns-seed').value, 10) || 42;
-    const archive = document.getElementById('ns-archive').checked;
-    nsGo.disabled = true;
-    nsGo.textContent = 'Resetting…';
-    try {
-      const r = await fetch('/api/season/reset', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({archive, config_id: config, rng_seed: seed}),
-      });
-      const data = await r.json();
-      if (!r.ok || !data.ok) throw new Error(data.error || 'reset failed');
-      window.location.reload();
-    } catch (err) {
-      alert('Reset failed: ' + err.message);
-      nsGo.disabled = false;
-      nsGo.textContent = 'Reset & Reseed';
-    }
-  });
-
-  multiBtn.addEventListener('click', () => {
-    msPanel.style.display = 'block';
-    nsPanel.style.display = 'none';
-  });
-  msClose.addEventListener('click', () => { msPanel.style.display = 'none'; });
-
-  function escapeHtml(s) {
-    return String(s || '').replace(/[&<>"']/g, c => ({
-      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    }[c]));
-  }
-
-  function fmtPhase(p) {
-    return ({
-      idle: 'Idle', starting: 'Starting…',
-      seeding: 'Seeding new league',
-      simulating: 'Simulating season',
-      archiving: 'Archiving + invariants',
-      done: 'Done ✓', error: 'Error',
-    })[p] || p;
-  }
-
-  function renderRunningSummary(s) {
-    if (!s.seasons || !s.seasons.length) return '';
-    const rows = s.seasons.map(x => {
-      const inv = (x.invariant_fail > 0)
-        ? `<span class="strk-l">${x.invariant_pass}p / ${x.invariant_fail}F</span>`
-        : `<span class="strk-w">${x.invariant_pass} pass</span>`;
-      return `<tr>
-        <td class="num">${escapeHtml(x.season_number)}</td>
-        <td class="num text-secondary">${escapeHtml(x.year || '—')}</td>
-        <td class="num text-secondary">${escapeHtml(x.seed)}</td>
-        <td class="num">${escapeHtml(x.games_simmed)}</td>
-        <td><span class="team-abbrev">${escapeHtml(x.champion_abbrev || '—')}</span> ${escapeHtml(x.champion_name || '')}</td>
-        <td class="num">${escapeHtml(x.champion_w)}-${escapeHtml(x.champion_l)}</td>
-        <td class="num">${inv}</td>
-      </tr>`;
-    }).join('');
-    return `<table class="table dense-table mb-0"><thead><tr>
-      <th class="num">#</th><th class="num">Year</th><th class="num">Seed</th>
-      <th class="num">Games</th><th>Champion</th><th class="num">Record</th><th class="num">Inv</th>
-    </tr></thead><tbody>${rows}</tbody></table>`;
-  }
-
-  let pollTimer = null;
-  async function pollStatus() {
-    try {
-      const r = await fetch('/api/sim/multi-season/status');
-      const s = await r.json();
-      msStatus.style.display = 'block';
-      const idx = s.current_season_index || 0;
-      const tgt = s.target_seasons || 0;
-      msPhase.textContent = `Season ${idx || '?'} / ${tgt} — ${fmtPhase(s.current_phase)}`;
-      let throughput = '';
-      if (s.games_per_sec) {
-        throughput = ` · ${s.games_per_sec} games/sec`;
-        if (s.eta_seconds != null && s.running) {
-          const m = Math.floor(s.eta_seconds / 60), sec = s.eta_seconds % 60;
-          throughput += ` · ~${m}:${String(sec).padStart(2,'0')} left`;
-        }
-      }
-      const modeTag = (s.detail === 'full') ? ' · full-detail' : ' · fast';
-      msCount.textContent = `${s.completed_seasons || 0} archived · ${s.games_simmed_total || 0} games simmed total${modeTag}${throughput}`;
-      const seasonPct = (s.current_phase === 'archiving' || s.current_phase === 'done') ? 1
-                      : (s.current_phase === 'simulating' || s.current_phase === 'seeding') ? 0.5
-                      : 0;
-      const overall = tgt ? Math.min(100, Math.round((((s.completed_seasons || 0) + seasonPct) / tgt) * 100)) : 0;
-      msBar.style.width = overall + '%';
-      msDetail.textContent =
-        `Current season: ${s.games_simmed_current || 0} games simmed (config ${s.config_id || '—'}, seed ${s.current_seed ?? '—'}).`;
-      msResults.innerHTML = renderRunningSummary(s);
-
-      if (!s.running) {
-        clearInterval(pollTimer); pollTimer = null;
-        msStart.disabled = false;
-        msStart.textContent = 'Run Now';
-        if (s.current_phase === 'done') {
-          msPhase.innerHTML = '<span class="strk-w">Done ✓ — redirecting to Season History…</span>';
-          setTimeout(() => { window.location.href = '/seasons'; }, 1200);
-        } else if (s.current_phase === 'error') {
-          msResults.innerHTML += `<div class="strk-l mt-2 small">Run failed: ${escapeHtml(s.error || 'unknown error')}</div>`;
-        }
-      }
-    } catch (e) { /* ignore transient poll failure */ }
-  }
-
-  msStart.addEventListener('click', async () => {
-    let n        = parseInt(document.getElementById('ms-n').value, 10) || 3;
-    n = Math.max(1, Math.min(10, n));
-    const seed   = parseInt(document.getElementById('ms-seed').value, 10) || 42;
-    const config = document.getElementById('ms-config').value || '30teams';
-    const fast   = document.getElementById('ms-fast').checked;
-    if (!confirm(`Run ${n} ${fast ? 'fast' : 'full-detail'} season(s) end-to-end?\n\nThis runs in the background. Progress polls every 1.5s and the page redirects to Season History when done.`)) return;
-
-    msStart.disabled = true;
-    msStart.textContent = 'Starting…';
-    msStatus.style.display = 'block';
-    msResults.innerHTML = '';
-
-    try {
-      const r = await fetch('/api/sim/multi-season', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({n, seed, config_id: config, fast}),
-      });
-      const data = await r.json();
-      if (!data.ok) throw new Error(data.message || data.error || 'failed to start');
-      msStart.textContent = 'Running…';
-      if (pollTimer) clearInterval(pollTimer);
-      pollTimer = setInterval(pollStatus, 1500);
-      pollStatus();
-    } catch (err) {
-      alert('Failed to start: ' + err.message);
-      msStart.disabled = false;
-      msStart.textContent = 'Run Now';
-    }
-  });
-
-  fetch('/api/sim/multi-season/status').then(r => r.json()).then(s => {
-    if (s.running) {
-      msPanel.style.display = 'block';
-      msStart.disabled = true;
-      msStart.textContent = 'Running…';
-      pollTimer = setInterval(pollStatus, 1500);
-      pollStatus();
-    }
-  }).catch(() => {});
-})();
+  try { var saved = localStorage.getItem(key); if (saved && sel.querySelector('[value="' + saved + '"]')) sel.value = saved; } catch (e) {}
+  sel.addEventListener('change', function () { try { localStorage.setItem(key, sel.value); } catch (e) {} show(); });
+  show();
+});
 </script>
 {% endblock %}

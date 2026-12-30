@@ -25,7 +25,7 @@
 {# label, endpoint, extra endpoints that also mark it current #}
 {% set SUB = {
   'Standings': [('Divisions', 'standings', []), ('Playoffs', 'playoffs_view', [])],
-  'Results': [('Schedule', 'schedule', []), ('Starting pitchers', 'sp_chart', [])],
+  'Results': [('Day', 'schedule', ['game_detail', 'game_pbp', 'game_scorecard']), ('Starting pitchers', 'sp_chart', [])],
   'Players': [('Directory', 'players', ['player_detail']), ('Free agents', 'free_agents', []), ('Compare', 'compare', [])],
   'Stats': [('Leaders', 'leaders', []), ('Player tables', 'stats_browse', []), ('Team tables', 'team_stats', []), ('Postseason', 'postseason_stats', []), ('Analysis', 'analytics', []), ('Distributions', 'distributions', []), ('O27 Index', 'o27i_home', ['o27i_leaders', 'player_o27i']), ('O27 Index advanced', 'o27i_advanced', [])],
   'Competitions': [('Youth', 'youth_view', ['youth_team_view', 'youth_tournament_view']), ('College', 'college_view', ['college_program_view', 'college_player_view', 'college_postseason_view']), ('Prospects', 'college_prospects', []), ('Pro World Cup', 'pro_worldcup_view', ['pro_worldcup_team_view'])],

@@ -1,26 +1,28 @@
 {% extends "base.html" %}
 {% block title %}Standings{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-  <h2 class="mb-0">Standings</h2>
-  <div class="d-flex gap-2 flex-wrap">
-    <a class="btn btn-sm btn-outline-secondary"
+{% import "_si.html" as si %}
+<div class="si-head" style="margin-bottom:12px">
+  <h1>Standings</h1>
+  {% if not is_tiered and playoff_picture %}<div class="si-seg" role="group" aria-label="View"><button type="button" data-view="divisions" aria-pressed="true">Divisions</button><button type="button" data-view="wildcard" aria-pressed="false">Wild card</button></div>{% endif %}
+  <div class="si-end" style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="si-bn"
        href="{{ url_for('league_edit_get') }}"
-       title="Rename leagues and divisions">✎ Rename leagues</a>
-    <button class="copy-md btn btn-sm btn-outline-secondary"
+       title="Rename leagues and divisions">Rename leagues</a>
+    <button class="copy-md si-bn"
             data-md-url="{{ url_for('standings_export') }}"
-            title="Copy standings as markdown">Copy as MD</button>
-    <a class="btn btn-sm btn-outline-secondary"
+            title="Copy standings as markdown">Copy as Markdown</button>
+    <a class="si-bn"
        href="{{ url_for('standings', format='json') }}">JSON</a>
     {% if is_tiered %}
-      <button id="pr-preview-btn" class="btn btn-sm btn-outline-info"
+      <button id="pr-preview-btn" class="si-bn"
               type="button" title="Preview promotion/relegation without applying it">
-        Preview P/R
+        Preview promotion and relegation
       </button>
-      <button id="pr-apply-btn" class="btn btn-sm btn-warning"
+      <button id="pr-apply-btn" class="si-bn si-go"
               type="button"
               {% if not all_games_played %}disabled title="All games must be played before applying promotion/relegation."{% else %}title="Apply promotion/relegation now (writes to DB)"{% endif %}>
-        Run Promotion / Relegation
+        Run promotion and relegation
       </button>
     {% endif %}
   </div>
@@ -232,230 +234,44 @@
 </script>
 
 {% else %}
-{# Non-tiered fallback: league/division layout. For a peer-league universe
-   each league renders as its own panel (side by side / stacked), tagged
-   with its playing-style flavour. #}
-{% if all_leagues and all_leagues|length > 1 %}
-<form method="get" class="filter-bar d-flex flex-wrap gap-2 align-items-end mb-3">
-  <div>
-    <label class="form-label small text-secondary mb-1">League</label>
-    <select name="league" class="form-select form-select-sm" onchange="this.form.submit()">
-      <option value="all" {% if selected_league == 'all' %}selected{% endif %}>All Leagues</option>
-      {% for lg in all_leagues %}
-      <option value="{{ lg }}" {% if selected_league == lg %}selected{% endif %}>{{ lg }}</option>
-      {% endfor %}
-    </select>
-  </div>
-</form>
-{% endif %}
-{% macro div_row(t, rank, leader, extras, payrolls, win_pct, gb) %}
-  {% set ex = extras.get(t.id, {}) %}
-  <tr{% if rank == 1 %} class="div-leader"{% endif %}>
-    <td class="num text-secondary">{{ rank }}</td>
-    <td>
-      <a href="{{ url_for('team_detail', team_id=t.id) }}">
-        <span class="team-abbrev">{{ t.abbrev }}</span>
-        <span class="text-secondary small ms-1">{{ t.city }}</span>
-      </a>
-      {% if rank == 1 %}<span class="div-tag" title="Division leader">◆</span>{% endif %}
-    </td>
-    <td class="num fw-bold">{{ t.wins }}</td>
-    <td class="num text-secondary">{{ t.losses }}</td>
-    <td class="num" data-sort-value="{{ '%.4f'|format((t.wins / (t.wins + t.losses)) if (t.wins + t.losses) else 0) }}">{{ win_pct(t) }}</td>
-    <td class="num text-secondary" data-sort-value="{{ ((leader.wins - t.wins + t.losses - leader.losses) / 2) }}">{{ gb(leader, t) }}</td>
-    <td class="num text-secondary">{{ ex.l10 or '—' }}</td>
-    <td class="{% if ex.streak and ex.streak.startswith('W') %}strk-w{% elif ex.streak %}strk-l{% else %}text-secondary{% endif %}">{{ ex.streak or '—' }}</td>
-    <td class="num">{{ ex.rs if ex.rs is not none else '—' }}</td>
-    <td class="num">{{ ex.ra if ex.ra is not none else '—' }}</td>
-    <td class="num {% if ex.diff and ex.diff > 0 %}strk-w{% elif ex.diff and ex.diff < 0 %}strk-l{% endif %}" data-sort-value="{{ ex.diff if ex.diff is not none else 0 }}">{% if ex.diff is not none %}{% if ex.diff > 0 %}+{% endif %}{{ ex.diff }}{% else %}—{% endif %}</td>
-    <td class="num text-secondary" data-sort-value="{{ '%.4f'|format(ex.pyth_pct or 0) }}" title="Expected record from Pythagorean">{{ ex.pyth_wl or '—' }}</td>
-    <td>
-      {% for r in (ex.last5 or []) %}<span class="l5pill {{ r }}"></span>{% endfor %}
-    </td>
-    <td class="num" data-sort-value="{{ payrolls.get(t.id, 0) }}">{{ payrolls.get(t.id, 0) | money }}</td>
-  </tr>
-{% endmacro %}
-
-{% for league_name, league_divs in leagues.items() %}
-<div class="dense mb-4">
-  <div class="panel-title d-flex flex-wrap align-items-center gap-2">
-    <span>{{ league_name }}</span>
-    {% if league_styles and league_styles.get(league_name) %}
-    <span class="badge" style="background:var(--bg-warm);color:var(--text);border:1px solid var(--border-soft);font-weight:600">
-      {{ league_styles[league_name] }}
-    </span>
-    {% endif %}
-    <span class="text-secondary small">{{ league_divs|length }} division{{ 's' if league_divs|length != 1 else '' }}</span>
-  </div>
-
-  {# Each division is its own container: ranked within itself, sorted within
-     itself. A column-sort on one division never reorders another, and never
-     pulls a better-record team from another division above a division leader. #}
-  <div class="div-grid">
-  {% for div_name, div_teams in league_divs.items() %}
-    {% set leader = div_teams[0] %}
-    <div class="div-card">
-      <div class="div-card-title">
-        <span>{{ div_name }}</span>
-        <span class="text-secondary small">{{ div_teams|length }} teams</span>
-      </div>
-      <div class="table-responsive">
-      <table class="table table-sm dense-table sortable mb-0">
-        <thead><tr>
-          <th class="num" title="Rank within division">#</th>
-          <th>Team</th>
-          <th class="num">W</th><th class="num">L</th>
-          <th class="num">PCT</th>
-          <th class="num" title="Games behind the division leader">GB</th>
-          <th class="num">L10</th><th>Strk</th>
-          <th class="num">RS</th><th class="num">RA</th><th class="num">DIFF</th>
-          <th class="num" title="Pythagorean expected W-L (RS² / (RS² + RA²))">PYTH</th>
-          <th data-nosort>Last5</th>
-          <th class="num" title="Sum of player salaries on the active roster, in guilders.">PAYROLL</th>
-        </tr></thead>
-        <tbody>
-        {% for t in div_teams %}
-          {{ div_row(t, loop.index, leader, extras, payrolls, win_pct, gb) }}
-        {% endfor %}
-        </tbody>
-      </table>
-      </div>
-    </div>
+<div data-pane="divisions" class="si-leagues">
+  {% for league_name, league_divs in leagues.items() %}
+  <section class="si-stack" aria-label="{{ league_name }}">
+    {% for div_name, div_teams in league_divs.items() %}{{ si.division(div_name, div_teams, extras, win_pct, gb, full=true, linked=false) }}{% endfor %}
+    {% if league_styles and league_styles.get(league_name) %}<p class="si-m" style="margin:0;font-size:12px;line-height:16px">{{ league_name }} style of play: {{ league_styles.get(league_name) }}</p>{% endif %}
+  </section>
   {% endfor %}
-  </div>
-
-  {# Wild-card / playoff picture: division winners are locked in by finishing
-     first in their division (regardless of records elsewhere); the remaining
-     berths go to the best records among everyone who did NOT win a division. #}
-  {% set pic = playoff_picture.get(league_name) %}
-  {% if pic and pic.n_wc > 0 %}
-  <div class="wc-panel">
-    <div class="text-secondary small mb-2">
-      Playoff allocation: first-place clubs in each division receive division berths. Wild cards are then awarded to the best remaining teams after those division leaders are removed, so a second-place club can outrank another division leader and still be a wild card.
-    </div>
-    <div class="div-card-title">
-      <span>Playoff Picture</span>
-      <span class="text-secondary small">
-        {{ pic.champs|length }} division winner{{ 's' if pic.champs|length != 1 else '' }}
-        · {{ pic.n_wc }} wild card{{ 's' if pic.n_wc != 1 else '' }}
-      </span>
-    </div>
-    <div class="wc-grid">
-      <div>
-        <div class="wc-subhead">Division winners (clinch on finishing 1st)</div>
-        <table class="table table-sm dense-table mb-0 wc-table">
-          <thead><tr><th class="num">Seed</th><th>Team</th><th>Div</th>
-            <th class="num">W</th><th class="num">L</th><th class="num">PCT</th></tr></thead>
-          <tbody>
-          {% for c in pic.champs %}
-            <tr class="wc-in">
-              <td class="num">{{ loop.index }}</td>
-              <td><a href="{{ url_for('team_detail', team_id=c.id) }}"><span class="team-abbrev">{{ c.abbrev }}</span></a>
-                  <span class="wc-badge wc-div">z</span></td>
-              <td class="text-secondary small">{{ c.division }}</td>
-              <td class="num fw-bold">{{ c.wins }}</td>
-              <td class="num text-secondary">{{ c.losses }}</td>
-              <td class="num">{{ win_pct(c) }}</td>
-            </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      <div>
-        <div class="wc-subhead">Wild-card race (non-division-winners)</div>
-        <table class="table table-sm dense-table mb-0 wc-table">
-          <thead><tr><th class="num">#</th><th>Team</th><th>Div</th>
-            <th class="num">W</th><th class="num">L</th><th class="num">PCT</th>
-            <th class="num" title="Games up on the first team out (+) / games back of the last team in">WCGB</th></tr></thead>
-          <tbody>
-          {% for c in pic.contenders %}
-            {% if loop.index0 == pic.n_wc %}
-              <tr class="wc-cutline"><td colspan="7">— wild-card cut line —</td></tr>
-            {% endif %}
-            <tr class="{{ 'wc-in' if c.in_spot else 'wc-out' }}">
-              <td class="num text-secondary">{{ loop.index }}</td>
-              <td><a href="{{ url_for('team_detail', team_id=c.team.id) }}"><span class="team-abbrev">{{ c.team.abbrev }}</span></a>
-                  {% if c.in_spot %}<span class="wc-badge wc-wild" title="Wild-card berth">WC</span>{% endif %}</td>
-              <td class="text-secondary small">{{ c.team.division }}</td>
-              <td class="num fw-bold">{{ c.team.wins }}</td>
-              <td class="num text-secondary">{{ c.team.losses }}</td>
-              <td class="num">{{ win_pct(c.team) }}</td>
-              <td class="num {% if c.in_spot %}strk-w{% else %}text-secondary{% endif %}">{{ c.wcgb }}</td>
-            </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-        <div class="text-secondary small mt-1">
-          <span class="wc-badge wc-div">z</span> clinched division ·
-          <span class="wc-badge wc-wild">WC</span> in wild-card position
-        </div>
-      </div>
-    </div>
-  </div>
-  {% endif %}
 </div>
-{% endfor %}
 
-<style>
-.div-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr));
-  gap: 14px;
-}
-.div-card {
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--bg-soft);
-}
-.div-card-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  padding: 7px 12px;
-  font-weight: 700;
-  letter-spacing: .01em;
-  background: var(--bg-warm);
-  border-bottom: 1px solid var(--border-soft);
-}
-.div-leader td { background: rgba(40,167,69,.07); }
-.div-leader td:first-child { box-shadow: inset 3px 0 0 rgba(40,167,69,.55); }
-.div-tag { color: #2fb858; font-size: .8rem; margin-left: 4px; }
-.wc-panel { margin-top: 16px; }
-.wc-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  gap: 14px;
-}
-.wc-subhead {
-  font-size: .82rem;
-  font-weight: 600;
-  color: var(--text);
-  margin: 6px 0 4px;
-}
-.wc-in  td { background: rgba(40,167,69,.07); }
-.wc-out td { color: var(--text); opacity: .82; }
-.wc-cutline td {
-  text-align: center;
-  font-size: .72rem;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: #e0606e;
-  border-top: 2px solid rgba(220,53,69,.55);
-  border-bottom: 2px solid rgba(220,53,69,.55);
-  padding: 2px 0;
-}
-.wc-badge {
-  display: inline-block;
-  padding: 0 5px;
-  margin-left: 4px;
-  border-radius: 3px;
-  font-size: .68rem;
-  font-weight: 700;
-}
-.wc-div  { background: rgba(40,167,69,.18);  color: #2fb858; border: 1px solid rgba(40,167,69,.40); }
-.wc-wild { background: rgba(13,110,253,.16); color: #5b9bff; border: 1px solid rgba(13,110,253,.40); }
-</style>
+<div data-pane="wildcard" class="si-leagues" hidden>
+  {% for league_name, league_divs in leagues.items() %}{% set pic = playoff_picture.get(league_name) %}
+  {% if pic %}
+  <section class="si-stack" aria-label="{{ league_name }} wild card">
+    <table class="si-t"><thead><tr><th class="si-h" scope="col">{{ league_name }} division leaders</th><th scope="col" class="si-o3">Division</th><th class="si-n" scope="col">W</th><th class="si-n" scope="col">L</th><th class="si-n si-w" scope="col">Pct</th></tr></thead><tbody>
+    {% for c in pic.champs %}<tr><td>{{ si.club(c.id, c.abbrev, c.name) }}</td><td class="si-o3">{{ c.division }}</td><td class="si-n">{{ c.wins }}</td><td class="si-n">{{ c.losses }}</td><td class="si-n si-w">{{ (c.wins / (c.wins + c.losses)) | pct3 if c.wins + c.losses else '' }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% if pic.n_wc > 0 %}
+    <table class="si-t"><thead><tr><th class="si-h" scope="col">{{ league_name }} wild card, {{ pic.n_wc }} {{ 'place' if pic.n_wc == 1 else 'places' }}</th><th scope="col" class="si-o3">Division</th><th class="si-n" scope="col">W</th><th class="si-n" scope="col">L</th><th class="si-n si-w" scope="col">Pct</th><th class="si-n si-w" scope="col" title="Games behind the last wild card place">GB</th><th scope="col" style="width:64px;padding-left:12px"></th></tr></thead><tbody>
+    {% for c in pic.contenders %}<tr><td>{{ si.club(c.team.id, c.team.abbrev, c.team.name, strong=c.in_spot) }}</td><td class="si-o3">{{ c.team.division }}</td><td class="si-n">{{ c.team.wins }}</td><td class="si-n">{{ c.team.losses }}</td><td class="si-n si-w">{{ (c.team.wins / (c.team.wins + c.team.losses)) | pct3 if c.team.wins + c.team.losses else '' }}</td><td class="si-n si-w">{{ c.wcgb }}</td><td class="si-m" style="padding-left:12px">{{ 'In' if c.in_spot else '' }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% endfor %}
+</div>
+<script>
+/* Divisions and Wild card are two views of one page. The choice is kept in
+   the address so a reload or a copied link opens the same view. */
+(function () {
+  var btns = document.querySelectorAll('[data-view]'), panes = document.querySelectorAll('[data-pane]');
+  function show(v, push) {
+    btns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === v ? 'true' : 'false'); });
+    panes.forEach(function (p) { p.hidden = p.dataset.pane !== v; });
+    if (push) { var u = new URL(location.href); if (v === 'divisions') u.searchParams.delete('view'); else u.searchParams.set('view', v); history.replaceState(null, '', u); }
+  }
+  btns.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.view, true); }); });
+  if (btns.length && new URL(location.href).searchParams.get('view') === 'wildcard') show('wildcard', false);
+})();
+</script>
 {% endif %}
 {% endblock %}

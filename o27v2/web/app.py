@@ -238,6 +238,80 @@ def _longdate(value):
         return value or ""
 
 
+@app.template_filter("club_color")
+def _club_color(abbrev):
+    """A stable color for a club, derived from its abbreviation. Teams have
+    no stored colors, so every page shows the same square for the same club."""
+    import colorsys, zlib
+    h = (zlib.crc32(str(abbrev or "").encode()) % 360) / 360.0
+    r, g, b = colorsys.hls_to_rgb(h, 0.42, 0.55)
+    return "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))
+
+
+@app.template_filter("pct3")
+def _pct3(value):
+    """0.6 -> '.600', 1.0 -> '1.000'."""
+    try:
+        v = float(value)
+    except Exception:
+        return ""
+    return "1.000" if v >= 1 else ("%.3f" % v)[1:]
+
+
+def _team_extras() -> dict[int, dict]:
+    """Per team figures derived from played regular season games: runs for
+    and against, home and away records, last ten, streak and Pythagorean
+    record. Shared by Home and Standings."""
+    extras: dict[int, dict] = {}
+    played = db.fetchall(
+        """SELECT id, game_date, home_team_id, away_team_id,
+                  home_score, away_score, winner_id
+           FROM games WHERE played = 1
+           ORDER BY game_date, id"""
+    )
+    by_team: dict[int, list[dict]] = {}
+    for g in played:
+        by_team.setdefault(g["home_team_id"], []).append(g)
+        by_team.setdefault(g["away_team_id"], []).append(g)
+    for t in db.fetchall("SELECT id FROM teams"):
+        tid = t["id"]
+        gs = by_team.get(tid, [])
+        rs = ra = hw = hl = aw = al = 0
+        for g in gs:
+            home = g["home_team_id"] == tid
+            won = g["winner_id"] == tid
+            rs += (g["home_score"] if home else g["away_score"]) or 0
+            ra += (g["away_score"] if home else g["home_score"]) or 0
+            if home:
+                hw += won; hl += (not won)
+            else:
+                aw += won; al += (not won)
+        w10 = sum(1 for g in gs[-10:] if g["winner_id"] == tid)
+        l10 = len(gs[-10:]) - w10
+        streak, streak_n, streak_won = "", 0, False
+        if gs:
+            streak_won = gs[-1]["winner_id"] == tid
+            for g in reversed(gs):
+                if (g["winner_id"] == tid) == streak_won:
+                    streak_n += 1
+                else:
+                    break
+            streak = ("W" if streak_won else "L") + str(streak_n)
+        pyth = (rs * rs) / (rs * rs + ra * ra) if rs + ra > 0 else 0.5
+        n = len(gs)
+        pw = round(pyth * n)
+        extras[tid] = {
+            "g": n, "rs": rs, "ra": ra, "diff": rs - ra,
+            "home": f"{hw}-{hl}", "away": f"{aw}-{al}",
+            "l10": f"{w10}-{l10}",
+            "streak": streak, "streak_n": streak_n, "streak_won": streak_won,
+            "last5": [("w" if g["winner_id"] == tid else "l") for g in gs[-5:]],
+            "pyth_pct": pyth, "pyth_wl": f"{pw}-{n - pw}",
+            "rpg": (rs / n) if n else 0.0, "rapg": (ra / n) if n else 0.0,
+        }
+    return extras
+
+
 @app.context_processor
 def inject_sim_state():
     try:
@@ -3225,69 +3299,24 @@ def index():
     if not team_count or team_count["n"] == 0:
         return redirect(url_for("new_league_get"))
 
-    # Date strip lets the user navigate days via prev/next arrows; the
-    # ?date= query param overrides the auto-detected current sim date.
+    # Daily results live on Results. Old /?date= links land on that day.
     requested = request.args.get("date")
-    today = requested or get_current_sim_date()
-    today_games = []
-    if today:
-        today_games = db.fetchall(
-            """SELECT g.*,
-                      ht.name as home_name, ht.abbrev as home_abbrev,
-                      at.name as away_name, at.abbrev as away_abbrev
-               FROM games g
-               JOIN teams ht ON g.home_team_id = ht.id
-               JOIN teams at ON g.away_team_id = at.id
-               WHERE g.game_date = ?
-               ORDER BY g.id""",
-            (today,),
-        )
-        _attach_hits(today_games)
-        _attach_decisions(today_games)
-        _attach_team_records(today_games, today)
-    # Prev / next days that have any scheduled games — for the date strip
-    # arrows. We hop by date, not by single days, so a day with no games
-    # doesn't render as a dead-end.
-    prev_date = None
-    next_date = None
-    if today:
-        r = db.fetchone(
-            "SELECT MAX(game_date) AS d FROM games WHERE game_date < ?",
-            (today,),
-        )
-        prev_date = r["d"] if r else None
-        r = db.fetchone(
-            "SELECT MIN(game_date) AS d FROM games WHERE game_date > ?",
-            (today,),
-        )
-        next_date = r["d"] if r else None
+    if requested:
+        return redirect(url_for("schedule", date=requested))
 
-    # Yesterday's finals = the most recent date < today with played=1 games.
-    yesterday = None
-    yesterday_games: list[dict] = []
-    last_played = db.fetchone(
-        "SELECT MAX(game_date) AS d FROM games WHERE played = 1"
-        + (" AND game_date < ?" if today else ""),
-        (today,) if today else (),
-    )
-    if last_played and last_played["d"]:
-        yesterday = last_played["d"]
-        yesterday_games = db.fetchall(
-            """SELECT g.*,
-                      ht.name as home_name, ht.abbrev as home_abbrev,
-                      at.name as away_name, at.abbrev as away_abbrev
-               FROM games g
-               JOIN teams ht ON g.home_team_id = ht.id
-               JOIN teams at ON g.away_team_id = at.id
-               WHERE g.played = 1 AND g.game_date = ?
-               ORDER BY g.id""",
-            (yesterday,),
-        )
-        _attach_hits(yesterday_games)
-        _attach_decisions(yesterday_games)
-        _attach_team_records(yesterday_games, yesterday)
-
-    divs = _divisions()
+    leagues = _leagues_with_divisions()
+    all_leagues = _all_leagues()
+    selected_league = _persisted_league(all_leagues)
+    if selected_league != "all" and selected_league in leagues:
+        leagues = {selected_league: leagues[selected_league]}
+    extras = _team_extras()
+    shown = [t for divs_ in leagues.values() for ts in divs_.values() for t in ts
+             if extras.get(t["id"], {}).get("g")]
+    team_lists = {
+        "runs":    sorted(shown, key=lambda t: -extras[t["id"]]["rpg"])[:5],
+        "allowed": sorted(shown, key=lambda t: extras[t["id"]]["rapg"])[:5],
+        "streaks": sorted(shown, key=lambda t: -extras[t["id"]]["streak_n"])[:5],
+    }
 
     # Top-5 leaders for AVG / HR / RBI / W / ERA / K. Use the shared
     # qualifying threshold so this widget matches /leaders.
@@ -3351,90 +3380,15 @@ def index():
         top["k"]     = sorted(pitching, key=lambda x: x["k"] or 0, reverse=True)[:5]
 
     return _serve("index.html",
-                           today=today,
-                           today_games=today_games,
-                           prev_date=prev_date,
-                           next_date=next_date,
-                           yesterday=yesterday,
-                           yesterday_games=yesterday_games,
-                           divisions=divs,
-                           top=top,
-                           win_pct=_win_pct,
-                           gb=_gb,
-                           league_configs=_config_options())
+                  leagues=leagues, extras=extras, team_lists=team_lists,
+                  top=top, win_pct=_win_pct, gb=_gb)
 
 
 @app.route("/standings")
 def standings():
     leagues = _leagues_with_divisions()
 
-    extras: dict[int, dict] = {}
-    teams = db.fetchall("SELECT id FROM teams")
-    # Fetch every played game once and bucket by team, instead of running one
-    # query per team (the old N+1: 1 + 30 queries for a 30-team league). Rows
-    # arrive in (game_date, id) order, so each team's bucket is already
-    # chronologically ordered for the streak / last-5 / last-10 math below.
-    all_played = db.fetchall(
-        """SELECT g.id, g.game_date, g.home_team_id, g.away_team_id,
-                  g.home_score, g.away_score, g.winner_id
-           FROM games g
-           WHERE g.played = 1
-           ORDER BY g.game_date, g.id"""
-    )
-    games_by_team: dict[int, list[dict]] = {}
-    for _g in all_played:
-        games_by_team.setdefault(_g["home_team_id"], []).append(_g)
-        games_by_team.setdefault(_g["away_team_id"], []).append(_g)
-    for t in teams:
-        tid = t["id"]
-        played = games_by_team.get(tid, [])
-        rs = ra = w10 = l10 = 0
-        for g in played:
-            if g["home_team_id"] == tid:
-                rs += g["home_score"] or 0
-                ra += g["away_score"] or 0
-            else:
-                rs += g["away_score"] or 0
-                ra += g["home_score"] or 0
-        for g in played[-10:]:
-            if g["winner_id"] == tid:
-                w10 += 1
-            else:
-                l10 += 1
-        streak = ""
-        if played:
-            last_won = (played[-1]["winner_id"] == tid)
-            count = 0
-            for g in reversed(played):
-                if (g["winner_id"] == tid) == last_won:
-                    count += 1
-                else:
-                    break
-            streak = ("W" if last_won else "L") + str(count)
-        last5 = [("w" if g["winner_id"] == tid else "l") for g in played[-5:]]
-        # Pythagorean W% — RS² / (RS² + RA²) over actual run differential.
-        # Bill James's original 2.0 exponent is fine for O27 (the
-        # exponent doesn't change much by run environment for simple
-        # reasoning; the pythagopat extension would be tighter but
-        # adds complexity for marginal gain).
-        if rs + ra > 0:
-            pyth_win_pct = (rs * rs) / (rs * rs + ra * ra)
-        else:
-            pyth_win_pct = 0.5
-        # Pythagorean expected W-L in the same number of games played.
-        n_games = len(played)
-        pyth_w  = round(pyth_win_pct * n_games)
-        pyth_l  = n_games - pyth_w
-        extras[tid] = {
-            "l10":      f"{w10}-{l10}",
-            "streak":   streak,
-            "rs":       rs,
-            "ra":       ra,
-            "diff":     rs - ra,
-            "last5":    last5,
-            "pyth_pct": pyth_win_pct,
-            "pyth_wl":  f"{pyth_w}-{pyth_l}",
-        }
+    extras = _team_extras()
 
     cfg = _active_config()
     is_tiered = bool(cfg and cfg.get("schedule_mode") == "tiered")
@@ -3675,6 +3629,32 @@ def schedule():
     if team_id:
         selected_team = db.fetchone("SELECT * FROM teams WHERE id = ?", (team_id,))
 
+    # The day's best lines, from the games shown.
+    day_bat: list[dict] = []
+    day_pit: list[dict] = []
+    played_ids = [g["id"] for g in games if g.get("played")]
+    if played_ids:
+        marks = ",".join("?" * len(played_ids))
+        day_bat = db.fetchall(
+            f"""SELECT p.id AS player_id, p.name, t.id AS team_id, t.abbrev, t.name AS team_name,
+                       bs.ab, bs.runs, bs.hits, bs.hr, bs.rbi
+                FROM game_batter_stats bs
+                JOIN players p ON p.id = bs.player_id
+                JOIN teams t ON t.id = bs.team_id
+                WHERE bs.game_id IN ({marks})
+                ORDER BY bs.rbi * 2 + bs.hr * 3 + bs.hits + bs.runs DESC, p.name
+                LIMIT 6""", tuple(played_ids))
+        day_pit = db.fetchall(
+            f"""SELECT p.id AS player_id, p.name, t.id AS team_id, t.abbrev, t.name AS team_name,
+                       ps.outs_recorded AS outs, ps.hits_allowed AS h, ps.runs_allowed AS r,
+                       ps.bb, ps.k
+                FROM game_pitcher_stats ps
+                JOIN players p ON p.id = ps.player_id
+                JOIN teams t ON t.id = ps.team_id
+                WHERE ps.game_id IN ({marks})
+                ORDER BY ps.k * 2 + ps.outs_recorded - ps.runs_allowed * 3 DESC, p.name
+                LIMIT 6""", tuple(played_ids))
+
     return _serve("schedule.html",
                   games=games,
                   teams=teams,
@@ -3689,7 +3669,8 @@ def schedule():
                   prev_week=prev_week,
                   next_week=next_week,
                   date_lo=date_lo,
-                  date_hi=date_hi)
+                  date_hi=date_hi,
+                  day_bat=day_bat, day_pit=day_pit)
 
 
 # ---------------------------------------------------------------------------
@@ -10632,7 +10613,8 @@ def saves_index():
     from o27v2 import saves as _saves
     rows = _saves.list_saves()
     active_id = _saves.get_active_id()
-    return _serve("saves.html", saves=rows, active_id=active_id)
+    return _serve("saves.html", saves=rows, active_id=active_id,
+                  league_configs=_config_options())
 
 
 @app.route("/saves/<save_id>/activate", methods=["POST"])

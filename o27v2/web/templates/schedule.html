@@ -1,264 +1,88 @@
 {% extends "base.html" %}
-{% block title %}Schedule{% endblock %}
+{% import "_si.html" as si %}
+{% block title %}Results{% endblock %}
 {% block content %}
-
-{# Filter values, carried through every strip / day link (omitted at their
-   default so the URL stays clean). #}
+{# Filter values, carried through every day link (left out at their default). #}
 {% set lg = selected_league if selected_league != 'all' else none %}
 {% set tm = selected_team.id if selected_team else none %}
 {% set st = status if status != 'all' else none %}
-{% set show_league_col = all_leagues and all_leagues|length > 1 %}
 
-<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-  <h2 class="fw-bold mb-0">Schedule</h2>
-  <div class="d-flex flex-wrap gap-3 small">
-    {% if sim.all_star_date %}<span><span class="text-secondary">All-Star:</span> <span class="fw-bold" style="color:var(--warn)">{{ sim.all_star_date }}</span></span>{% endif %}
-    {% if sim.last_date %}<span><span class="text-secondary">Season ends:</span> <span class="fw-bold text-secondary">{{ sim.last_date }}</span></span>{% endif %}
+<div class="si-grid">
+  <div class="si-head">
+    <h1>{{ view_date_label or (view_date | longdate) or 'Results' }}</h1>
+    <form method="get" class="si-end" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      {% if view_date %}<input type="hidden" name="date" value="{{ view_date }}">{% endif %}
+      {% if lg %}<input type="hidden" name="league" value="{{ lg }}">{% endif %}
+      <select name="team" class="si-in" aria-label="Team" onchange="this.form.submit()">
+        <option value="">All teams</option>
+        {% for t in teams %}<option value="{{ t.id }}"{% if selected_team and selected_team.id == t.id %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
+      </select>
+      <select name="status" class="si-in" aria-label="Games" onchange="this.form.submit()">
+        <option value="all"{% if status == 'all' %} selected{% endif %}>All games</option>
+        <option value="played"{% if status == 'played' %} selected{% endif %}>Final</option>
+        <option value="unplayed"{% if status == 'unplayed' %} selected{% endif %}>Not played</option>
+      </select>
+      <input type="date" id="dn-date" class="si-in" value="{{ view_date or '' }}" aria-label="Go to a date" {% if date_lo %}min="{{ date_lo }}"{% endif %} {% if date_hi %}max="{{ date_hi }}"{% endif %}>
+    </form>
   </div>
-</div>
 
-<form class="filter-bar d-flex flex-wrap gap-2 align-items-end" method="get">
-  {% if view_date %}<input type="hidden" name="date" value="{{ view_date }}">{% endif %}
-  {% if all_leagues and all_leagues|length > 1 %}
-  <div>
-    <label class="form-label small text-secondary mb-1">League</label>
-    <select name="league" class="form-select form-select-sm" onchange="this.form.submit()">
-      <option value="all" {% if selected_league == 'all' %}selected{% endif %}>All Leagues</option>
-      {% for lgn in all_leagues %}
-      <option value="{{ lgn }}" {% if selected_league == lgn %}selected{% endif %}>{{ lgn }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  {% endif %}
-  <div>
-    <label class="form-label small text-secondary mb-1">Team</label>
-    <select name="team" class="form-select form-select-sm" onchange="this.form.submit()">
-      <option value="">All Teams</option>
-      {% if all_leagues and all_leagues|length > 1 and selected_league == 'all' %}
-        {% for lgn, lg_teams in teams|groupby('league') %}
-        <optgroup label="{{ lgn or 'Unaffiliated' }}">
-          {% for t in lg_teams %}
-          <option value="{{ t.id }}" {% if selected_team and selected_team.id == t.id %}selected{% endif %}>{{ t.abbrev }} — {{ t.name }}</option>
-          {% endfor %}
-        </optgroup>
-        {% endfor %}
-      {% else %}
-        {% for t in teams %}
-        <option value="{{ t.id }}" {% if selected_team and selected_team.id == t.id %}selected{% endif %}>{{ t.abbrev }} — {{ t.name }}</option>
-        {% endfor %}
-      {% endif %}
-    </select>
-  </div>
-  <div>
-    <label class="form-label small text-secondary mb-1">Status</label>
-    <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-      <option value="all" {% if status == 'all' %}selected{% endif %}>All Games</option>
-      <option value="played" {% if status == 'played' %}selected{% endif %}>Played</option>
-      <option value="unplayed" {% if status == 'unplayed' %}selected{% endif %}>Upcoming</option>
-    </select>
-  </div>
-</form>
-
-{# ---------- Date navigator: ‹ 7-day strip › + jump-to-date + Today ---------- #}
-<div class="date-nav">
-  <a class="dn-arrow {% if not prev_week %}disabled{% endif %}"
-     {% if prev_week %}href="{{ url_for('schedule', date=prev_week, league=lg, team=tm, status=st) }}"{% endif %}
-     title="Previous week">‹</a>
-
-  <div class="day-strip" id="day-strip">
+  <nav class="si-c12 si-days" aria-label="Days">
+    <a class="si-bn si-ic{% if not prev_week %} si-off{% endif %}" {% if prev_week %}href="{{ url_for('schedule', date=prev_week, league=lg, team=tm, status=st) }}"{% endif %} aria-label="Earlier days"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
     {% for c in strip %}
-    <a class="day-pill{% if c.is_selected %} selected{% endif %}{% if c.is_current %} current{% endif %}{% if c.count == 0 %} empty{% endif %}"
-       href="{{ url_for('schedule', date=c.date, league=lg, team=tm, status=st) }}"
-       {% if c.is_selected %}aria-current="date"{% endif %}>
-      <span class="dp-dow">{{ c.dow }}</span>
-      <span class="dp-md">{{ c.md }}</span>
-      <span class="dp-count">{% if c.count %}{{ c.count }} game{{ '' if c.count == 1 else 's' }}{% else %}—{% endif %}</span>
+    <a class="si-day day-pill{% if c.is_selected %} on selected{% endif %}{% if c.count == 0 %} si-none{% endif %}" href="{{ url_for('schedule', date=c.date, league=lg, team=tm, status=st) }}"{% if c.is_selected %} aria-current="date"{% endif %}>
+      <span>{{ c.dow | capitalize }} {{ c.date | longdate }}</span><span class="si-cnt">{% if c.count %}{{ c.count }} {{ 'game' if c.count == 1 else 'games' }}{% else %}No games{% endif %}{% if c.is_current %}, sim day{% endif %}</span>
     </a>
+    {% endfor %}
+    <a class="si-bn si-ic{% if not next_week %} si-off{% endif %}" {% if next_week %}href="{{ url_for('schedule', date=next_week, league=lg, team=tm, status=st) }}"{% endif %} aria-label="Later days"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+    {% if current_date and current_date != view_date %}<a class="si-bn" href="{{ url_for('schedule', date=current_date, league=lg, team=tm, status=st) }}">Go to sim day</a>{% endif %}
+  </nav>
+
+  {% if games %}
+  <div class="si-c12 si-games">
+    {% for g in games %}
+    <div class="si-game">
+      {% for side in ('away', 'home') %}
+      {% set tid = g[side ~ '_team_id'] %}{% set won = g.played and g.winner_id == tid %}
+      <span class="{{ 'si-b' if won or not g.played else '' }}">{{ si.club(tid, g[side ~ '_abbrev'], g[side ~ '_name']) }}{% if g[side ~ '_record'] %}<span class="si-m si-rc">{{ g[side ~ '_record'] }}</span>{% endif %}{% if g['pp_' ~ side] %}<span class="si-m si-rc" title="Used the power play">PP</span>{% endif %}</span>
+      <span class="si-m si-note">
+        {%- if loop.first -%}
+          {%- if g.played -%}
+            {% if g.w_pitcher %}W {{ g.w_pitcher.name.split()[-1] }} {{ g.w_pitcher.w }}-{{ g.w_pitcher.l }}{% endif %}{% if g.l_pitcher %}, L {{ g.l_pitcher.name.split()[-1] }} {{ g.l_pitcher.w }}-{{ g.l_pitcher.l }}{% endif %}
+          {%- else -%}
+            {{ g | first_pitch }}
+          {%- endif -%}
+        {%- else -%}
+          {%- if g.played -%}
+            {% if g.f_pitcher %}<span title="Finished the game with the lead">F {{ g.f_pitcher.name.split()[-1] }}</span>{% endif %}{% if g.super_inning %}{{ ', ' if g.f_pitcher else '' }}Super innings{% endif %}
+          {%- else -%}
+            <span title="{{ 'Projected starters' if g.sp_projected else 'Starting pitchers' }}">{{ g.away_sp.split()[-1] if g.away_sp else 'TBD' }} against {{ g.home_sp.split()[-1] if g.home_sp else 'TBD' }}</span>
+          {%- endif -%}
+        {%- endif -%}
+      </span>
+      {% if g.played %}<a href="{{ url_for('game_detail', game_id=g.id) }}" class="si-score{{ '' if won else ' si-lo' }}"{% if loop.first %} aria-label="Box score, {{ g.away_name }} {{ g.away_score }}, {{ g.home_name }} {{ g.home_score }}"{% endif %}>{{ g[side ~ '_score'] }}</a>
+      {% elif loop.first %}<button class="si-bn sim-one-btn" data-game-id="{{ g.id }}" style="grid-row:span 2;align-self:center">Sim game</button>{% endif %}
+      {% endfor %}
+    </div>
     {% endfor %}
   </div>
 
-  <a class="dn-arrow {% if not next_week %}disabled{% endif %}"
-     {% if next_week %}href="{{ url_for('schedule', date=next_week, league=lg, team=tm, status=st) }}"{% endif %}
-     title="Next week">›</a>
+  {% if day_bat %}
+  <section class="si-c6">
+    <table class="si-t"><thead><tr><th class="si-h" scope="col">Best batting lines</th><th scope="col" class="si-o3">Team</th><th class="si-n" scope="col">AB</th><th class="si-n" scope="col">R</th><th class="si-n" scope="col">H</th><th class="si-n" scope="col">HR</th><th class="si-n" scope="col">RBI</th></tr></thead><tbody>
+    {% for r in day_bat %}<tr><td><a class="si-b" href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.name }}</a></td><td class="si-o3">{{ si.club(r.team_id, r.abbrev, r.team_name) }}</td><td class="si-n">{{ r.ab }}</td><td class="si-n">{{ r.runs }}</td><td class="si-n">{{ r.hits }}</td><td class="si-n">{{ r.hr }}</td><td class="si-n">{{ r.rbi }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  <section class="si-c6">
+    <table class="si-t"><thead><tr><th class="si-h" scope="col">Best pitching lines</th><th scope="col" class="si-o3">Team</th><th class="si-n si-w" scope="col">Outs</th><th class="si-n" scope="col">H</th><th class="si-n" scope="col">R</th><th class="si-n" scope="col">BB</th><th class="si-n" scope="col">K</th></tr></thead><tbody>
+    {% for r in day_pit %}<tr><td><a class="si-b" href="{{ url_for('player_detail', player_id=r.player_id) }}">{{ r.name }}</a></td><td class="si-o3">{{ si.club(r.team_id, r.abbrev, r.team_name) }}</td><td class="si-n si-w">{{ r.outs }}</td><td class="si-n">{{ r.h }}</td><td class="si-n">{{ r.r }}</td><td class="si-n">{{ r.bb }}</td><td class="si-n">{{ r.k }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  {% endif %}
 
-  <div class="dn-jump">
-    <input type="date" id="dn-date" class="form-control form-control-sm"
-           value="{{ view_date or '' }}"
-           {% if date_lo %}min="{{ date_lo }}"{% endif %} {% if date_hi %}max="{{ date_hi }}"{% endif %}
-           title="Jump to a date">
-    {% if current_date %}
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ url_for('schedule', date=current_date, league=lg, team=tm, status=st) }}"
-       title="Jump to the sim clock ({{ current_date }})">Today</a>
-    {% endif %}
-  </div>
+  {% else %}
+  <p class="si-c12 si-m">{% if view_date %}No games on this day{% if lg or selected_team or status != 'all' %} match the team and game filters{% endif %}. Pick another day above.{% else %}No games are scheduled yet.{% endif %}</p>
+  {% endif %}
 </div>
-
-{# ---------- Selected day ---------- #}
-{% if view_date %}
-<div class="day-banner">
-  <span class="day-banner-label">{{ view_date_label or view_date }}</span>
-  <span class="day-banner-count text-secondary">{{ games|length }} game{{ '' if games|length == 1 else 's' }}</span>
-</div>
-{% endif %}
-
-{% if games %}
-<div class="game-cards">
-  {% for g in games %}
-  <div class="game-card{% if not g.played %} unplayed{% endif %}">
-    <div class="gc-meta">
-      {% if show_league_col %}<span class="gc-league">{{ g.home_league }}</span>{% endif %}
-      <span class="gc-time text-secondary">{{ g | first_pitch }}</span>
-      <span class="gc-badges">
-        {% if g.super_inning %}<span class="si-badge" title="Went to super innings — {{ g.super_inning }} extra round{{ '' if g.super_inning == 1 else 's' }} (counts any Seconds round too)">SI{% if g.super_inning > 1 %}/{{ g.super_inning }}{% endif %}</span>{% endif %}
-      </span>
-    </div>
-
-    <div class="gc-side{% if g.played and g.winner_id == g.away_team_id %} win{% endif %}">
-      <a href="{{ url_for('team_detail', team_id=g.away_team_id) }}" class="team-abbrev">{{ g.away_abbrev }}</a>
-      <span class="gc-name text-secondary">{{ g.away_name }}</span>
-      {% if g.away_record %}<span class="gc-rec text-secondary">{{ g.away_record }}</span>{% endif %}
-      {% if g.pp_away %}<span class="pp-tick" title="{{ g.away_abbrev }} deployed power play">PP</span>{% endif %}
-      <span class="gc-score">{% if g.played %}{{ g.away_score }}{% else %}<span class="text-secondary">–</span>{% endif %}</span>
-    </div>
-    <div class="gc-side{% if g.played and g.winner_id == g.home_team_id %} win{% endif %}">
-      <a href="{{ url_for('team_detail', team_id=g.home_team_id) }}" class="team-abbrev">{{ g.home_abbrev }}</a>
-      <span class="gc-name text-secondary">{{ g.home_name }}</span>
-      {% if g.home_record %}<span class="gc-rec text-secondary">{{ g.home_record }}</span>{% endif %}
-      {% if g.pp_home %}<span class="pp-tick" title="{{ g.home_abbrev }} deployed power play">PP</span>{% endif %}
-      <span class="gc-score">{% if g.played %}{{ g.home_score }}{% else %}<span class="text-secondary">–</span>{% endif %}</span>
-    </div>
-
-    {% if g.played %}
-      {% if g.w_pitcher or g.l_pitcher or g.f_pitcher %}
-      <div class="gc-dec">
-        {% if g.w_pitcher %}<span class="gc-dec-item"><span class="gc-dec-ico gc-dec-w">W</span><span class="gc-sp-name">{{ g.w_pitcher.name }}</span><span class="gc-dec-rec">({{ g.w_pitcher.w }}-{{ g.w_pitcher.l }})</span></span>{% endif %}
-        {% if g.l_pitcher %}<span class="gc-dec-item"><span class="gc-dec-ico gc-dec-l">L</span><span class="gc-sp-name">{{ g.l_pitcher.name }}</span><span class="gc-dec-rec">({{ g.l_pitcher.w }}-{{ g.l_pitcher.l }})</span></span>{% endif %}
-        {% if g.f_pitcher %}<span class="gc-dec-item" title="Finisher — terminal outs (entered with a lead, never lost it, finished the game)"><span class="gc-dec-ico gc-dec-f">F</span><span class="gc-sp-name">{{ g.f_pitcher.name }}</span><span class="gc-dec-rec">({{ g.f_pitcher.to }})</span></span>{% endif %}
-      </div>
-      {% endif %}
-    {% elif g.away_sp or g.home_sp %}
-    <div class="gc-sp text-secondary{% if g.sp_projected %} projected{% endif %}"
-         title="{{ 'Projected starters' if g.sp_projected else 'Starting pitchers' }} — {{ g.away_abbrev }}: {{ g.away_sp or 'TBD' }} · {{ g.home_abbrev }}: {{ g.home_sp or 'TBD' }}{% if g.sp_projected %} (projected — may change as games are played){% endif %}">
-      <span class="gc-sp-ico">{{ 'PROJ' if g.sp_projected else 'SP' }}</span>
-      <span class="gc-sp-name">{{ (g.away_sp.split()[-1] if g.away_sp else 'TBD') }}</span>
-      <span class="gc-sp-vs">vs</span>
-      <span class="gc-sp-name">{{ (g.home_sp.split()[-1] if g.home_sp else 'TBD') }}</span>
-    </div>
-    {% endif %}
-
-    <div class="gc-foot">
-      <span class="gc-venue text-secondary">{{ g.home_park_name or g.home_name }}{% if g.home_city %} · {{ g.home_city }}{% endif %}</span>
-      {% if g.played %}
-        <a href="{{ url_for('game_detail', game_id=g.id) }}" class="gc-link">Box score →</a>
-      {% else %}
-        <button class="btn btn-primary btn-sm py-0 sim-one-btn" data-game-id="{{ g.id }}">Sim game</button>
-      {% endif %}
-    </div>
-  </div>
-  {% endfor %}
-</div>
-{% else %}
-<div class="panel panel-body text-center text-secondary py-4">
-  {% if view_date %}No games on this day{% if selected_league != 'all' or selected_team or status != 'all' %} for the current filter{% endif %}.
-  Use the strip or the date picker to find a day with games.{% else %}No games scheduled yet.{% endif %}
-</div>
-{% endif %}
-
-<style>
-  /* ---- Date navigator (ESPN/NHL-style day strip) ---- */
-  .date-nav { display: flex; align-items: stretch; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-  .dn-arrow {
-    flex: 0 0 auto; width: 34px; display: inline-flex; align-items: center; justify-content: center;
-    border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);
-    font-size: 1.3rem; line-height: 1; text-decoration: none;
-  }
-  .dn-arrow:hover { background: var(--bg-alt); border-color: var(--border-strong); text-decoration: none; }
-  .dn-arrow.disabled { opacity: .3; pointer-events: none; }
-
-  .day-strip {
-    flex: 1 1 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px;
-    overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
-    scroll-snap-type: x proximity;
-  }
-  .day-strip::-webkit-scrollbar { height: 5px; }
-  .day-strip::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
-  .day-pill {
-    scroll-snap-align: center; min-width: 78px;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    padding: 6px 4px 7px; border: 1px solid var(--border); border-radius: var(--radius);
-    background: var(--bg-card); text-decoration: none; color: var(--text);
-  }
-  .day-pill:hover { border-color: var(--border-strong); background: var(--bg-alt); text-decoration: none; }
-  .day-pill .dp-dow { font-size: .62rem; font-weight: 700; letter-spacing: .06em; color: var(--text-muted); }
-  .day-pill .dp-md { font-family: "Oswald", sans-serif; font-weight: 600; font-size: 1.05rem; line-height: 1; font-variant-numeric: tabular-nums; }
-  .day-pill .dp-count { font-size: .6rem; color: var(--text-dim); }
-  .day-pill.empty .dp-count { color: var(--text-muted); }
-  .day-pill.empty .dp-md { opacity: .6; }
-  .day-pill.current { border-color: var(--accent); }
-  .day-pill.current .dp-dow { color: var(--accent); }
-  .day-pill.selected { background: var(--accent); border-color: var(--accent); }
-  .day-pill.selected .dp-dow, .day-pill.selected .dp-md, .day-pill.selected .dp-count { color: #fff; }
-
-  .dn-jump { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
-  .dn-jump .form-control { width: auto; }
-  @media (max-width: 575px) {
-    .date-nav { gap: 6px; }
-    .day-pill { min-width: 64px; }
-    .dn-jump { flex: 1 1 100%; }
-    .dn-jump .form-control { flex: 1 1 auto; width: auto; }
-  }
-
-  /* ---- Day banner ---- */
-  .day-banner { display: flex; align-items: baseline; gap: 10px; padding: 6px 2px 8px; border-bottom: 2px solid var(--border-strong); margin-bottom: 12px; }
-  .day-banner-label { font-family: "Oswald", sans-serif; font-weight: 600; font-size: 1.25rem; text-transform: uppercase; letter-spacing: .01em; }
-  .day-banner-count { font-size: .82rem; margin-left: auto; }
-
-  /* ---- Game cards ---- */
-  .game-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
-  .game-card {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card); padding: 8px 12px 10px;
-  }
-  .game-card.unplayed { border-style: dashed; }
-  .gc-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .72rem; }
-  .gc-league { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-dim); }
-  .gc-badges { margin-left: auto; display: inline-flex; gap: 4px; }
-  .gc-side { display: flex; align-items: baseline; gap: 7px; padding: 3px 0; }
-  .gc-side .team-abbrev { font-size: .95rem; min-width: 2.6em; }
-  .gc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; }
-  .gc-side.win .gc-name { color: var(--text); font-weight: 700; }
-  .gc-side.win .gc-score { color: var(--good); }
-  .gc-score { font-family: "Oswald", "SF Mono", monospace; font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
-  .pp-tick {
-    font-size: .56rem; font-weight: 700; letter-spacing: .03em; color: var(--fill-info);
-    border: 1px solid var(--fill-info); border-radius: 2px; padding: 0 3px; line-height: 1.3;
-  }
-  .gc-sp { display: flex; align-items: baseline; gap: 5px; margin-top: 5px; font-size: .76rem; }
-  .gc-sp-ico { font-size: .58rem; font-weight: 700; letter-spacing: .04em; color: var(--text-muted); border: 1px solid var(--border); border-radius: 2px; padding: 0 3px; }
-  .gc-sp.projected { font-style: italic; }
-  .gc-sp.projected .gc-sp-ico { color: var(--warn); border-color: var(--warn); font-style: normal; }
-  .gc-sp.projected .gc-sp-name { font-weight: 500; }
-  .gc-sp-name { color: var(--text); font-weight: 600; }
-  .gc-sp-vs { font-size: .66rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
-  /* Team record chip on each side ("29-32"), tucked before the score. The
-     flex:1 on .gc-name already pushes it to the right edge by the score. */
-  .gc-rec { font-size: .72rem; font-variant-numeric: tabular-nums; opacity: .8; }
-  /* Post-game decisions: "W Flaherty (1-7)  L Matz (4-3)". */
-  .gc-dec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 5px; font-size: .76rem; }
-  .gc-dec-item { display: inline-flex; align-items: baseline; gap: 4px; }
-  .gc-dec-ico { font-size: .58rem; font-weight: 700; letter-spacing: .04em; border-radius: 2px; padding: 0 4px; color: #fff; }
-  .gc-dec-w { background: var(--good, #1a7f37); }
-  .gc-dec-l { background: var(--bad, #b35900); }
-  .gc-dec-f { background: var(--accent, #1f6feb); }
-  .gc-dec-rec { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-  .gc-foot { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--border-soft); display: flex; align-items: center; gap: 8px; }
-  .gc-venue { font-size: .72rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .gc-link { font-size: .8rem; font-weight: 600; white-space: nowrap; }
-  .gc-foot .sim-one-btn { margin-left: auto; }
-</style>
-{% endblock %}
-{% block scripts %}
 <script>
 // Jump-to-date picker → reload at the chosen day, preserving filters.
 (function () {
