@@ -1,0 +1,119 @@
+name: Desktop builds
+
+# Builds the downloadable Windows and Mac versions of Superinnings on every
+# update to main, and keeps the newest zips on a public release with
+# permanent download links:
+#   https://github.com/quarterback/hybrid-baseball/releases/tag/desktop-latest
+# A desktop-v* tag publishes a frozen, numbered release instead. The
+# workflow can also be run by hand from the Actions tab.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - "desktop-v*"
+
+concurrency:
+  group: desktop-builds
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: Superinnings-windows
+          - os: macos-latest
+            artifact: Superinnings-mac-apple-silicon
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r desktop/requirements-desktop.txt
+
+      - name: Build
+        run: pyinstaller desktop/superinnings.spec --noconfirm
+
+      - name: Smoke test the build (first boot, seed a league, fetch pages)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            BIN="dist/Superinnings.app/Contents/MacOS/Superinnings"
+          else
+            BIN="dist/Superinnings/Superinnings.exe"
+          fi
+          "$BIN" --no-window --port 8777 &
+          SERVER_PID=$!
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8777/ -o /dev/null; then OK=1; break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8777/standings -o /dev/null || OK=0
+          curl -fsS http://127.0.0.1:8777/teams -o /dev/null || OK=0
+          kill $SERVER_PID || true
+          test "${OK:-0}" = "1"
+
+      - name: Zip (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir stage
+          cp -R dist/Superinnings.app stage/Superinnings.app
+          cp desktop/README-player.txt "stage/READ ME FIRST.txt"
+          ditto -c -k --norsrc stage "${{ matrix.artifact }}.zip"
+
+      - name: Zip (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          Copy-Item desktop/README-player.txt "dist/Superinnings/READ ME FIRST.txt"
+          Compress-Archive -Path dist/Superinnings -DestinationPath "${{ matrix.artifact }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.zip
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: zips
+
+      - name: Put the zips on the public release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/desktop-v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            TITLE="Superinnings desktop ${GITHUB_REF_NAME}"
+          else
+            TAG="desktop-latest"
+            TITLE="Superinnings desktop (latest)"
+          fi
+          NOTES="Downloadable Superinnings for Windows and Macs with Apple chips.
+          Unzip, open the READ ME FIRST file, and play. No install, no account,
+          no internet needed. Your saves stay in your own user folder and
+          survive updates.
+
+          Built $(date -u +"%Y-%m-%d %H:%M UTC") from ${GITHUB_SHA:0:7}."
+          if ! gh release view "$TAG" -R "$REPO" > /dev/null 2>&1; then
+            gh release create "$TAG" -R "$REPO" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release edit "$TAG" -R "$REPO" --title "$TITLE" --notes "$NOTES" --latest
+          fi
+          gh release upload "$TAG" zips/*/*.zip --clobber -R "$REPO"
