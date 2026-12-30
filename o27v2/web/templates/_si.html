@@ -27,3 +27,24 @@
   </tbody>
 </table>
 {% endmacro %}
+
+{# Segmented control that swaps panes on one page. Buttons carry data-view,
+   panes carry data-pane. The choice is kept in the address as ?view=. #}
+{% macro view_switch(default) %}
+<script>
+(function () {
+  var btns = document.querySelectorAll('[data-view]'), panes = document.querySelectorAll('[data-pane]');
+  function show(v, write) {
+    btns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === v ? 'true' : 'false'); });
+    panes.forEach(function (p) { p.hidden = p.dataset.pane !== v; });
+    if (write) { var u = new URL(location.href); if (v === '{{ default }}') u.searchParams.delete('view'); else u.searchParams.set('view', v); history.replaceState(null, '', u); }
+    window.dispatchEvent(new Event('resize'));
+  }
+  btns.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.view, true); }); });
+  var want = new URL(location.href).searchParams.get('view');
+  if (want && document.querySelector('[data-pane="' + want + '"]')) show(want, false);
+})();
+</script>
+{% endmacro %}
+
+{% macro field(label) %}<div class="si-fx">{{ label }}<span>{{ caller() }}</span></div>{% endmacro %}

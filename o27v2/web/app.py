@@ -8990,6 +8990,54 @@ def team_detail(team_id: int):
         postseason_status = team_postseason_status(team_id)
     except Exception:
         postseason_status = {}
+    # Overview modules.
+    upcoming = db.fetchall(
+        """SELECT g.id, g.game_date, g.home_team_id, g.away_team_id,
+                  ht.name AS home_name, at.name AS away_name
+           FROM games g
+           JOIN teams ht ON g.home_team_id = ht.id
+           JOIN teams at ON g.away_team_id = at.id
+           WHERE g.played = 0 AND (g.home_team_id = ? OR g.away_team_id = ?)
+           ORDER BY g.game_date, g.id LIMIT 6""",
+        (team_id, team_id),
+    )
+    extras = _team_extras()
+    league_teams = db.fetchall(
+        "SELECT * FROM teams WHERE league = ? ORDER BY wins DESC, losses ASC", (team["league"],))
+    division_teams = [t for t in league_teams if t["division"] == team["division"]]
+    division_teams.sort(key=lambda t: (-_pct_f(t), -(t["wins"] or 0)))
+
+    def _ordinal(n: int) -> str:
+        return f"{n}{'th' if 10 < n % 100 < 14 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+    def _rank(value_of, higher_is_better=True) -> str:
+        mine = value_of(team)
+        better = sum(1 for t in league_teams
+                     if (value_of(t) > mine if higher_is_better else value_of(t) < mine))
+        return _ordinal(better + 1)
+
+    place = ""
+    ids = [t["id"] for t in division_teams]
+    if team["id"] in ids and (team["wins"] or team["losses"]):
+        place = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"][min(ids.index(team["id"]), 7)]
+    ex = extras.get(team["id"], {})
+    ranks = []
+    if ex.get("g"):
+        ranks = [
+            ("Winning percentage", _pct3(_pct_f(team)), _rank(_pct_f)),
+            ("Runs a game", "%.1f" % ex["rpg"], _rank(lambda t: extras.get(t["id"], {}).get("rpg", 0))),
+            ("Runs allowed a game", "%.1f" % ex["rapg"],
+             _rank(lambda t: extras.get(t["id"], {}).get("rapg", 0), higher_is_better=False)),
+            ("Run difference", ("+" if ex["diff"] > 0 else "") + str(ex["diff"]),
+             _rank(lambda t: extras.get(t["id"], {}).get("diff", 0))),
+        ]
+    moves = db.fetchall(
+        """SELECT x.game_date, x.event_type, x.player_id, p.name
+           FROM transactions x LEFT JOIN players p ON p.id = x.player_id
+           WHERE x.team_id = ? ORDER BY x.id DESC LIMIT 6""",
+        (team_id,),
+    )
+
     return _serve("team.html",
                            team=team,
                            batters=batters,
@@ -9000,7 +9048,9 @@ def team_detail(team_id: int):
                            org_strength=org_strength_live,
                            honors=_team_honors(team),
                            postseason_status=postseason_status,
-                           staff_wera=staff_disp)
+                           staff_wera=staff_disp,
+                           upcoming=upcoming, extras=extras, division_teams=division_teams,
+                           place=place, ranks=ranks, moves=moves, gb=_gb)
 
 
 @app.route("/team/<int:team_id>/rotation")

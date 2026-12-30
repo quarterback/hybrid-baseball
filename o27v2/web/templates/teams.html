@@ -1,32 +1,34 @@
 {% extends "base.html" %}
+{% import "_si.html" as si %}
 {% block title %}Teams{% endblock %}
 {% block content %}
-<h2 class="mb-3 fw-bold">Teams</h2>
-
-{% set leagues = ['AL', 'NL'] %}
-{% for league in leagues %}
-<div class="dense mb-3">
-  <div class="panel-title">{{ league }}</div>
-  <table class="table table-sm dense-table sortable mb-0">
+<h1 class="si-vh">Teams</h1>
+<div class="si-leagues">
+  {% for league_name, league_teams in teams | groupby('league') %}
+  <table class="si-t si-z">
     <thead><tr>
-      <th>Team</th><th>City</th><th>Division</th>
-      <th class="num">W</th><th class="num">L</th><th class="num">PCT</th>
-      <th class="num">Players</th>
+      <th class="si-h" scope="col">{{ league_name or 'Teams' }}</th>
+      <th scope="col" class="si-o3">Division</th>
+      <th class="si-n si-w" scope="col">Record</th>
+      <th class="si-n si-w si-o3" scope="col">Pct</th>
+      <th scope="col" class="si-o3">Manager</th>
+      <th scope="col" class="si-o2">Park</th>
+      <th class="si-n si-w si-o2" scope="col">Players</th>
     </tr></thead>
     <tbody>
-    {% for t in teams if t.league == league %}
-    <tr>
-      <td><a href="{{ url_for('team_detail', team_id=t.id) }}"><span class="team-abbrev">{{ t.abbrev }}</span> <span class="ms-1">{{ t.name }}</span></a></td>
-      <td class="text-secondary">{{ t.city }}</td>
-      <td class="text-secondary small">{{ t.division }}</td>
-      <td class="num fw-bold">{{ t.wins }}</td>
-      <td class="num text-secondary">{{ t.losses }}</td>
-      <td class="num" data-sort-value="{{ '%.4f'|format((t.wins / (t.wins + t.losses)) if (t.wins + t.losses) else 0) }}">{{ win_pct(t) }}</td>
-      <td class="num text-secondary">{{ t.player_count }}</td>
-    </tr>
+    {% for t in league_teams | sort(attribute='division') %}
+      <tr>
+        <td><a href="{{ url_for('team_detail', team_id=t.id) }}"><i class="si-sq" style="background:{{ t.abbrev | club_color }}"></i>{{ t.city }} {{ t.name }}</a></td>
+        <td class="si-o3">{{ t.division }}</td>
+        <td class="si-n si-w">{{ t.wins }}-{{ t.losses }}</td>
+        <td class="si-n si-w si-o3">{{ (t.wins / (t.wins + t.losses)) | pct3 if t.wins + t.losses else '' }}</td>
+        <td class="si-o3">{{ t.manager_name or '' }}</td>
+        <td class="si-o2">{{ t.park_name or '' }}</td>
+        <td class="si-n si-w si-o2">{{ t.player_count }}</td>
+      </tr>
     {% endfor %}
     </tbody>
   </table>
+  {% endfor %}
 </div>
-{% endfor %}
 {% endblock %}
