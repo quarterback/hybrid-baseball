@@ -80,6 +80,8 @@ The CapSpace button opens a panel at the right of whatever page is showing. On S
 - The look is light: white ground, `#f3f6f0` for raised areas and hover, ash `#b6c8a9` for the current menu item and home games, mauve `#b0413e` for the sim command and selected prices, ink `#141a12`. Controls have a 10px radius. Table rows are separated by a faint line and spacing. Each club shows as a small square in its color.
 - Icons are Lucide.
 - Grid: 12 columns, 24px gutters, 40px margins.
+- Density: tables take the width of their content and sit at the left of their area; they never stretch to fill a row. Numeric columns are 36 to 56px wide. Rows are 30px tall on desktop and 40px on touch screens. No lines between rows, under headers or under the menu rows; spacing and a hover tint separate them. The top row is 52px tall and the second row 36px. Page titles sit 20px below the menu.
+- Large headings use -0.02em tracking. Buttons scale to 0.97 while pressed.
 - Sentence case everywhere. No label above a heading and no caption under one.
 
 ### Type system

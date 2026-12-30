@@ -36,3 +36,6 @@ The mockups were restyled the same day to a light look with the PP typefaces alr
 
 ## Follow up: type system
 The first restyle used fourteen type sizes chosen screen by screen. They were replaced with ten named styles on seven sizes (12, 14, 16, 20, 24, 32, 48). Every font in the archive was measured for digit widths, the tabular figures feature, x height and available weights; PP Neue Montreal was the only family that met all four. The table is in `design-direction.md` under Type system.
+
+## Follow up: density and the merged specifications
+Row lines and menu borders were removed and tables were set to the width of their content, because full width tables put related figures far apart. The mockups were then redrawn to follow `information-architecture.md` and `navigation-behavior.md`: the menu is Home, Standings, Results, Players, Teams, Stats and More; Home shows one batting list and one pitching list with a category selector; betting opens as a slip for one game. One difference remains: the mockups label the command Sim day with no count of games left, where the navigation specification asks for a count.
