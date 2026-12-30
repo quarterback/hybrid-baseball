@@ -15,17 +15,14 @@
   <script>
     (function () {
       try {
-        var t = localStorage.getItem('o27.theme');
-        if (t !== 'light' && t !== 'dark') {
-          t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-        }
+        var t = 'light';
         document.documentElement.setAttribute('data-theme', t);
       } catch (e) {}
     })();
   </script>
 
   {# ---- PWA / installability ---- #}
-  <meta name="theme-color" content="#3538a3">
+  <meta name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1189,232 +1186,13 @@
     html, body { max-width: 100%; }
     body { overflow-x: hidden; }
   </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='si/si.css') }}">
 </head>
 <body>
 
-{# DOS / SimCity-style boot preloader — plays once per session, skippable. #}
-{% include "_preloader.html" %}
+{% include "_shell.html" %}
 
-<nav class="topbar navbar navbar-expand-xl">
-  <div class="container-fluid p-0" style="max-width:1500px">
-    <a class="navbar-brand" href="{{ url_for('index') }}">Super Innings</a>
-    {% if sim.save_name %}
-    <a href="{{ url_for('saves_index') }}" class="nav-link py-0 px-2"
-       style="font-size:.8rem;align-self:center" title="Active league — click to switch">{{ sim.save_name }}</a>
-    {% endif %}
-    <button class="navbar-toggler order-2" type="button"
-            data-bs-toggle="collapse" data-bs-target="#topbarNav"
-            aria-controls="topbarNav" aria-expanded="false"
-            aria-label="Toggle navigation">
-      ☰ Menu
-    </button>
-
-    {# Sim widget — always visible (outside the collapse) so the
-       "Sim Today" button is one tap away even on phones #}
-    <div class="sim-widget order-1 order-xl-3 ms-auto">
-      <a class="theme-toggle{% if request.endpoint == 'help_page' %} active{% endif %}"
-         href="{{ url_for('help_page') }}" style="text-decoration:none"
-         title="Help &amp; quick start — new here? Start here" aria-label="Help and quick-start guide">ℹ️</a>
-      <button type="button" class="theme-toggle" id="theme-toggle"
-              title="Toggle light / dark theme" aria-label="Toggle light / dark theme">🌙</button>
-      <span class="sim-date" id="sim-date-badge"
-            title="Current sim date — earliest unplayed game">
-        {% if sim.season_complete %}Season complete{% else %}{{ sim.current_date }}{% endif %}
-      </span>
-      <div class="btn-group btn-group-sm" id="sim-controls">
-        <button type="button" class="sim-btn" data-sim="today"
-                {% if sim.season_complete %}disabled{% endif %}>Sim Today</button>
-        <button type="button" class="sim-btn dropdown-toggle dropdown-toggle-split"
-                data-bs-toggle="dropdown" aria-expanded="false"
-                {% if sim.season_complete %}disabled{% endif %}>
-          <span class="visually-hidden">More sim options</span>
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end">
-          <li><a class="dropdown-item{% if sim.season_complete %} disabled{% endif %}" href="#" data-sim="week">Sim Week (7 days)</a></li>
-          <li><a class="dropdown-item{% if sim.season_complete %} disabled{% endif %}" href="#" data-sim="month">Sim to End of Month</a></li>
-          <li><a class="dropdown-item{% if sim.season_complete %} disabled{% endif %}" href="#" data-sim="all-star">
-            Sim to All-Star Break{% if sim.all_star_date %} ({{ sim.all_star_date }}){% endif %}
-          </a></li>
-          <li><hr class="dropdown-divider"></li>
-          <li><a class="dropdown-item{% if sim.season_complete %} disabled{% endif %}" href="#" data-sim="season">Sim to End of Season</a></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="collapse navbar-collapse order-3 order-xl-2" id="topbarNav">
-      {#- Grouped navigation. Each top menu is active when the current
-          endpoint (or path, for the Almanac) belongs to it. -#}
-      {% set ep = request.endpoint %}
-      {% set g_games   = ['index', 'gazette.view', 'audio.roundup_player', 'standings', 'schedule', 'sp_chart', 'playoffs_view'] %}
-      {% set g_players = ['players', 'player_detail', 'teams', 'team_detail', 'compare', 'free_agents'] %}
-      {% set g_stats   = ['leaders', 'streaks_and_records', 'team_stats', 'stats_browse', 'analytics', 'distributions', 'postseason_stats', 'o27i_home', 'o27i_leaders', 'player_o27i', 'o27i_advanced', 'glossary'] %}
-      {% set g_league  = ['league', 'transactions', 'auction_view', 'auction_live', 'youth_view', 'youth_team_view', 'youth_tournament_view', 'pro_worldcup_view', 'pro_worldcup_team_view', 'college_view', 'college_program_view', 'college_player_view', 'college_postseason_view', 'college_leaders_view', 'college_game_view', 'college_draft_view', 'college_import_view', 'college_prospects', 'economy_view', 'financials_view'] %}
-      {% set g_history = ['seasons_index', 'season_detail', 'season_archive', 'hall_of_fame', 'hof_candidates', 'hof_settings'] %}
-      {% set g_manage  = ['engine_settings', 'benchmarks', 'saves_index', 'new_league_get', 'new_league_post', 'universe_new_get', 'universe_new_post'] %}
-      <ul class="navbar-nav gap-1 mt-2 mt-xl-0">
-
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if ep in g_games %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Games</a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item {% if ep == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Scores</a></li>
-            <li><a class="dropdown-item {% if ep == 'gazette.view' %}active{% endif %}" href="{{ url_for('gazette.view') }}">📰 Gazette</a></li>
-            <li><a class="dropdown-item {% if ep == 'audio.roundup_player' %}active{% endif %}" href="{{ url_for('audio.roundup_player') }}">📻 Radio</a></li>
-            <li><a class="dropdown-item {% if ep == 'standings' %}active{% endif %}" href="{{ url_for('standings') }}">Standings</a></li>
-            <li><a class="dropdown-item {% if ep == 'schedule' %}active{% endif %}" href="{{ url_for('schedule') }}">Schedule</a></li>
-            <li><a class="dropdown-item {% if ep == 'sp_chart' %}active{% endif %}" href="{{ url_for('sp_chart') }}">SP Chart</a></li>
-            <li><a class="dropdown-item {% if ep == 'playoffs_view' %}active{% endif %}" href="{{ url_for('playoffs_view') }}">Playoffs</a></li>
-          </ul>
-        </li>
-
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if ep in g_players %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Players</a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item {% if ep in ('players','player_detail') %}active{% endif %}" href="{{ url_for('players') }}">Players</a></li>
-            <li><a class="dropdown-item {% if ep in ('teams','team_detail') %}active{% endif %}" href="{{ url_for('teams') }}">Teams</a></li>
-            <li><a class="dropdown-item {% if ep == 'compare' %}active{% endif %}" href="{{ url_for('compare') }}">Compare</a></li>
-            <li><a class="dropdown-item {% if ep == 'free_agents' %}active{% endif %}" href="{{ url_for('free_agents') }}">Free Agents</a></li>
-          </ul>
-        </li>
-
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if ep in g_stats %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Stats</a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item {% if ep == 'leaders' %}active{% endif %}" href="{{ url_for('leaders') }}">Leaders</a></li>
-            <li><a class="dropdown-item {% if ep == 'postseason_stats' %}active{% endif %}" href="{{ url_for('postseason_stats') }}">Postseason Stats</a></li>
-            <li><a class="dropdown-item {% if ep == 'streaks_and_records' %}active{% endif %}" href="{{ url_for('streaks_and_records') }}">Streaks &amp; Records</a></li>
-            <li><a class="dropdown-item {% if ep == 'team_stats' %}active{% endif %}" href="{{ url_for('team_stats') }}">Team Stats</a></li>
-            <li><a class="dropdown-item {% if ep == 'stats_browse' %}active{% endif %}" href="{{ url_for('stats_browse') }}">Stat Browser</a></li>
-            <li><a class="dropdown-item {% if ep == 'analytics' %}active{% endif %}" href="{{ url_for('analytics') }}">Analytics</a></li>
-            <li><a class="dropdown-item {% if ep == 'distributions' %}active{% endif %}" href="{{ url_for('distributions') }}">Distributions</a></li>
-            <li><a class="dropdown-item {% if ep in ('o27i_home', 'o27i_leaders', 'player_o27i') %}active{% endif %}" href="{{ url_for('o27i_home') }}">O27 Index</a></li>
-            <li><a class="dropdown-item {% if ep == 'o27i_advanced' %}active{% endif %}" href="{{ url_for('o27i_advanced') }}">O27 Index · Advanced</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item {% if ep == 'glossary' %}active{% endif %}" href="{{ url_for('glossary') }}">Glossary</a></li>
-          </ul>
-        </li>
-
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if ep in g_league %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">League</a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item {% if ep == 'league' %}active{% endif %}" href="{{ url_for('league') }}">League Overview</a></li>
-            <li><a class="dropdown-item {% if ep == 'transactions' %}active{% endif %}" href="{{ url_for('transactions') }}">Transactions</a></li>
-            <li><a class="dropdown-item {% if ep == 'auction_view' %}active{% endif %}" href="{{ url_for('auction_view') }}">Auction</a></li>
-            <li><a class="dropdown-item {% if ep in ('youth_view','youth_team_view','youth_tournament_view') %}active{% endif %}" href="{{ url_for('youth_view') }}">Youth</a></li>
-            <li><a class="dropdown-item {% if ep in ('pro_worldcup_view','pro_worldcup_team_view') %}active{% endif %}" href="{{ url_for('pro_worldcup_view') }}">Pro World Cup</a></li>
-            <li><a class="dropdown-item {% if ep in ('college_view','college_program_view','college_player_view','college_postseason_view') %}active{% endif %}" href="{{ url_for('college_view') }}">College</a></li>
-            <li><a class="dropdown-item {% if ep == 'college_prospects' %}active{% endif %}" href="{{ url_for('college_prospects') }}">Prospect Index</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item {% if ep == 'economy_view' %}active{% endif %}" href="{{ url_for('economy_view') }}">Economy</a></li>
-            <li><a class="dropdown-item {% if ep == 'financials_view' %}active{% endif %}" href="{{ url_for('financials_view') }}">Financials</a></li>
-          </ul>
-        </li>
-
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if ep in g_history or request.path.startswith('/almanac') %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">History</a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item {% if ep in ('seasons_index','season_detail') %}active{% endif %}" href="{{ url_for('seasons_index') }}">Seasons</a></li>
-            <li><a class="dropdown-item {% if ep in ('hall_of_fame','hof_candidates','hof_settings') %}active{% endif %}" href="{{ url_for('hall_of_fame') }}">Hall of Fame</a></li>
-            <li><a class="dropdown-item {% if request.path.startswith('/almanac') %}active{% endif %}" href="/almanac/">Almanac</a></li>
-          </ul>
-        </li>
-
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {% if ep in g_manage %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Manage</a>
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item {% if ep == 'engine_settings' %}active{% endif %}" href="{{ url_for('engine_settings') }}">Engine Settings</a></li>
-            <li><a class="dropdown-item {% if ep == 'saves_index' %}active{% endif %}" href="{{ url_for('saves_index') }}">Saves</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item accent {% if ep in ('new_league_get','new_league_post') %}active{% endif %}" href="{{ url_for('new_league_get') }}">+ New League</a></li>
-          </ul>
-        </li>
-
-        {# CapSpace gets its own link — not a dropdown item — styled as a
-           glossy amber pill so it reads as its own product, not league chrome. #}
-        <li class="nav-item">
-          <a class="nav-link nav-capspace {% if request.path.startswith('/fantasy') %}active{% endif %}" href="/fantasy/">🚀 CapSpace</a>
-        </li>
-
-      </ul>
-      {% if nav_leagues %}
-      {# Global league scope — sticks across pages via the league_pref cookie.
-         Changing it reloads the current page with ?league=, which every
-         league-aware view honours and the after_request hook persists. #}
-      <div class="d-flex align-items-center ms-xl-3 mt-2 mt-xl-0">
-        <label for="navLeagueScope" class="form-label small text-secondary mb-0 me-1 d-none d-xl-inline">League</label>
-        <select id="navLeagueScope" class="form-select form-select-sm" style="max-width:14rem"
-                aria-label="League scope"
-                onchange="var u=new URL(window.location.href);u.searchParams.set('league',this.value);window.location.assign(u.toString());">
-          <option value="all" {% if nav_league == 'all' %}selected{% endif %}>All Leagues</option>
-          {% for lg in nav_leagues %}
-          <option value="{{ lg }}" {% if nav_league == lg %}selected{% endif %}>{{ lg }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      {% endif %}
-    </div>
-  </div>
-</nav>
-
-{# ── CapSpace house banner ────────────────────────────────────────────────
-   An in-world "sponsored" promo for the /fantasy app. Glossy amber so it
-   reads as its own product (an ad) against the Swiss main app. Dismissible;
-   the choice persists in localStorage and never blocks the nav pill above. #}
-<style>
-  .topbar .nav-link.nav-capspace{
-    color:#fff !important; font-weight:800; letter-spacing:.01em;
-    background:linear-gradient(135deg,#ff9a3d,#ff6a2b);
-    border-radius:99px; padding:5px 14px !important;
-    box-shadow:0 2px 8px rgba(255,106,43,.35), inset 0 1px 0 rgba(255,255,255,.45);
-  }
-  .topbar .nav-link.nav-capspace:hover{ color:#fff !important; filter:brightness(1.06); }
-  .topbar .nav-link.nav-capspace::after{ display:none !important; }
-  .capspace-ad{ max-width:1500px; margin:14px auto 0; padding:0 16px; display:flex; }
-  .capspace-ad__link{
-    flex:1; display:flex; align-items:center; gap:14px; padding:11px 16px;
-    border-radius:14px; text-decoration:none; color:#2a1400; position:relative; overflow:hidden;
-    background:linear-gradient(135deg,#ffbe5c 0%,#ff8a2b 48%,#ff6a2b 100%);
-    box-shadow:0 6px 20px rgba(255,106,43,.26), inset 0 1px 0 rgba(255,255,255,.5);
-    transition:transform .12s ease, box-shadow .12s ease;
-  }
-  .capspace-ad__link::before{ content:""; position:absolute; left:0; right:0; top:0; height:50%;
-    background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0)); pointer-events:none; }
-  .capspace-ad__link:hover{ transform:translateY(-1px); box-shadow:0 10px 26px rgba(255,106,43,.34), inset 0 1px 0 rgba(255,255,255,.6); }
-  .capspace-ad__badge{ flex:0 0 auto; width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
-    background:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 2px 6px rgba(0,0,0,.16); position:relative; z-index:1; }
-  .capspace-ad__copy{ display:flex; flex-direction:column; gap:1px; min-width:0; overflow:hidden; z-index:1; }
-  .capspace-ad__kicker{ font-size:.64rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase;
-    color:#7a2e00; display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; overflow:hidden; }
-  .capspace-ad__kicker b{ background:#2a1400; color:#ffd166; padding:1px 7px; border-radius:99px; font-size:.58rem; letter-spacing:.12em; }
-  .capspace-ad__head{ font-size:.95rem; font-weight:700; line-height:1.2; color:#2a1400;
-    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .capspace-ad__cta{ margin-left:auto; flex:0 0 auto; z-index:1; background:#2a1400; color:#fff; font-weight:800;
-    font-size:.84rem; padding:9px 16px; border-radius:99px; white-space:nowrap; box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
-  .capspace-ad__cta .cs-short{ display:none; }
-  .capspace-ad__x{ flex:0 0 auto; margin-left:8px; align-self:center; width:30px; height:30px; border-radius:50%;
-    border:none; background:rgba(0,0,0,.07); color:#7a2e00; font-size:1.15rem; line-height:1; cursor:pointer; }
-  .capspace-ad__x:hover{ background:rgba(0,0,0,.13); }
-  @media (max-width:720px){ .capspace-ad{ padding:0 10px; } .capspace-ad__head{ display:none; }
-    .capspace-ad__kicker .cs-sp{ display:none; }
-    .capspace-ad__cta .cs-full{ display:none; } .capspace-ad__cta .cs-short{ display:inline; }
-    .capspace-ad__cta{ padding:8px 14px; font-size:.8rem; } }
-</style>
-<div class="capspace-ad" id="capspace-ad" role="complementary" aria-label="CapSpace Fantasy">
-  <a class="capspace-ad__link" href="/fantasy/">
-    <span class="capspace-ad__badge"><img src="/fantasy/_static/favicon.svg" alt="" width="34" height="34"></span>
-    <span class="capspace-ad__copy">
-      <span class="capspace-ad__kicker"><span class="cs-sp">Sponsored · </span>CapSpace <b>BETA</b></span>
-      <span class="capspace-ad__head">Tonight's Daily Slate is live — draft a lineup, climb the board.</span>
-    </span>
-    <span class="capspace-ad__cta"><span class="cs-full">Play CapSpace Fantasy →</span><span class="cs-short">Play →</span></span>
-  </a>
-  <button class="capspace-ad__x" type="button" aria-label="Dismiss" onclick="capspaceDismissAd()">×</button>
-</div>
-<script>
-  (function(){ try{ if(localStorage.getItem('capspace.adDismissed')==='1'){ var e=document.getElementById('capspace-ad'); if(e) e.remove(); } }catch(e){} })();
-  function capspaceDismissAd(){ try{ localStorage.setItem('capspace.adDismissed','1'); }catch(e){} var e=document.getElementById('capspace-ad'); if(e) e.remove(); }
-</script>
-
-<div class="container-fluid px-4 py-3" style="max-width:1500px;margin:0 auto">
+<main class="si-main">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
       <div class="flash-region mb-3">
@@ -1428,19 +1206,9 @@
     {% endif %}
   {% endwith %}
   {% block content %}{% endblock %}
-</div>
+</main>
 
-<footer>
-  <a href="{{ url_for('league') }}">League</a> ·
-  <a href="{{ url_for('teams') }}">Teams</a> ·
-  <a href="{{ url_for('stats_browse') }}">Stats</a> ·
-  <a href="{{ url_for('leaders') }}">Leaders</a> ·
-  <a href="{{ url_for('distributions') }}">Distributions</a>
-  <div class="app-version" style="margin-top:8px; font-size:.7rem; color:#888; letter-spacing:.04em">
-    build <code style="color:#aaa">{{ app_version.sha }}{% if app_version.dirty %}+dirty{% endif %}</code>
-    · booted <code style="color:#aaa">{{ app_version.booted_at }}</code>
-  </div>
-</footer>
+<footer class="si-foot">Build {{ app_version.sha }}{% if app_version.dirty %}+dirty{% endif %}, started {{ app_version.booted_at }}</footer>
 
 {# Compare basket — populated by JS from clicks anywhere on the site #}
 <div class="cmp-basket" id="cmp-basket">
@@ -1557,7 +1325,7 @@
   const group = document.getElementById('sim-controls');
   if (!badge || !group) return;
   const buttons = group.querySelectorAll('button');
-  const currentDate = badge.textContent.trim();
+  const currentDate = badge.dataset.date || badge.textContent.trim();
 
   function setBusy(busy, text) {
     buttons.forEach(b => b.disabled = busy);

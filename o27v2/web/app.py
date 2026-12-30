@@ -228,6 +228,16 @@ def inject_currency_rates():
     return {"currency_rates": currency.rates_for_js()}
 
 
+@app.template_filter("longdate")
+def _longdate(value):
+    """'2026-04-05' -> 'April 5'. Anything unparseable is returned as given."""
+    try:
+        d = _dt.date.fromisoformat(str(value)[:10])
+        return f"{d.strftime('%B')} {d.day}"
+    except Exception:
+        return value or ""
+
+
 @app.context_processor
 def inject_sim_state():
     try:
