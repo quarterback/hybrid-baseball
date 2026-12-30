@@ -4,7 +4,7 @@
 
 <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
   <div>
-    <h2 class="mb-1">Players</h2>
+    <h1>Players</h1>
     <div class="text-secondary small">{{ total }} player{{ '' if total == 1 else 's' }} matching · page {{ page }} / {{ pages }}</div>
   </div>
   <div class="d-flex gap-2">
@@ -50,18 +50,10 @@
   </div>
 
   {% if rating_filter_specs %}
-  <div style="flex-basis:100%;border-top:1px solid var(--border-soft);padding-top:10px;margin-top:4px">
-    <div class="d-flex align-items-baseline justify-content-between mb-2">
-      <strong style="text-transform:uppercase;letter-spacing:.05em;font-size:.72rem;color:var(--text-dim)">
-        Search by rating
-        <span class="text-secondary" style="text-transform:none;letter-spacing:0;font-weight:400">— 20–80 scout scale, 50 = league avg</span>
-        {% if rating_filters %}<span class="badge bg-primary ms-1">{{ rating_filters|length }} active</span>{% endif %}
-      </strong>
-      {% if rating_filters %}
-      <a href="{{ url_for('players', kind=kind, team=selected_team_id, pos=selected_pos, q=q) }}"
-         class="btn-link" style="font-size:.75rem">Clear ratings</a>
-      {% endif %}
-    </div>
+  <details style="flex-basis:100%"{% if rating_filters %} open{% endif %}>
+    <summary class="si-b" style="cursor:pointer;margin-bottom:8px">Filter by rating{% if rating_filters %}, {{ rating_filters|length }} set{% endif %} <span class="si-m" style="font-weight:400">Scout scale 20 to 80, where 50 is the league average</span>
+      {% if rating_filters %}<a href="{{ url_for('players', kind=kind, team=selected_team_id, pos=selected_pos, q=q) }}" class="si-lk" style="margin-left:12px">Clear ratings</a>{% endif %}
+    </summary>
     <div class="row g-2">
       {% for col, label, scope in rating_filter_specs %}
       <div class="col-lg-2 col-md-3 col-sm-4 col-6">
@@ -76,7 +68,7 @@
       </div>
       {% endfor %}
     </div>
-  </div>
+  </details>
   {% endif %}
 </form>
 

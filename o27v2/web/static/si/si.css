@@ -145,17 +145,57 @@ footer.si-foot{background:none;border:0;text-align:left;margin:0}
 .si-fig{font:800 24px/28px var(--si-font)}
 .si-lk{font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
-/* ---- unconverted pages: quiet the old look until each is rebuilt ---- */
-.card{border:0;box-shadow:none;border-radius:8px}
-.card-header{border:0;background:none;font-weight:600}
-.table{--bs-table-bg:transparent;font-variant-numeric:tabular-nums}
-.table>:not(caption)>*>*{border-bottom-width:0}
-.table thead th{font:500 12px/16px var(--si-font);color:var(--si-muted);text-transform:none;letter-spacing:0;border:0;background:none}
-.table,.table td,.table th,code,.num,.mono{font-family:var(--si-font)!important}
-.btn{border-radius:8px;font-family:var(--si-font);font-weight:600}
-.form-control,.form-select{border-radius:8px;border-color:var(--si-control);font-family:var(--si-font)}
-.badge{border-radius:6px;font-weight:600}
-.flash{border-radius:8px}
+/* ---- pages still on the old markup ----
+   These rules give the old components the new look: no boxes, no colored
+   bars, sentence case labels, 28px rows. Each rule can go when the last
+   page using its class has been rebuilt. */
+body .card,body .panel,body .dense,body .stat-tile,body .hero,body .filter-bar,body .action-card{border:0;box-shadow:none;background:none;border-radius:0;padding-left:0;padding-right:0}
+body .panel,body .dense{margin-bottom:16px}
+body .card-header{border:0;background:none;font-weight:600}
+body .panel-head,body .panel-title{font:600 16px/24px var(--si-font);text-transform:none;letter-spacing:0;color:var(--si-ink);background:none;border:0;padding:0 0 4px}
+body .panel-head::before,body .panel-title::before{content:none}
+body .panel-head .sub,body .panel-title .sub{font:400 14px/20px var(--si-font);color:var(--si-muted)}
+body .panel-body{padding:0}
+body .table{--bs-table-bg:transparent;--bs-table-striped-bg:var(--si-stripe);--bs-table-hover-bg:var(--si-raised);font-variant-numeric:tabular-nums;margin-bottom:0}
+body .table>:not(caption)>*>*{border-bottom-width:0;box-shadow:none}
+body .table thead th,body .dense-table thead th{font:500 12px/16px var(--si-font);color:var(--si-muted);text-transform:none;letter-spacing:0;border:0;background:var(--si-ground);padding:4px 8px;white-space:nowrap}
+body .table tbody td,body .dense-table tbody td{font:400 14px/20px var(--si-font);padding:4px 8px;border:0;height:28px}
+body .dense-table tbody tr:nth-child(even)>td{background:var(--si-stripe)}
+body .table tbody tr:hover>td{background:var(--si-raised)}
+body .table,body .table td,body .table th,body code,body .num,body .mono{font-family:var(--si-font)}
+body .num.fw-bold,body td.fw-bold{font-weight:600}
+body .team-abbrev{font-family:var(--si-font);font-weight:600;color:var(--si-ink);letter-spacing:0;text-transform:none}
+body .text-secondary{color:var(--si-muted)!important}
+body .btn{border-radius:8px;font:600 14px/20px var(--si-font);padding:5px 12px}
+body .btn-sm{padding:3px 10px}
+body .btn-primary,body .btn-success,body .btn-warning,body .btn-danger{background:var(--si-ink);border-color:var(--si-ink);color:#fff}
+body .btn-outline-secondary,body .btn-outline-primary,body .btn-secondary,body .btn-outline-info,body .btn-outline-danger{background:var(--si-ground);border-color:var(--si-control);color:var(--si-ink)}
+body .btn-outline-secondary:hover,body .btn-outline-primary:hover,body .btn-secondary:hover{background:var(--si-raised);border-color:var(--si-control);color:var(--si-ink)}
+body .btn-link{color:var(--si-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+body .form-label,body .score-label,body .stat-tile .st-label{font:500 12px/16px var(--si-font);text-transform:none;letter-spacing:0;color:var(--si-muted);margin-bottom:2px}
+body .form-control,body .form-select{border-radius:8px;border-color:var(--si-control);font:400 14px/20px var(--si-font);color:var(--si-ink)}
+body .filter-bar .form-control,body .filter-bar .form-select{font-size:14px;padding:5px 10px;height:32px}
+body .filter-bar .form-select{padding-right:28px}
+body .stat-tiles{gap:8px 32px}
+body .stat-tile{padding:0;min-width:0}
+body .stat-tile .st-value{font:800 24px/28px var(--si-font);color:var(--si-ink)}
+body .stat-tile .st-sub{font:400 12px/16px var(--si-font);color:var(--si-muted)}
+body .hero-mark{display:none}
+body .hero-titles .hero-name{font:600 24px/32px var(--si-font);letter-spacing:-.02em;text-transform:none}
+body .hero-record .hr-wl{font:800 24px/28px var(--si-font)}
+body .badge{border-radius:6px;font:600 12px/16px var(--si-font);text-transform:none;letter-spacing:0}
+body .badge.bg-primary,body .badge.bg-success,body .badge.bg-danger,body .badge.bg-info,body .badge.bg-warning{background-color:var(--si-raised)!important;color:var(--si-ink)!important;border:0}
+body .breadcrumb{font:500 14px/20px var(--si-font);margin-bottom:8px}
+body .breadcrumb a{color:var(--si-muted)}
+body .nav-tabs{border:0;gap:2px;background:var(--si-raised);border-radius:8px;padding:2px;display:inline-flex;margin-bottom:12px}
+body .nav-tabs .nav-link{border:0;border-radius:6px;padding:4px 12px;font:500 14px/20px var(--si-font);color:var(--si-muted);text-transform:none;letter-spacing:0;margin:0}
+body .nav-tabs .nav-link.active{background:var(--si-ink);color:#fff;font-weight:600}
+body .flash,body .alert{border-radius:8px;border:0;background:var(--si-raised);color:var(--si-ink)}
+body .pagination .page-link{border:0;border-radius:6px;color:var(--si-ink);font:500 14px/20px var(--si-font)}
+body .pagination .active .page-link{background:var(--si-ink);color:#fff}
+body h2{font:600 24px/32px var(--si-font);letter-spacing:-.02em}
+body .si-head h2,body section>h2,body .si-grid h2,body .si-stack h2{font:600 16px/24px var(--si-font);letter-spacing:0}
+body h4{margin-bottom:4px}
 
 @media(max-width:1023px){
   .si-c8,.si-c10,.si-c2{grid-column:span 12}.si-c4{grid-column:span 6}.si-o2{display:none}
