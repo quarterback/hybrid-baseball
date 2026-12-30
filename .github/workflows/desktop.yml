@@ -55,13 +55,23 @@ jobs:
           fi
           "$BIN" --no-window --port 8777 &
           SERVER_PID=$!
-          for i in $(seq 1 90); do
-            if curl -fsS http://127.0.0.1:8777/ -o /dev/null; then OK=1; break; fi
+          # First boot seeds a whole league before the server answers. On the
+          # Windows runner that has taken 67s, 97s and once more than 180s,
+          # so wait up to ten minutes, and stop early if the game has exited.
+          for i in $(seq 1 300); do
+            if curl -fsS http://127.0.0.1:8777/ -o /dev/null 2>/dev/null; then OK=1; break; fi
+            if ! kill -0 $SERVER_PID 2>/dev/null; then echo "The game exited before it answered."; break; fi
             sleep 2
           done
           curl -fsS http://127.0.0.1:8777/standings -o /dev/null || OK=0
           curl -fsS http://127.0.0.1:8777/teams -o /dev/null || OK=0
           kill $SERVER_PID || true
+          if [ "${OK:-0}" != "1" ]; then
+            echo "---- the game's own log ----"
+            cat "$APPDATA/Superinnings/superinnings.log" 2>/dev/null \
+              || cat "$HOME/Library/Application Support/Superinnings/superinnings.log" 2>/dev/null \
+              || echo "(no log file found)"
+          fi
           test "${OK:-0}" = "1"
 
       - name: Zip (Mac)
