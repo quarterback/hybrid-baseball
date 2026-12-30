@@ -655,3 +655,7 @@
 
 {% endif %}
 {% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='si/groups.js') }}"></script>
+<script>siGroups({heads: 'h4', label: 'Leader groups'});</script>
+{% endblock %}

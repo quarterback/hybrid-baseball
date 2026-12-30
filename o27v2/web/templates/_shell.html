@@ -13,7 +13,7 @@
   'Competitions': ['youth_view', 'youth_team_view', 'youth_tournament_view', 'pro_worldcup_view', 'pro_worldcup_team_view', 'college_view', 'college_program_view', 'college_player_view', 'college_postseason_view', 'college_prospects'],
   'League': ['league', 'transactions', 'auction_view', 'auction_live', 'economy_view', 'financials_view', 'gazette.view', 'audio.roundup_player'],
   'History': ['seasons_index', 'season_detail', 'season_archive', 'hall_of_fame', 'hof_candidates', 'hof_settings', 'streaks_and_records'],
-  'Settings': ['saves_index', 'new_league_get', 'new_league_post', 'universe_new_get', 'universe_new_post', 'engine_settings'],
+  'Settings': ['league_edit_get', 'league_edit_post', 'saves_index', 'new_league_get', 'new_league_post', 'universe_new_get', 'universe_new_post', 'engine_settings'],
   'Help': ['help_page', 'glossary']
 } %}
 {% set ns = namespace(section='') %}
@@ -31,7 +31,7 @@
   'Competitions': [('Youth', 'youth_view', ['youth_team_view', 'youth_tournament_view']), ('College', 'college_view', ['college_program_view', 'college_player_view', 'college_postseason_view']), ('Prospects', 'college_prospects', []), ('Pro World Cup', 'pro_worldcup_view', ['pro_worldcup_team_view'])],
   'League': [('Overview', 'league', []), ('Transactions', 'transactions', []), ('Auction', 'auction_view', ['auction_live']), ('Economy', 'economy_view', []), ('Financials', 'financials_view', []), ('Gazette', 'gazette.view', []), ('Radio', 'audio.roundup_player', [])],
   'History': [('Seasons', 'seasons_index', ['season_detail', 'season_archive']), ('Hall of Fame', 'hall_of_fame', ['hof_candidates', 'hof_settings']), ('Streaks and records', 'streaks_and_records', [])],
-  'Settings': [('Saves', 'saves_index', []), ('New league', 'new_league_get', ['new_league_post']), ('Engine', 'engine_settings', [])],
+  'Settings': [('Saves', 'saves_index', []), ('New league', 'new_league_get', ['new_league_post']), ('Names and rules', 'league_edit_get', ['league_edit_post']), ('Engine', 'engine_settings', [])],
   'Help': [('Quick start', 'help_page', []), ('Glossary', 'glossary', [])]
 } %}
 {% set PRIMARY = [('Home', 'index'), ('Standings', 'standings'), ('Results', 'schedule'), ('Players', 'players'), ('Teams', 'teams'), ('Stats', 'leaders')] %}

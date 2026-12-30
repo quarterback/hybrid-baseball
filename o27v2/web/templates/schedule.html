@@ -1,6 +1,85 @@
 {% extends "base.html" %}
 {% import "_si.html" as si %}
-{% block title %}Results{% endblock %}
+{% block title %}Results
+<dialog class="si-slip" id="bet-slip" aria-labelledby="slip-title">
+  <form method="dialog" class="si-stack" style="gap:10px">
+    <div class="si-head"><h2 id="slip-title"></h2><button class="si-bn si-ic si-end" value="cancel" aria-label="Close bet slip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="si-seg" role="group" aria-label="Market" style="justify-self:start">
+      <button type="button" data-market="ml" aria-pressed="true">Winner</button>
+      <button type="button" data-market="total" aria-pressed="false">Total runs</button>
+    </div>
+    <div class="si-pick" role="group" aria-label="Selection"><button type="button" data-side="a" aria-pressed="true"></button><button type="button" data-side="b" aria-pressed="false"></button></div>
+    <label class="si-row">Stake<input class="si-in" id="slip-stake" inputmode="numeric" value="50" style="width:96px;text-align:right;font-weight:600"></label>
+    <div class="si-row"><span id="slip-pays-label">Pays</span><b id="slip-pays"></b></div>
+    <div class="si-row"><span>Balance</span><b id="slip-balance"></b></div>
+    <p id="slip-msg" class="si-m" role="status" style="margin:0" hidden></p>
+    <button type="button" class="si-bn si-go" id="slip-place" style="height:40px;justify-content:center">Place bet</button>
+    <button class="si-bn" value="cancel" style="height:40px;justify-content:center">Cancel</button>
+    <a href="/fantasy/" class="si-lk">Open CapSpace</a>
+  </form>
+</dialog>
+<script>
+/* Bet slip for one game. Prices and the balance come from CapSpace. The slip
+   opens over Results and closes with Cancel, Escape or Back, so the reader
+   stays on the same day. A bet is sent only by Place bet. */
+(function () {
+  var slip = document.getElementById('bet-slip'); if (!slip || !slip.showModal) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+  var price = function (o) { return (o > 0 ? '+' : '\u2212') + Math.abs(o); };
+  var book = null, game = null, market = 'ml', side = 'a';
+  var sides = slip.querySelectorAll('[data-side]'), markets = slip.querySelectorAll('[data-market]');
+  function pick() {
+    if (market === 'ml') return side === 'a' ? { key: 'away', name: game.awayName, odds: game.ml_away } : { key: 'home', name: game.homeName, odds: game.ml_home };
+    return side === 'a' ? { key: 'over', name: 'Over ' + game.total, odds: game.over_odds } : { key: 'under', name: 'Under ' + game.total, odds: game.under_odds };
+  }
+  function paint() {
+    var a = market === 'ml' ? [game.awayName, game.ml_away] : ['Over ' + game.total, game.over_odds];
+    var b = market === 'ml' ? [game.homeName, game.ml_home] : ['Under ' + game.total, game.under_odds];
+    sides[0].innerHTML = '<b>' + a[0] + '</b>' + price(a[1]); sides[1].innerHTML = '<b>' + b[0] + '</b>' + price(b[1]);
+    sides.forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.side === side ? 'true' : 'false'); });
+    markets.forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.market === market ? 'true' : 'false'); });
+    var p = pick(), stake = parseInt($('slip-stake').value.replace(/[^0-9]/g, ''), 10) || 0;
+    var win = p.odds > 0 ? stake * p.odds / 100 : stake * 100 / Math.abs(p.odds);
+    $('slip-pays-label').textContent = market === 'ml' ? 'Pays if the ' + p.name + ' win' : 'Pays if the total is ' + p.name.toLowerCase();
+    $('slip-pays').textContent = money(stake + win);
+    $('slip-balance').textContent = money(book.bankroll);
+    var btn = $('slip-place'), msg = $('slip-msg'); msg.hidden = true; btn.disabled = false; btn.textContent = 'Place bet';
+    if (book.bankroll <= 0) { btn.disabled = true; btn.textContent = 'Set up a wallet in CapSpace first'; }
+    else if (stake <= 0) { btn.disabled = true; btn.textContent = 'Enter a stake'; }
+    else if (stake > book.bankroll) { btn.disabled = true; btn.textContent = 'Stake is more than your balance'; }
+  }
+  function close() { if (slip.open) slip.close(); }
+  slip.addEventListener('close', function () { if (history.state && history.state.slip) history.back(); });
+  window.addEventListener('popstate', close);
+  markets.forEach(function (x) { x.addEventListener('click', function () { market = x.dataset.market; side = 'a'; paint(); }); });
+  sides.forEach(function (x) { x.addEventListener('click', function () { side = x.dataset.side; paint(); }); });
+  $('slip-stake').addEventListener('input', paint);
+  $('slip-place').addEventListener('click', async function () {
+    var p = pick(), stake = parseInt($('slip-stake').value.replace(/[^0-9]/g, ''), 10) || 0, btn = this, msg = $('slip-msg');
+    btn.disabled = true; btn.textContent = 'Placing the bet';
+    try {
+      var r = await fetch('/fantasy/api/sportsbook/bet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: game.game_id, market: market, side: p.key, stake: stake }) });
+      var d = await r.json();
+      if (d.ok) { book.bankroll = d.bankroll; $('slip-balance').textContent = money(d.bankroll); msg.textContent = 'Bet placed: ' + money(stake) + ' on ' + p.name + '. It settles when the game is played.'; msg.hidden = false; btn.textContent = 'Bet placed'; return; }
+      msg.textContent = 'The bet was not placed. ' + (d.error || ''); msg.hidden = false; btn.disabled = false; btn.textContent = 'Place bet';
+    } catch (e) { msg.textContent = 'The bet was not placed. CapSpace did not answer.'; msg.hidden = false; btn.disabled = false; btn.textContent = 'Place bet'; }
+  });
+  var buttons = document.querySelectorAll('[data-bet]'); if (!buttons.length) return;
+  fetch('/fantasy/api/sportsbook').then(function (r) { return r.json(); }).then(function (d) {
+    book = d; var byId = {}; (d.games || []).forEach(function (g) { byId[g.game_id] = g; });
+    buttons.forEach(function (b) {
+      var g = byId[b.dataset.bet]; if (!g) return;
+      b.hidden = false;
+      b.addEventListener('click', function () {
+        game = g; market = 'ml'; side = 'a'; $('slip-title').textContent = g.awayName + ' at ' + g.homeName; paint();
+        history.pushState({ slip: true }, ''); slip.showModal();
+      });
+    });
+  }).catch(function () {});
+})();
+</script>
+{% endblock %}
 {% block content %}
 {# Filter values, carried through every day link (left out at their default). #}
 {% set lg = selected_league if selected_league != 'all' else none %}
@@ -60,7 +139,8 @@
         {%- endif -%}
       </span>
       {% if g.played %}<a href="{{ url_for('game_detail', game_id=g.id) }}" class="si-score{{ '' if won else ' si-lo' }}"{% if loop.first %} aria-label="Box score, {{ g.away_name }} {{ g.away_score }}, {{ g.home_name }} {{ g.home_score }}"{% endif %}>{{ g[side ~ '_score'] }}</a>
-      {% elif loop.first %}<button class="si-bn sim-one-btn" data-game-id="{{ g.id }}" style="grid-row:span 2;align-self:center">Sim game</button>{% endif %}
+      {% elif loop.first %}<button class="si-bn si-sm sim-one-btn" data-game-id="{{ g.id }}">Sim game</button>
+      {% else %}<button class="si-bn si-sm si-bet" data-bet="{{ g.id }}" hidden>Bet on this game</button>{% endif %}
       {% endfor %}
     </div>
     {% endfor %}
@@ -123,5 +203,84 @@ document.querySelectorAll('.sim-one-btn').forEach(btn => {
     }
   });
 });
+</script>
+
+<dialog class="si-slip" id="bet-slip" aria-labelledby="slip-title">
+  <form method="dialog" class="si-stack" style="gap:10px">
+    <div class="si-head"><h2 id="slip-title"></h2><button class="si-bn si-ic si-end" value="cancel" aria-label="Close bet slip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="si-seg" role="group" aria-label="Market" style="justify-self:start">
+      <button type="button" data-market="ml" aria-pressed="true">Winner</button>
+      <button type="button" data-market="total" aria-pressed="false">Total runs</button>
+    </div>
+    <div class="si-pick" role="group" aria-label="Selection"><button type="button" data-side="a" aria-pressed="true"></button><button type="button" data-side="b" aria-pressed="false"></button></div>
+    <label class="si-row">Stake<input class="si-in" id="slip-stake" inputmode="numeric" value="50" style="width:96px;text-align:right;font-weight:600"></label>
+    <div class="si-row"><span id="slip-pays-label">Pays</span><b id="slip-pays"></b></div>
+    <div class="si-row"><span>Balance</span><b id="slip-balance"></b></div>
+    <p id="slip-msg" class="si-m" role="status" style="margin:0" hidden></p>
+    <button type="button" class="si-bn si-go" id="slip-place" style="height:40px;justify-content:center">Place bet</button>
+    <button class="si-bn" value="cancel" style="height:40px;justify-content:center">Cancel</button>
+    <a href="/fantasy/" class="si-lk">Open CapSpace</a>
+  </form>
+</dialog>
+<script>
+/* Bet slip for one game. Prices and the balance come from CapSpace. The slip
+   opens over Results and closes with Cancel, Escape or Back, so the reader
+   stays on the same day. A bet is sent only by Place bet. */
+(function () {
+  var slip = document.getElementById('bet-slip'); if (!slip || !slip.showModal) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+  var price = function (o) { return (o > 0 ? '+' : '\u2212') + Math.abs(o); };
+  var book = null, game = null, market = 'ml', side = 'a';
+  var sides = slip.querySelectorAll('[data-side]'), markets = slip.querySelectorAll('[data-market]');
+  function pick() {
+    if (market === 'ml') return side === 'a' ? { key: 'away', name: game.awayName, odds: game.ml_away } : { key: 'home', name: game.homeName, odds: game.ml_home };
+    return side === 'a' ? { key: 'over', name: 'Over ' + game.total, odds: game.over_odds } : { key: 'under', name: 'Under ' + game.total, odds: game.under_odds };
+  }
+  function paint() {
+    var a = market === 'ml' ? [game.awayName, game.ml_away] : ['Over ' + game.total, game.over_odds];
+    var b = market === 'ml' ? [game.homeName, game.ml_home] : ['Under ' + game.total, game.under_odds];
+    sides[0].innerHTML = '<b>' + a[0] + '</b>' + price(a[1]); sides[1].innerHTML = '<b>' + b[0] + '</b>' + price(b[1]);
+    sides.forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.side === side ? 'true' : 'false'); });
+    markets.forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.market === market ? 'true' : 'false'); });
+    var p = pick(), stake = parseInt($('slip-stake').value.replace(/[^0-9]/g, ''), 10) || 0;
+    var win = p.odds > 0 ? stake * p.odds / 100 : stake * 100 / Math.abs(p.odds);
+    $('slip-pays-label').textContent = market === 'ml' ? 'Pays if the ' + p.name + ' win' : 'Pays if the total is ' + p.name.toLowerCase();
+    $('slip-pays').textContent = money(stake + win);
+    $('slip-balance').textContent = money(book.bankroll);
+    var btn = $('slip-place'), msg = $('slip-msg'); msg.hidden = true; btn.disabled = false; btn.textContent = 'Place bet';
+    if (book.bankroll <= 0) { btn.disabled = true; btn.textContent = 'Set up a wallet in CapSpace first'; }
+    else if (stake <= 0) { btn.disabled = true; btn.textContent = 'Enter a stake'; }
+    else if (stake > book.bankroll) { btn.disabled = true; btn.textContent = 'Stake is more than your balance'; }
+  }
+  function close() { if (slip.open) slip.close(); }
+  slip.addEventListener('close', function () { if (history.state && history.state.slip) history.back(); });
+  window.addEventListener('popstate', close);
+  markets.forEach(function (x) { x.addEventListener('click', function () { market = x.dataset.market; side = 'a'; paint(); }); });
+  sides.forEach(function (x) { x.addEventListener('click', function () { side = x.dataset.side; paint(); }); });
+  $('slip-stake').addEventListener('input', paint);
+  $('slip-place').addEventListener('click', async function () {
+    var p = pick(), stake = parseInt($('slip-stake').value.replace(/[^0-9]/g, ''), 10) || 0, btn = this, msg = $('slip-msg');
+    btn.disabled = true; btn.textContent = 'Placing the bet';
+    try {
+      var r = await fetch('/fantasy/api/sportsbook/bet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game_id: game.game_id, market: market, side: p.key, stake: stake }) });
+      var d = await r.json();
+      if (d.ok) { book.bankroll = d.bankroll; $('slip-balance').textContent = money(d.bankroll); msg.textContent = 'Bet placed: ' + money(stake) + ' on ' + p.name + '. It settles when the game is played.'; msg.hidden = false; btn.textContent = 'Bet placed'; return; }
+      msg.textContent = 'The bet was not placed. ' + (d.error || ''); msg.hidden = false; btn.disabled = false; btn.textContent = 'Place bet';
+    } catch (e) { msg.textContent = 'The bet was not placed. CapSpace did not answer.'; msg.hidden = false; btn.disabled = false; btn.textContent = 'Place bet'; }
+  });
+  var buttons = document.querySelectorAll('[data-bet]'); if (!buttons.length) return;
+  fetch('/fantasy/api/sportsbook').then(function (r) { return r.json(); }).then(function (d) {
+    book = d; var byId = {}; (d.games || []).forEach(function (g) { byId[g.game_id] = g; });
+    buttons.forEach(function (b) {
+      var g = byId[b.dataset.bet]; if (!g) return;
+      b.hidden = false;
+      b.addEventListener('click', function () {
+        game = g; market = 'ml'; side = 'a'; $('slip-title').textContent = g.awayName + ' at ' + g.homeName; paint();
+        history.pushState({ slip: true }, ''); slip.showModal();
+      });
+    });
+  }).catch(function () {});
+})();
 </script>
 {% endblock %}

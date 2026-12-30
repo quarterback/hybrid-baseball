@@ -131,6 +131,24 @@ footer.si-foot{background:none;border:0;text-align:left;margin:0}
 .si-links a,.si-lkb{font:500 14px/20px var(--si-font);color:var(--si-muted);background:none;border:0;padding:0;cursor:pointer}
 .si-links a:hover,.si-lkb:hover{color:var(--si-ink)}
 .si-ls td{height:36px}
+.si-side{display:grid;gap:2px;align-content:start;position:sticky;top:8px}
+.si-side a{min-height:28px;display:flex;align-items:center;padding:2px 10px;margin-left:-10px;border-radius:8px;color:var(--si-muted);font-weight:500}
+.si-side a:hover{background:var(--si-raised);color:var(--si-ink);text-decoration:none}
+.si-side a.on{background:var(--si-ash);color:var(--si-ink);font-weight:600}
+.si-side-h{font:500 12px/16px var(--si-font);color:var(--si-muted);padding:10px 0 2px}
+.si-side-h:first-child{padding-top:0}
+/* Long tables scroll inside the page with their header row in view. */
+.si-main .table-responsive,.si-main :is(.dense,.panel,.panel-body):has(>table){max-height:calc(100vh - 150px);overflow:auto}
+.si-main .table-responsive thead th,.si-main :is(.dense,.panel,.panel-body):has(>table) thead th{position:sticky;top:0;z-index:2}
+.si-sm{height:26px;padding:0 10px;font-size:12px}
+.si-bet{border-color:transparent;color:var(--si-mauve-press);text-decoration:underline;text-underline-offset:3px;padding:0}
+.si-bet:hover{background:none}
+.si-slip{width:340px;max-width:calc(100vw - 32px);border:0;border-radius:12px;padding:16px;box-shadow:0 0 0 1px var(--si-line),0 12px 32px rgba(20,26,18,.16);color:var(--si-ink);font:400 14px/20px var(--si-font)}
+.si-slip::backdrop{background:rgba(20,26,18,.28)}
+.si-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.si-pick button{height:52px;border:1px solid var(--si-control);border-radius:8px;background:var(--si-ground);display:grid;place-content:center;justify-items:center;font:400 14px/20px var(--si-font);color:var(--si-ink);cursor:pointer}
+.si-pick button[aria-pressed=true]{background:var(--si-mauve);border-color:var(--si-mauve);color:#fff}
+.si-row{display:flex;justify-content:space-between;align-items:center;min-height:32px;margin:0}
 /* ---- tables ---- */
 .si-t{width:100%;border-collapse:collapse}
 .si-t th{font:500 12px/16px var(--si-font);color:var(--si-muted);text-align:left;height:24px;padding:0 0 0 12px;white-space:nowrap;border:0;background:none}
@@ -200,6 +218,7 @@ body h4{margin-bottom:4px}
 @media(max-width:1023px){
   .si-c8,.si-c10,.si-c2{grid-column:span 12}.si-c4{grid-column:span 6}.si-o2{display:none}
   .si-more{grid-template-columns:repeat(2,max-content)}
+  .si-side{display:flex;overflow-x:auto;white-space:nowrap;position:static;gap:4px}.si-side a{margin:0}.si-side-h{padding:6px 4px 0 12px}
 }
 @media(max-width:767px){
   :root{--si-margin:16px}
@@ -210,6 +229,8 @@ body h4{margin-bottom:4px}
   .si-t td{height:40px}
   .si-games{grid-template-columns:1fr}.si-game{grid-template-columns:1fr auto}.si-note{display:none!important}
   .si-day{min-width:96px}
+  .si-main :is(.dense,.panel,.panel-body,.tab-pane,.stat-tiles){overflow-x:auto;max-width:100%}
+  .si-slip{margin:auto 0 0;width:100vw;max-width:100vw;border-radius:16px 16px 0 0}
   .si-bot{display:flex;position:fixed;left:0;right:0;bottom:0;height:60px;background:var(--si-ground);box-shadow:0 -1px 0 var(--si-line);z-index:1030}
   .si-bot>a,.si-bot>.dropup{flex:1;display:grid;place-items:center;font:500 12px/16px var(--si-font);color:var(--si-muted)}
   .si-bot>.dropup>a{color:inherit;width:100%;height:100%;display:grid;place-items:center}

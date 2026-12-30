@@ -289,3 +289,19 @@
 })();
 </script>
 {% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='si/groups.js') }}"></script>
+<script>
+siGroups({blocks: '.tune-group', title: '.panel-title', label: 'Setting groups'});
+/* The filter searches every group, so all groups show while it has text. */
+(function () {
+  var f = document.getElementById('tune-search'); if (!f) return;
+  var shown = null;
+  f.addEventListener('input', function () {
+    var wraps = document.querySelectorAll('.si-c10 > div');
+    if (f.value && !shown) { shown = []; wraps.forEach(function (w) { shown.push(w.hidden); w.hidden = false; }); }
+    else if (!f.value && shown) { wraps.forEach(function (w, i) { w.hidden = shown[i]; }); shown = null; }
+  });
+})();
+</script>
+{% endblock %}
