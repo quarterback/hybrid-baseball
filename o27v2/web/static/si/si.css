@@ -351,3 +351,19 @@ body.st .btn[data-variant=outline]:hover,body.st .btn[data-variant=ghost]:hover{
   .st-panel.narrow{align-self:stretch;flex:0 0 auto}
   .st-setups,.st-saves{max-height:50vh}
 }
+
+/* ---- Sim stage (templates/base.html) -------------------------------------
+   The whole window while a long sim runs: a ballpark picture that changes as
+   the sim moves on, the date it has reached, and a bar. */
+.si-stage{position:fixed;inset:0;z-index:200;background:#141a12;color:#fff}
+.si-stage[hidden]{display:none}
+.si-stage-pic{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .9s ease}
+.si-stage-pic.on{opacity:1}
+.si-stage-shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,16,11,.92),rgba(12,16,11,.2) 52%,rgba(12,16,11,.12))}
+.si-stage-text{position:absolute;left:56px;right:56px;bottom:52px}
+.si-stage-text b{display:block;font:400 44px/50px var(--si-brand-font)}
+.si-stage-text span{display:block;min-height:26px;margin-top:8px;font:400 20px/26px var(--si-menu-font);color:rgba(255,255,255,.86)}
+.si-stage-text i{display:block;margin-top:20px;width:min(520px,100%);height:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
+.si-stage-text u{display:block;height:100%;width:0;background:var(--si-mauve);transition:width .4s ease}
+@media (prefers-reduced-motion:reduce){.si-stage-pic,.si-stage-text u{transition:none}}
+@media (max-width:860px){.si-stage-text{left:20px;right:20px;bottom:28px}.si-stage-text b{font-size:30px;line-height:36px}}

@@ -262,6 +262,13 @@ def _start_screen_when_no_save():
 
 
 @app.context_processor
+def inject_sim_art():
+    """Pictures a long sim cycles through (base.html's sim stage). The same
+    ballpark pictures as the start screen."""
+    return {"sim_art": list(_START_ROTATION) + [_BUSY_ART]}
+
+
+@app.context_processor
 def inject_currency_rates():
     return {"currency_rates": currency.rates_for_js()}
 
