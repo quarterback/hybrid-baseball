@@ -66,7 +66,13 @@
   <div class="si-head si-player-heading">
     <h1>{% if player.country %}<span class="player-flag" title="{{ player.country }}">{{ player.country | flag }}</span> {% endif %}{{ player.name }}</h1>
     <table class="si-scout" aria-label="Scouting ratings">
-      <thead><tr><th></th><th scope="col">Overall</th><th scope="col">{{ scouting.role }}</th><th scope="col">Fielding</th></tr></thead>
+      {% set best = scouting['values'].best_position %}
+      {% set different = not player.is_pitcher and best != player.position %}
+      <thead><tr><th></th>
+        <th scope="col">Overall{% if different %} <small>{{ 'as Joker' if best == 'J' else 'at ' ~ best }}</small>{% endif %}</th>
+        <th scope="col">{{ scouting.role }}</th>
+        <th scope="col">Fielding{% if different %} <small>at {{ player.position }}</small>{% endif %}</th>
+      </tr></thead>
       <tbody>
       {% for column in ('current', 'potential') %}
         <tr><th scope="row">{{ column|capitalize }}</th>

@@ -28,7 +28,7 @@ from o27.engine.game import run_game
 from o27.engine.prob import ProbabilisticProvider
 from o27.render.render import Renderer
 
-from o27v2 import db
+from o27v2 import db, positions, ratings
 import o27v2.config as v2cfg
 from o27v2 import scout as _scout
 from o27v2 import streaks as _streaks
@@ -213,8 +213,8 @@ def _team_defense_components(lineup: list, roster: list[dict]) -> tuple[float, f
     weighted_sum = 0.0
     weight_sum   = 0.0
     for player in lineup:
-        pos = pos_by_id.get(player.player_id, "")
-        if pos in ("DH", "P"):
+        pos = getattr(player, "game_position", "") or pos_by_id.get(player.player_id, "")
+        if pos == "P" or pos in ratings.OFFENSE_ONLY:
             continue   # DH and starting pitchers don't contribute to fielding
         w = _defense.positional_weight(pos)
         weighted_sum += w * _defense.position_defense_rating(player, pos)
@@ -504,13 +504,8 @@ def _db_team_to_engine(
     """
     Convert a DB team row + player rows into an O27 engine Team object.
 
-    Task #65 changes:
-      - roster:  ALL active healthy players (34: 12 fielders + 3 DH + 19 P).
-      - lineup:  8 starting fielders + today's SP + 3 DH = 12 batters.
-      - Today's SP is the highest-Stamina active arm that did NOT pitch in
-        the last few sim days (`recently_used_pitcher_ids`). No rotation
-        index is used — role is derived live from current attributes so
-        aging arms naturally drift out of the rotation.
+    Start eight fielders and the steering arm. Keep tactical jokers separate.
+    Position assignments live only on the engine players for this game.
 
     `recently_used_pitcher_ids` is a set of DB player_ids who appeared in
     the previous ~4 sim days; supply via the caller. None / empty is
@@ -662,15 +657,11 @@ def _db_team_to_engine(
         # Joker detection: the new substitution-economy model tags
         # roster_slot="joker" on the 3 explicitly-drafted jokers per
         # team. Fall back to the legacy is_joker flag for old DB rows.
-        is_joker_player = (
-            p.get("roster_slot") == "joker"
-            or bool(p.get("is_joker"))
-        )
-        if is_joker_player:
+        if ratings.is_joker(p):
             jokers.append(player)
         elif player.is_pitcher:
             pitchers.append(player)
-        elif p.get("position") == "DH":
+        elif p.get("position") in ratings.OFFENSE_ONLY:
             # Legacy bat-first slot (pre-substitution-economy DBs).
             # New leagues won't see any of these — DH is now the
             # joker role and is filtered above.
@@ -704,91 +695,39 @@ def _db_team_to_engine(
                 todays_sp = [_pool.pop(0)]
                 break
 
-    # Sort by composite hitting talent so the 8 starters are genuinely the
-    # best available bats, not whoever was inserted into the DB first.
-    fielders.sort(key=_bat_score, reverse=True)
-    # Cap fielders at the canonical 8 starting positions; remaining ones
-    # are bench depth that lives in the roster but does not bat. Cap DHs
-    # at 3 batting slots so the lineup stays at 12 (8 fielders + SP + 3 DH)
-    # for engine compatibility.
-    starting_fielders = list(fielders[:8])
-    bench_fielders = list(fielders[8:])
+    # Choose players AND positions together. Use the stored tools here, before
+    # the engine's streak and home-field adjustments. A trade or injury changes
+    # the available pool without rewriting anyone's permanent position.
+    from o27 import config as _ecfg
+    pp = bool(team_row.get("power_play_enabled") or _ecfg.POWER_PLAY_ENABLED)
+    by_id = {int(f.player_id): f for f in fielders}
+    available = [p for p in players if int(p["id"]) in by_id]
 
-    # Position-coverage floor: a half-inning must put the full nine in the
-    # batting order (eight fielders + the pitcher) so the lineup card covers
-    # every defensive position. If the active fielder pool came up short — a
-    # position drained by injuries with no reserve, or a league with no
-    # joker/DH pool to borrow from — force it up to eight from the WIDEST
-    # available body pool: leftover bench bats, then the joker/DH pool, then a
-    # spare arm. _assign_game_positions then spreads the eight across the
-    # canonical slots, so no position is ever left unmanned at first pitch. It
-    # does not matter who covers the bag — an empty field position is not
-    # allowed. Normally a no-op (rosters carry plenty of fielders).
-    if len(starting_fielders) < 8:
+    def select(resting=()):
+        candidates = [p for p in available if int(p["id"]) not in resting]
+        plan = positions.assign(candidates, power_play=pp)
+        for f in fielders:
+            f.game_position = ""
+        for slot, pid in plan:
+            by_id[pid].game_position = slot
+        return [by_id[pid] for _, pid in plan]
+
+    thin = len(fielders) < 8
+    starting_fielders = list(fielders) if thin else select()
+    bench_fielders = [f for f in fielders if f not in starting_fielders]
+    if thin:
         spare_arms = [p for p in pitchers if p not in todays_sp]
         _topup_to_eight(starting_fielders, bench_fielders, jokers, dhs, spare_arms)
 
-    # Phase 5e/5f: habit-bench pass. Fires BEFORE the rest-day pass so
-    # a cold-cup starter can be swapped for a hot-cup bench fielder of
-    # comparable skill before the manager's rest-day logic considers
-    # the new lineup. Capped at one swap per game.
-    #
-    # Threshold sensitivity scales with `mgr_bench_usage`:
-    #   usage = 0.0 (old-school skipper) — only fires on extreme
-    #     slumps (cup ≤ 0.15), and the bench fielder must be a clear
-    #     upgrade (cup at least +0.40 above the starter's).
-    #   usage = 0.5 (default) — fires on cup ≤ 0.30, requires a
-    #     +0.30 cup gap. Same as the original Phase 5f thresholds.
-    #   usage = 1.0 (analytics-forward) — fires on cup ≤ 0.45,
-    #     requires only a +0.20 cup gap.
-    #
-    # Skill tolerance stays flat at 6 _bat_score grade-points across
-    # all managers — every skipper agrees not to swap a stud for a
-    # scrub. The "how easily I bench" question is the right knob.
-    bench_usage = float(team_row.get("mgr_bench_usage") or 0.5)
-    _HABIT_BENCH_CUP_THRESHOLD = 0.15 + bench_usage * 0.30   # 0.15 .. 0.45
-    _HABIT_BENCH_CUP_DELTA     = 0.40 - bench_usage * 0.20   # 0.40 .. 0.20
-    _HABIT_BENCH_SKILL_TOLERANCE = 6.0   # _bat_score grade points
-
-    def _try_habit_bench():
-        if not bench_fielders:
-            return
-        # Walk starters slump-first so the worst cup gets the swap if
-        # only one is available.
-        starters_by_cup = sorted(
-            list(enumerate(starting_fielders)),
-            key=lambda iv: float(getattr(iv[1], "habit_cup", 0.5)),
-        )
-        for idx, starter in starters_by_cup:
-            starter_cup = float(getattr(starter, "habit_cup", 0.5))
-            if starter_cup >= _HABIT_BENCH_CUP_THRESHOLD:
-                return  # remaining starters all have healthy cups
-            starter_score = _bat_score(starter)
-            candidates = [
-                pl for pl in bench_fielders
-                if abs(_bat_score(pl) - starter_score) <= _HABIT_BENCH_SKILL_TOLERANCE
-                and float(getattr(pl, "habit_cup", 0.5)) >= starter_cup + _HABIT_BENCH_CUP_DELTA
-            ]
-            if not candidates:
-                continue
-            # Hottest cup among comparable bench guys.
-            replacement = max(candidates,
-                              key=lambda pl: float(getattr(pl, "habit_cup", 0.5)))
-            starting_fielders[idx] = replacement
-            bench_fielders.remove(replacement)
-            bench_fielders.append(starter)
-            return  # one swap per game
-    _try_habit_bench()
-
     # Rest-day pass: rotate UT bench bats in for regulars based on the
     # manager's bench_usage tendency, age, position (catchers rest more),
-    # and consecutive starts (compounds after 5 days). Capped at 2 rests
-    # per game so we don't get a half-bench lineup. RNG is seeded from
+    # and consecutive starts (compounds after 5 days). Cap at 2 or 3
+    # depending on bench depth. RNG is seeded from
     # game_date + team_id so the decision is reproducible game-to-game
     # and doesn't depend on the sim-time clock.
     if game_date and bench_fielders and position_workload is not None:
         import random as _r
-        seed_key = hash((game_date, str(team_role), team_row.get("id", 0))) & 0x7FFFFFFF
+        seed_key = f"{game_date}:{team_row.get('id', team_role)}"
         rest_rng = _r.Random(seed_key)
         bench_usage = float(team_row.get("mgr_bench_usage") or 0.5)
 
@@ -802,7 +741,7 @@ def _db_team_to_engine(
             # them indirectly via the original players list.
             db_row = next((p for p in players if int(p["id"]) == db_id), None) if db_id else None
             age = int((db_row or {}).get("age") or 27)
-            pos = (db_row or {}).get("position") or ""
+            pos = sf.game_position
 
             # Base rate doubled (0.06 → 0.12) so bench players see meaningful
             # rotation (~1 planned rest per game at default bench_usage).
@@ -834,51 +773,7 @@ def _db_team_to_engine(
                 will_rest.append(sf)
 
         if will_rest:
-            # Pull bench bats by skill (highest first); position-specific
-            # backup is a follow-up — for now we trust the UT pool to be
-            # generally usable across the board.
-            bench_sorted = sorted(
-                bench_fielders,
-                key=lambda pl: -float(getattr(pl, "skill", 0.5) or 0.5),
-            )
-            for i, rested in enumerate(will_rest):
-                if i >= len(bench_sorted):
-                    break
-                idx = starting_fielders.index(rested)
-                starting_fielders[idx] = bench_sorted[i]
-
-    # Bench-starvation guard: if a bench fielder has no starts at all in
-    # the lookback window (absent from position_workload) and a current
-    # starter has 5+ consecutive starts, force one rotation so every
-    # active player accumulates at least some game stats over a season.
-    if position_workload is not None and fielders:
-        starting_set = {p.player_id for p in starting_fielders}
-        live_bench = [p for p in fielders if p.player_id not in starting_set]
-        starved = [
-            p for p in live_bench
-            if engine_to_db_id.get(p.player_id) not in position_workload
-        ]
-        if starved:
-            long_starters = sorted(
-                starting_fielders,
-                key=lambda _p: -position_workload.get(
-                    engine_to_db_id.get(_p.player_id), {}
-                ).get("consecutive_starts", 0),
-            )
-            for rested_sf in long_starters:
-                consecutive_sf = position_workload.get(
-                    engine_to_db_id.get(rested_sf.player_id), {}
-                ).get("consecutive_starts", 0)
-                if consecutive_sf < 5:
-                    break  # remaining starters all recently rested
-                best_starved = max(starved, key=_bat_score)
-                # Tolerance: 12 bat_score pts — don't bench a clear star
-                # for a replacement-level starved player.
-                if _bat_score(best_starved) < _bat_score(rested_sf) - 12:
-                    continue
-                idx = starting_fielders.index(rested_sf)
-                starting_fielders[idx] = best_starved
-                break
+            starting_fielders = select({int(f.player_id) for f in will_rest})
 
     # Stamp a per-game rest-pressure scalar on each starting fielder so the
     # engine manager can give a worn or cold regular the back third off in a
@@ -893,14 +788,8 @@ def _db_team_to_engine(
             sf.rest_pressure = max(0.0, min(
                 1.0, 0.6 * min(1.0, consec / 10.0) + 0.4 * (1.0 - cup)))
 
-    # Stamp per-game fielding positions BEFORE building the lineup.
-    # The 3 jokers (drafted explicitly via roster_slot="joker") are
-    # the team's tactical pinch-hit pool — they live in jokers_available
-    # and are NOT in the batting order. _assign_game_positions stamps
-    # them with game_position="J" via the dhs arg (with no roster_slot
-    # tag in legacy DB rows, dhs falls back to the per-game DH pool).
-    _assign_game_positions(starting_fielders, todays_sp,
-                           jokers if jokers else dhs)
+    if thin:
+        _assign_game_positions(starting_fielders, todays_sp, jokers or dhs)
     # Hard guarantee: all nine positions manned (eight fielders + pitcher).
     # Normally a no-op; force-corrects any residual hole so no game is ever
     # played with an empty position.
@@ -910,7 +799,10 @@ def _db_team_to_engine(
     # If a legacy DB row leaves jokers empty, fall back to picking the
     # 3 best bats from the DH/bench pool — same behavior as before.
     if not jokers:
-        legacy_bench_pool = list(dhs) + list(fielders[8:])
+        legacy_bench_pool = list(dhs) + [
+            f for f in fielders if f not in starting_fielders
+            and not (pp and "N" in _defense.eligible_positions(f))
+        ]
         jokers = _pick_jokers(legacy_bench_pool, n=3)
     for j in jokers:
         j.game_position = "J"
@@ -924,7 +816,6 @@ def _db_team_to_engine(
     # (mgr_flip_aggression at/over the bar), build a "valley" order that reads
     # well in both directions instead of the standard best-to-worst order. This
     # is the manager "building his lineup with the flip in mind."
-    from o27 import config as _ecfg
     _rule_on = (bool(team_row.get("cricket_order_enabled"))
                 or bool(getattr(_ecfg, "CRICKET_BATTING_ORDER_ENABLED", False)))
     _flip_agg = float(team_row.get("mgr_flip_aggression") or 0.5)
@@ -990,10 +881,9 @@ def _db_team_to_engine(
     # seeded before this axis fall back to neutral 0.5.
     team.mgr_flip_aggression      = float(team_row.get("mgr_flip_aggression") or 0.5)
     # Stamp the catcher's arm rating on the Team for SB-success scaling.
-    pos_by_id = {str(r["id"]): str(r.get("position") or "") for r in players}
     catcher_arm = 0.5
     for player in lineup:
-        if pos_by_id.get(player.player_id, "") == "C":
+        if player.game_position == "C":
             catcher_arm = float(getattr(player, "arm", 0.5) or 0.5)
             break
     team.catcher_arm = catcher_arm

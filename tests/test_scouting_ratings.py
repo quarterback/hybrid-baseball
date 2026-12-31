@@ -44,7 +44,13 @@ def test_extreme_catcher_and_balanced_curve():
     assert v["overall"] == pytest.approx(v["off"] + v["defense"])
     glove = pool.grade(hitter(10000, 47, position="C", defense=95, defense_catcher=95,
                               arm=95, game_calling=95))
-    assert glove["overall"]["current"] >= 4
+    # Joker defense is worth zero. Midrank can move across a star boundary
+    # as that reference population changes, so compare the same bat at C.
+    average_glove = pool.grade(hitter(10001, 47, position="C"))
+    assert glove["fielding"]["current"] == 6
+    assert glove["overall"]["percentile"] > average_glove["overall"]["percentile"] + 15
+    assert pool.grade(hitter(10002, 50, position="C", defense=95, defense_catcher=95,
+                             arm=95, game_calling=95))["overall"]["current"] >= 4
     assert glove["primary"]["current"] < glove["overall"]["current"]
 
 
@@ -143,3 +149,13 @@ def test_card_directory_comparison_and_exports(client):
         assert "| Overall | 6 | 6 |" in md
     for url in ("/players?kind=ratings&q=Catcher", "/compare?ids=1,3", "/free-agents"):
         assert "Overall · Current · 6 of 6 stars" in client.get(url).get_data(as_text=True)
+
+
+def test_card_names_both_positions_when_they_differ(client):
+    db.execute("""UPDATE players SET defense=20, defense_catcher=20, game_calling=20,
+                  arm=20, defense_infield=95, role_field_pos='SS' WHERE id=1""")
+    page = client.get("/player/1").get_data(as_text=True)
+    assert "Overall <small>at SS" in page and "Fielding <small>at C" in page
+    db.execute("UPDATE players SET is_joker=1 WHERE id=1")
+    page = client.get("/player/1").get_data(as_text=True)
+    assert "Overall <small>as Joker" in page and "Fielding <small>at C" in page

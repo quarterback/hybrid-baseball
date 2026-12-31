@@ -186,6 +186,9 @@ def _has_appeared(state: GameState, p: Player) -> bool:
 def _is_eligible(state: GameState, team: Team, p: Player) -> bool:
     if p.player_id in getattr(team, "substituted_out", set()):
         return False
+    if (getattr(p, "game_position", "") in ("J", "DH")
+            or getattr(p, "roster_slot", "") == "joker"):
+        return False
     # A pitcher who has already taken the mound can't be pulled in to field.
     if getattr(p, "is_pitcher", False) and _has_appeared(state, p):
         return False
@@ -213,6 +216,7 @@ def find_nickel(state: GameState, team: Team) -> Optional[str]:
     back to the full roster so the pool is never empty for a thin bench.
     """
     on_field = {p.player_id for p in getattr(team, "lineup", [])}
+    on_field.update(p.player_id for p in getattr(team, "field_replacements", {}).values())
     pool = list(getattr(team, "bench", []) or [])
     if not pool:
         pool = [p for p in getattr(team, "roster", []) if p.player_id not in on_field]
@@ -227,6 +231,8 @@ def find_nickel(state: GameState, team: Team) -> Optional[str]:
         if not _is_eligible(state, team, p):
             continue
         positions = _positions_for(p)
+        if NICKEL_FIELD_POS in positions and not getattr(p, "is_pitcher", False):
+            return p.player_id
         score = float(getattr(p, "arm", 0.5) or 0.5) + _nickel_field_grade(p, positions)
         if getattr(p, "is_pitcher", False):
             if score > best_pitch_score:
