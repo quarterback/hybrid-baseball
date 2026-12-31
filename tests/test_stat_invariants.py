@@ -459,38 +459,26 @@ def test_invariant_5_w_bound(played_game_ids):
 # ---------------------------------------------------------------------------
 
 def test_invariant_6_pa_identity(played_game_ids):
-    """pa == ab + bb + hbp on every batter row.
-
-    SF/SH aren't persisted on game_batter_stats yet (sacrifice events
-    fall through the renderer's leftover-out path and don't credit a
-    batter PA at all, so they don't break this identity — they leak as
-    a separate counted-vs-recorded mismatch tracked by other invariants).
-
-    Any deviation is either a real engine bug (AB > PA) or a stat path
-    that increments PA without crediting the matching AB/BB/HBP.
-    """
+    """Each PA ends in an AB, walk, HBP, sacrifice or catcher interference."""
     extra, params = _game_filter_clause("bs")
     rows = db.fetchall(
         f"""SELECT bs.game_id, bs.team_id, bs.player_id, bs.phase,
-                   bs.pa, bs.ab, bs.bb, bs.hbp, bs.sh
+                   bs.pa, bs.ab, bs.bb, bs.hbp, bs.sh, bs.ci
               FROM game_batter_stats bs
               JOIN games g ON g.id = bs.game_id
              WHERE g.played = 1{extra}""",
         params,
     )
-    # PA == AB + BB + HBP + SH. A successful sacrifice bunt (sh) is a plate
-    # appearance but not an at-bat, so it's the fourth term of the identity now
-    # that sh is persisted (it used to be silently dropped).
     bad = [
         r for r in rows
         if (r["pa"] or 0) != ((r["ab"] or 0) + (r["bb"] or 0)
-                              + (r["hbp"] or 0) + (r["sh"] or 0))
+                              + (r["hbp"] or 0) + (r["sh"] or 0) + (r["ci"] or 0))
     ]
     assert not bad, (
-        f"PA != AB+BB+HBP+SH on {len(bad)} batter rows; first 5: "
+        f"PA != AB+BB+HBP+SH+CI on {len(bad)} batter rows; first 5: "
         + "; ".join(
             f"game={r['game_id']} pid={r['player_id']} phase={r['phase']} "
-            f"PA={r['pa']} AB={r['ab']} BB={r['bb']} HBP={r['hbp']} SH={r['sh']}"
+            f"PA={r['pa']} AB={r['ab']} BB={r['bb']} HBP={r['hbp']} SH={r['sh']} CI={r['ci']}"
             for r in bad[:5]
         )
     )
@@ -706,8 +694,8 @@ def test_invariant_9_walk_back_runs_le_faced(played_game_ids):
 
 def test_invariant_10_tto_buckets_reconcile(played_game_ids):
     """Times-through-the-order buckets must reconcile with the headline
-    counters: per pitcher row, bf_tto1+2+3 == batters_faced (every PA ticks
-    exactly one look bucket) and k_tto1+2+3 == k (every strikeout ticks one).
+    counters. Each new PA ticks one look bucket. Recovered historical bunts
+    have unknown matchup order and count separately. Each K ticks one bucket.
     Guards the whole TTO accumulation → SpellRecord → DB pipeline.
 
     Legacy rows written before the TTO buckets existed carry all-zero tto
@@ -720,7 +708,8 @@ def test_invariant_10_tto_buckets_reconcile(played_game_ids):
         f"""SELECT ps.player_id, ps.game_id,
                    COALESCE(ps.batters_faced, 0) AS bf,
                    COALESCE(ps.k, 0) AS k,
-                   COALESCE(ps.bf_tto1,0)+COALESCE(ps.bf_tto2,0)+COALESCE(ps.bf_tto3,0) AS bf_tto,
+                   COALESCE(ps.bf_tto1,0)+COALESCE(ps.bf_tto2,0)+COALESCE(ps.bf_tto3,0)
+                     +COALESCE(ps.bf_unclassified,0) AS bf_tto,
                    COALESCE(ps.k_tto1,0) +COALESCE(ps.k_tto2,0) +COALESCE(ps.k_tto3,0)  AS k_tto
               FROM {_PSTATS_DEDUP_SQL} ps
               JOIN games g ON g.id = ps.game_id
@@ -907,3 +896,29 @@ def test_invariant_12_rrr_3o_chase(played_game_ids):
         f"RRR/3O chase invariant failed on {len(bad)} games; first 5: "
         + "; ".join(bad[:5])
     )
+
+
+def test_batting_matches_opposing_pitching_by_phase(played_game_ids):
+    """Reconcile each team and phase, including a stay that ends a game at zero BF."""
+    extra, params = _game_filter_clause()
+    bad = db.fetchall(
+        f"""WITH ledger AS (
+            SELECT game_id, team_id, phase, pa, hits, runs, hr, bb, k, hbp
+              FROM game_batter_stats
+            UNION ALL
+            SELECT ps.game_id,
+                   CASE WHEN ps.team_id=g.home_team_id THEN g.away_team_id
+                        ELSE g.home_team_id END,
+                   ps.phase, -batters_faced, -hits_allowed, -runs_allowed,
+                   -hr_allowed, -bb, -k, -hbp_allowed
+              FROM game_pitcher_stats ps JOIN games g ON g.id=ps.game_id
+        )
+        SELECT game_id, team_id, phase, SUM(pa) AS delta_pa, SUM(hits) AS delta_h,
+               SUM(runs) AS delta_r, SUM(hr) AS delta_hr, SUM(bb) AS delta_bb,
+               SUM(k) AS delta_k, SUM(hbp) AS delta_hbp
+          FROM ledger WHERE game_id IN (SELECT id FROM games WHERE played=1){extra}
+         GROUP BY game_id, team_id, phase
+        HAVING delta_pa OR delta_h OR delta_r OR delta_hr OR delta_bb OR delta_k OR delta_hbp""",
+        params,
+    )
+    assert not bad, f"Batting minus opposing pitching differs on {len(bad)} lines: {bad[:5]}"

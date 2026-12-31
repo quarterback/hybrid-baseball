@@ -955,44 +955,41 @@ def _gb(leader: dict, team: dict) -> str:
     return f"{diff:.1f}"
 
 
-# Dedup subquery: collapse duplicate (player_id, game_id) rows in
-# game_pitcher_stats (Task #57 audit — pre-#58 the engine could re-insert a
-# pitcher's line if they appeared in multiple half-innings, inflating BF/K/G).
-# We pick ONE real row per (game_id, player_id) — the row with the most outs,
-# breaking ties by lowest rowid (earliest appearance). This avoids the
-# "Frankenstein" totals you get from MAX-per-column, which can mix maxima from
-# different duplicate rows and overstate stats. Task #58 will add a UNIQUE
-# constraint on (player_id, game_id, phase) so this subquery becomes a no-op.
 def _pstats_dedup_sql(inner_where: str = "") -> str:
-    """Per-game-appearance pitcher rows, deduped to one row per (game, player)
-    by best outs. `inner_where` scopes the underlying rows — e.g. regular
-    season vs postseason — without touching the dedup logic."""
+    """Keep one legacy row per phase, then total every phase of the outing."""
+    counters = """
+        batters_faced outs_recorded hits_allowed runs_allowed er bb k hr_allowed
+        pitches hbp_allowed unearned_runs sb_allowed cs_caught fo_induced
+        er_arc1 er_arc2 er_arc3 k_arc1 k_arc2 k_arc3 fo_arc1 fo_arc2 fo_arc3
+        bf_arc1 bf_arc2 bf_arc3 k_tto1 k_tto2 k_tto3 fo_tto1 fo_tto2 fo_tto3
+        bf_tto1 bf_tto2 bf_tto3 bf_unclassified singles_allowed doubles_allowed
+        triples_allowed wb_faced wb_runs ir_inherited ir_scored terminal_outs
+        quality_finish lead_entries lead_held
+    """.split()
+    sums = ", ".join(f"SUM({col}) AS {col}" for col in counters)
+    # Keep repertoire fields from the longest spell. A pitch percentage
+    # cannot be summed, and old saves lack the raw pitch-type counts.
     return f"""(
-    SELECT game_id, player_id, team_id, batters_faced, outs_recorded,
-           hits_allowed, runs_allowed, er, bb, k, hr_allowed, pitches,
-           hbp_allowed, unearned_runs, sb_allowed, cs_caught, fo_induced,
-           er_arc1, er_arc2, er_arc3,
-           k_arc1,  k_arc2,  k_arc3,
-           fo_arc1, fo_arc2, fo_arc3,
-           bf_arc1, bf_arc2, bf_arc3,
-           k_tto1,  k_tto2,  k_tto3,
-           fo_tto1, fo_tto2, fo_tto3,
-           bf_tto1, bf_tto2, bf_tto3,
-           is_starter,
-           singles_allowed, doubles_allowed, triples_allowed,
-           fastball_pct, breaking_pct, offspeed_pct, primary_pitch,
-           wb_faced, wb_runs, ir_inherited, ir_scored,
-           terminal_outs, quality_finish, lead_entries, lead_held
-    FROM (
-        SELECT *,
-               ROW_NUMBER() OVER (
-                   PARTITION BY game_id, player_id
-                   ORDER BY outs_recorded DESC, rowid ASC
-               ) AS _rn
-        FROM game_pitcher_stats {inner_where}
-    )
-    WHERE _rn = 1
-)"""
+        SELECT game_id, player_id, team_id, {sums}, MAX(is_starter) AS is_starter,
+               MAX(CASE WHEN appearance_rank = 1 THEN fastball_pct END) AS fastball_pct,
+               MAX(CASE WHEN appearance_rank = 1 THEN breaking_pct END) AS breaking_pct,
+               MAX(CASE WHEN appearance_rank = 1 THEN offspeed_pct END) AS offspeed_pct,
+               MAX(CASE WHEN appearance_rank = 1 THEN primary_pitch END) AS primary_pitch
+        FROM (
+            SELECT *,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY game_id, player_id, phase
+                       ORDER BY outs_recorded DESC, id
+                   ) AS phase_rank,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY game_id, player_id
+                       ORDER BY outs_recorded DESC, id
+                   ) AS appearance_rank
+            FROM game_pitcher_stats {inner_where}
+        )
+        WHERE phase_rank = 1
+        GROUP BY game_id, player_id, team_id
+    )"""
 
 
 # All games — used only by per-game views (box scores), which must show a
@@ -1548,7 +1545,7 @@ def _game_finisher(game: dict) -> tuple[int | None, int]:
 # annotation field name in the renderer matches the DB column except the
 # extra-base hits, which the renderer keys as doubles/triples.
 _SEASON_ANNOT_FIELDS = ("doubles", "triples", "hr", "sb", "cs", "e",
-                        "hbp", "gidp", "gitp")
+                        "hbp", "ci", "bunt_hits", "gidp", "gitp")
 
 
 def _season_xbh_through(team_id: int, game_date: str,
@@ -1617,7 +1614,9 @@ def _attach_decisions(games: list[dict]) -> None:
         by_team_game.setdefault((r["game_id"], r["team_id"]), []).append(dict(r))
         name_by_id[r["player_id"]] = r["player_name"]
 
-    season_wl = _pitcher_wl_map()
+    # Results cards show the record as of the selected day.
+    latest = max(finals, key=lambda g: (g["game_date"], g["id"]))
+    season_wl = _pitcher_wl_map(through_game=latest)
     to_map = _terminal_outs_map()
 
     def _last(name: str) -> str:
@@ -1730,7 +1729,13 @@ def _attach_team_records(games: list[dict], as_of_date: str | None) -> None:
         g["home_record"] = _rec(g["home_team_id"], g.get("played"))
 
 
-def _qualifying_thresholds(games_played: int) -> tuple[int, int]:
+def _games_per_team(games_played: int, league: str | None = None) -> int:
+    sql = "SELECT COUNT(*) as n FROM teams"
+    count = db.fetchone(sql + " WHERE league = ?", (league,)) if league else db.fetchone(sql)
+    return max(1, (games_played * 2) // (count["n"] or 2))
+
+
+def _qualifying_thresholds(games_played: int, league: str | None = None) -> tuple[int, int]:
     """MLB-style qualifying minimums: 3.1 PA per team-game for batting,
     1 IP (3 outs) per team-game for pitching, with a small absolute floor
     so the leaderboards aren't empty in the first week of a season.
@@ -1739,9 +1744,7 @@ def _qualifying_thresholds(games_played: int) -> tuple[int, int]:
     views agree on who qualifies — otherwise a 5-PA hitter at .800 leads
     one but not the other.
     """
-    num_teams_row = db.fetchone("SELECT COUNT(*) as n FROM teams")
-    num_teams = (num_teams_row["n"] if num_teams_row else 0) or 2
-    games_per_team = max(1, (games_played * 2) // num_teams)
+    games_per_team = _games_per_team(games_played, league)
     min_pa   = max(5, int(round(3.1 * games_per_team)))
     min_outs = max(5, 3 * games_per_team)
     return min_pa, min_outs
@@ -2075,7 +2078,7 @@ def _aggregate_batter_rows(
         b["xo"] = b_xo
 
 
-_LINEAR_WEIGHTS_CACHE: dict | None = None
+_LINEAR_WEIGHTS_CACHE: tuple[str, dict] | None = None
 
 
 def _linear_weights() -> dict:
@@ -2088,10 +2091,13 @@ def _linear_weights() -> dict:
     constants.
     """
     global _LINEAR_WEIGHTS_CACHE
-    if _LINEAR_WEIGHTS_CACHE is None:
+    path = _req_cache("weights_db", db._resolve_path)
+    cached = _LINEAR_WEIGHTS_CACHE
+    if cached is None or cached[0] != path:
         from o27v2.analytics.linear_weights import derive_linear_weights
-        _LINEAR_WEIGHTS_CACHE = derive_linear_weights()
-    return _LINEAR_WEIGHTS_CACHE
+        cached = (path, derive_linear_weights())
+        _LINEAR_WEIGHTS_CACHE = cached
+    return cached[1]
 
 
 def invalidate_linear_weights() -> None:
@@ -4095,7 +4101,7 @@ def game_detail(game_id: int):
            JOIN players p ON pa.batter_id = p.id
            WHERE pa.game_id = ?
              AND pa.exit_velocity IS NOT NULL
-           ORDER BY pa.ab_seq, pa.swing_idx""",
+           ORDER BY pa.id""",
         (game_id,),
     )
 
@@ -4178,7 +4184,8 @@ def game_detail(game_id: int):
     _BAT_NUM = ("pa", "ab", "runs", "hits", "doubles", "triples",
                 "hr", "rbi", "bb", "k", "stays", "outs_recorded",
                 "hbp", "sb", "cs", "fo", "multi_hit_abs", "stay_rbi",
-                "stay_hits", "gidp", "gitp", "roe", "po", "e", "sh")
+                "stay_hits", "gidp", "gitp", "roe", "po", "e", "sh",
+                "ci", "bunt_hits", "sqz", "sqz_rbi")
     _PIT_NUM = ("batters_faced", "outs_recorded", "hits_allowed",
                 "runs_allowed", "er", "bb", "k", "hr_allowed", "pitches",
                 "hbp_allowed", "unearned_runs",
@@ -4187,7 +4194,7 @@ def game_detail(game_id: int):
                 "k_arc1",  "k_arc2",  "k_arc3",
                 "fo_arc1", "fo_arc2", "fo_arc3",
                 "bf_arc1", "bf_arc2", "bf_arc3",
-                "ir_inherited", "ir_scored",
+                "wb_faced", "wb_runs", "ir_inherited", "ir_scored",
                 "is_starter")
 
     def _dedup_by_player_phase(rows: list, num_fields: tuple) -> list:
@@ -4317,7 +4324,9 @@ def game_detail(game_id: int):
               away_pitching_by_phase, home_pitching_by_phase):
         all_phases.update(d.keys())
     phases = sorted(all_phases)
-    si_rounds = max(0, max(phases) if phases else 0)
+    from .box_score import extra_rounds, seconds_phases, played_seconds
+    si_rounds = extra_rounds(game)
+    returns = seconds_phases(game, phases)
 
     # Line score: runs/hits/outs per phase, plus team errors-committed.
     # Errors are stored per-player in game_batter_stats.e (player as a
@@ -4357,7 +4366,9 @@ def game_detail(game_id: int):
     for r in team_phase_outs_rows:
         if (r["unattributed_outs"] or 0) <= 0:
             continue
-        phase_label = "Regulation" if r["phase"] == 0 else f"SI Round {r['phase']}"
+        phase = r["phase"]
+        phase_label = ("Regulation" if not phase else "Declared Seconds"
+                       if phase <= returns else f"SI Round {phase - returns}")
         notes.append({
             "team":  team_name_by_id.get(r["team_id"], "?"),
             "phase": r["phase"],
@@ -4409,7 +4420,7 @@ def game_detail(game_id: int):
            FROM game_pa_log pa
            JOIN players p ON pa.pitcher_id = p.id
            WHERE pa.game_id = ? AND pa.hit_type IN ('hr','home_run')
-           ORDER BY pa.ab_seq, pa.swing_idx""",
+           ORDER BY pa.id""",
         (game_id,),
     ):
         full = (row["pitcher_name"] or "").strip()
@@ -4454,7 +4465,7 @@ def game_detail(game_id: int):
         chase_rows = db.fetchall(
             """SELECT outs_after, score_diff_after FROM game_pa_log
                WHERE game_id = ? AND phase = 0 AND team_id = ?
-               ORDER BY ab_seq, swing_idx""",
+               ORDER BY id""",
             (game_id, chaser_team_id),
         )
         rrr_summary = compute_chase_rrr(chase_rows, first_team_final)
@@ -4524,22 +4535,30 @@ def game_detail(game_id: int):
     except Exception:
         luck_ledger = None
 
-    # Runs by three out group, from the scoring log. Runs the log does not
-    # place in outs 1 to 27 (super innings) go in an Extra column.
-    groups = {"away": [0] * 9, "home": [0] * 9, "away_extra": 0, "home_extra": 0, "extra": False}
+    # Keep returns separate. Their local out count starts at zero, so
+    # treating them as regulation would put late runs in the first column.
+    groups = {"seconds": bool(returns), "extra": bool(si_rounds)}
+    for side, line in (("away", away_line), ("home", home_line)):
+        groups[side] = [0] * 9
+        groups[side + "_sec"] = sum(line["runs"].get(p, 0) for p in range(1, returns + 1))
+        groups[side + "_extra"] = sum(v for p, v in line["runs"].items() if p > returns)
+        if returns == 1 and not played_seconds(game, side, line):
+            groups[side + "_sec"] = "–"
     if game["played"]:
         pv = ph = 0
         for ev in db.fetchall(
-            "SELECT outs_before, visitors_score, home_score FROM game_scoring_events "
+            "SELECT half, outs_before, visitors_score, home_score FROM game_scoring_events "
             "WHERE game_id = ? ORDER BY seq", (game_id,)):
             i = (ev["outs_before"] or 0) // 3
             dv, dh = (ev["visitors_score"] or 0) - pv, (ev["home_score"] or 0) - ph
             pv, ph = ev["visitors_score"] or 0, ev["home_score"] or 0
-            if i < 9:
-                groups["away"][i] += max(dv, 0); groups["home"][i] += max(dh, 0)
-        groups["away_extra"] = (game["away_score"] or 0) - sum(groups["away"])
-        groups["home_extra"] = (game["home_score"] or 0) - sum(groups["home"])
-        groups["extra"] = bool(groups["away_extra"] or groups["home_extra"])
+            if ev["half"] in ("top", "bottom") and i < 9:
+                groups["away"][i] += max(dv, 0)
+                groups["home"][i] += max(dh, 0)
+        for side, line in (("away", away_line), ("home", home_line)):
+            if sum(groups[side]) != line["runs"].get(0, 0):
+                # Lite saves have no scoring log. Never invent extra runs.
+                groups[side] = ["–"] * 9
 
     return _serve(
         "game.html",
@@ -4808,25 +4827,27 @@ def game_detail_export(game_id: int):
 
     away_b = db.fetchall(
         """SELECT bs.*, p.name as player_name,
-                  CASE WHEN p.is_joker = 1 THEN 'J' ELSE p.position END as position
+                  COALESCE(NULLIF(bs.game_position, ''),
+                           CASE WHEN p.is_joker = 1 THEN 'J' ELSE p.position END) as position
            FROM game_batter_stats bs JOIN players p ON bs.player_id = p.id
-           WHERE bs.game_id = ? AND bs.team_id = ?""",
+           WHERE bs.game_id = ? AND bs.team_id = ? ORDER BY bs.phase, bs.id""",
         (game_id, game["away_team_id"]))
     home_b = db.fetchall(
         """SELECT bs.*, p.name as player_name,
-                  CASE WHEN p.is_joker = 1 THEN 'J' ELSE p.position END as position
+                  COALESCE(NULLIF(bs.game_position, ''),
+                           CASE WHEN p.is_joker = 1 THEN 'J' ELSE p.position END) as position
            FROM game_batter_stats bs JOIN players p ON bs.player_id = p.id
-           WHERE bs.game_id = ? AND bs.team_id = ?""",
+           WHERE bs.game_id = ? AND bs.team_id = ? ORDER BY bs.phase, bs.id""",
         (game_id, game["home_team_id"]))
     away_p = db.fetchall(
         """SELECT ps.*, p.name as player_name
            FROM game_pitcher_stats ps JOIN players p ON ps.player_id = p.id
-           WHERE ps.game_id = ? AND ps.team_id = ?""",
+           WHERE ps.game_id = ? AND ps.team_id = ? ORDER BY ps.phase, ps.id""",
         (game_id, game["away_team_id"]))
     home_p = db.fetchall(
         """SELECT ps.*, p.name as player_name
            FROM game_pitcher_stats ps JOIN players p ON ps.player_id = p.id
-           WHERE ps.game_id = ? AND ps.team_id = ?""",
+           WHERE ps.game_id = ? AND ps.team_id = ? ORDER BY ps.phase, ps.id""",
         (game_id, game["home_team_id"]))
 
     # Consolidate per-player across phases. Same shape as game_detail's
@@ -4834,7 +4855,8 @@ def game_detail_export(game_id: int):
     _BAT_NUM = ("pa", "ab", "runs", "hits", "doubles", "triples", "hr",
                 "rbi", "bb", "k", "stays", "outs_recorded", "hbp", "sb",
                 "cs", "fo", "multi_hit_abs", "stay_rbi", "stay_hits",
-                "roe", "po", "e", "gidp", "gitp", "sh")
+                "roe", "po", "e", "gidp", "gitp", "sh",
+                "ci", "bunt_hits", "sqz", "sqz_rbi")
     _PIT_NUM = ("batters_faced", "outs_recorded", "hits_allowed",
                 "runs_allowed", "er", "bb", "k", "hr_allowed", "pitches",
                 "hbp_allowed", "unearned_runs", "sb_allowed", "cs_caught",
@@ -4843,7 +4865,7 @@ def game_detail_export(game_id: int):
                 "k_arc1",  "k_arc2",  "k_arc3",
                 "fo_arc1", "fo_arc2", "fo_arc3",
                 "bf_arc1", "bf_arc2", "bf_arc3",
-                "ir_inherited", "ir_scored", "is_starter")
+                "wb_faced", "wb_runs", "ir_inherited", "ir_scored", "is_starter")
 
     def _consolidate(rows, num_fields):
         merged: dict[int, dict] = {}
@@ -4891,7 +4913,7 @@ def game_detail_export(game_id: int):
     phases = sorted(phases_set)
 
     def _line(b_rows):
-        runs = {p: 0 for p in phases}
+        runs = {}
         hits = {p: 0 for p in phases}
         errs = {p: 0 for p in phases}
         for r in b_rows:
@@ -4913,7 +4935,7 @@ def game_detail_export(game_id: int):
            FROM game_pa_log pa
            JOIN players p ON pa.pitcher_id = p.id
            WHERE pa.game_id = ? AND pa.hit_type IN ('hr','home_run')
-           ORDER BY pa.ab_seq, pa.swing_idx""",
+           ORDER BY pa.id""",
         (game_id,),
     ):
         full = (row["pitcher_name"] or "").strip()
@@ -5061,82 +5083,7 @@ def standings_export():
 
 @app.route("/leaders/export.md")
 def leaders_export():
-    """Reuse the leaders() route's data prep."""
-    games_played = db.fetchone("SELECT COUNT(*) as n FROM games WHERE played = 1")["n"]
-    if games_played == 0:
-        return _md_response("# Leaders\n\n_No games played yet._\n")
-    num_teams = db.fetchone("SELECT COUNT(*) as n FROM teams")["n"] or 2
-    games_per_team = max(1, (games_played * 2) // num_teams)
-    min_pa   = max(3, games_per_team)
-    min_outs = max(3, games_per_team)
-    baselines = _league_baselines()
-
-    batting = db.fetchall(
-        """SELECT p.id as player_id, p.name as player_name, p.position,
-                  p.defense as defense, p.arm as arm,
-                  p.defense_infield as defense_infield,
-                  p.defense_outfield as defense_outfield,
-                  p.defense_catcher as defense_catcher,
-                  t.id as team_id, t.abbrev as team_abbrev,
-                  SUM(bs.pa) as pa, SUM(bs.ab) as ab, SUM(bs.hits) as h,
-                  SUM(bs.doubles) as d2, SUM(bs.triples) as d3, SUM(bs.hr) as hr,
-                  SUM(bs.runs) as r, SUM(bs.rbi) as rbi,
-                  SUM(bs.bb) as bb, SUM(bs.k) as k,
-                  COALESCE(SUM(bs.hbp),0) as hbp,
-                  COALESCE(SUM(bs.sb),0)  as sb,
-                  COALESCE(SUM(bs.cs),0)  as cs,
-                  COALESCE(SUM(bs.fo),0)  as fo,
-                  COALESCE(SUM(bs.stays),0) as stays,
-                  COALESCE(SUM(bs.multi_hit_abs),0) as mhab,
-                  COALESCE(SUM(bs.stay_rbi),0)     as stay_rbi,
-                  COALESCE(SUM(bs.stay_hits),0)    as stay_hits,
-                  COALESCE(SUM(bs.c2_strand_out),0)    as c2_strand_out,
-                  COALESCE(SUM(bs.roe),0) as roe,
-                  COALESCE(SUM(bs.po),0)  as po,
-                  COALESCE(SUM(bs.e),0)   as e
-           FROM (SELECT * FROM game_batter_stats WHERE COALESCE(is_playoff,0) = 0) bs
-           JOIN players p ON bs.player_id = p.id
-           JOIN teams   t ON bs.team_id = t.id
-           GROUP BY p.id
-           HAVING SUM(bs.pa) >= ?""", (min_pa,))
-    _aggregate_batter_rows(batting, baselines=baselines)
-
-    pitching = db.fetchall(
-        f"""SELECT p.id as player_id, p.name as player_name,
-                  p.pitcher_skill as r_stuff, p.command as r_command,
-                  p.movement as r_movement, p.stamina as r_stamina,
-                  t.abbrev as team_abbrev, t.id as team_id,
-                  COUNT(ps.game_id) as g,
-                  SUM(ps.batters_faced)  as bf,
-                  SUM(ps.outs_recorded)  as outs,
-                  SUM(ps.hits_allowed)   as h,
-                  SUM(ps.runs_allowed)   as r,
-                  SUM(ps.er)             as er,
-                  SUM(ps.bb)             as bb,
-                  SUM(ps.k)              as k,
-                  SUM(ps.hr_allowed)     as hr_allowed,
-                  SUM(ps.wb_faced)       as wb_faced,
-                  SUM(ps.wb_runs)        as wb_runs,
-                  COALESCE(SUM(ps.hbp_allowed),0) as hbp_allowed,
-                  COALESCE(SUM(ps.unearned_runs),0) as unearned_runs,
-                  COALESCE(SUM(ps.fo_induced),0) as fo_induced,
-                  COALESCE(SUM(ps.pitches),0) as pitches,
-                  COALESCE(SUM(ps.er_arc1),0) as er_arc1, COALESCE(SUM(ps.er_arc2),0) as er_arc2, COALESCE(SUM(ps.er_arc3),0) as er_arc3,
-                  COALESCE(SUM(ps.k_arc1),0) as k_arc1, COALESCE(SUM(ps.k_arc2),0) as k_arc2, COALESCE(SUM(ps.k_arc3),0) as k_arc3,
-                  COALESCE(SUM(ps.fo_arc1),0) as fo_arc1, COALESCE(SUM(ps.fo_arc2),0) as fo_arc2, COALESCE(SUM(ps.fo_arc3),0) as fo_arc3,
-                  COALESCE(SUM(ps.bf_arc1),0) as bf_arc1, COALESCE(SUM(ps.bf_arc2),0) as bf_arc2, COALESCE(SUM(ps.bf_arc3),0) as bf_arc3,
-                  COALESCE(SUM(ps.is_starter),0) as gs
-           FROM {_REG_PSTATS_DEDUP_SQL} ps
-           JOIN players p ON ps.player_id = p.id
-           JOIN teams   t ON ps.team_id = t.id
-           GROUP BY p.id
-           HAVING SUM(ps.outs_recorded) >= ?""", (min_outs,))
-    _aggregate_pitcher_rows(pitching, _pitcher_wl_map(), baselines=baselines)
-
-    return _md_response(text_export.export_leaders(
-        [dict(r) for r in batting],
-        [dict(r) for r in pitching],
-    ))
+    return _leaders_view(markdown=True)
 
 
 @app.route("/team/<int:team_id>/export.md")
@@ -5730,12 +5677,8 @@ def _batter_game_score(
 ) -> float:
     """O27 single-game batter score (bGSc).
 
-    Hitter analogue of the pitcher Game Score: a single-number summary
-    of a batter's day, clamped to [0, 100], anchored so a 1-for-4 with
-    no other production sits near 50. Weights echo wOBA's structure
-    (singles ~0.95, doubles 1.30, triples 1.70, HR 2.05 in run terms)
-    but the result is a 0–100 readout rather than a rate stat. RBI and
-    Runs reward integration with the offense; K penalizes empty outs.
+    Keep the full score so high-scoring games retain their rank.
+    A 1-for-4 with no other production scores 48.
     """
     singles = max(0.0, h - d2 - d3 - hr)
     score = (
@@ -5750,8 +5693,6 @@ def _batter_game_score(
         - 1.5  * k
         - 2.0  * (pa - h - bb)   # outs in the box (rough; PA−H−BB)
     )
-    if score < 0:   return 0.0
-    if score > 100: return 100.0
     return float(score)
 
 
@@ -5922,6 +5863,10 @@ def help_page():
 @app.route("/leaders")
 @_html_cache
 def leaders():
+    return _leaders_view(markdown=False)
+
+
+def _leaders_view(*, markdown: bool):
     # In a multi-league independent universe each league is its own
     # statistical environment, so leaderboards + rate baselines are scoped
     # to one league. Single-league/non-independent configs => no filter.
@@ -5941,6 +5886,8 @@ def leaders():
         games_played = db.fetchone(
             "SELECT COUNT(*) as n FROM games WHERE played = 1")["n"]
     if games_played == 0:
+        if markdown:
+            return _md_response("# Leaders\n\n_No games played yet._\n")
         return _serve("leaders.html",
                                games_played=0, batting=[], pitching=[],
                                min_pa=0, min_outs=0,
@@ -5950,7 +5897,7 @@ def leaders():
     # MLB rule of thumb: 3.1 PA/team-game for batting, 1 IP/team-game for
     # pitching. Same threshold as the dashboard widget so the two views
     # don't disagree on who qualifies.
-    min_pa, min_outs = _qualifying_thresholds(games_played)
+    min_pa, min_outs = _qualifying_thresholds(games_played, selected_league)
 
     batting = db.fetchall(
         f"""SELECT p.id as player_id, p.name as player_name, p.position,
@@ -5959,8 +5906,9 @@ def leaders():
                   p.defense_infield as defense_infield,
                   p.defense_outfield as defense_outfield,
                   p.defense_catcher as defense_catcher,
-                  t.abbrev as team_abbrev, t.id as team_id,
-                  COUNT(bs.game_id) as g,
+                  COALESCE(club.abbrev, MIN(t.abbrev)) as team_abbrev,
+                  COALESCE(club.id, MIN(t.id)) as team_id,
+                  COUNT(DISTINCT bs.game_id) as g,
                   SUM(bs.pa) as pa, SUM(bs.ab) as ab, SUM(bs.hits) as h,
                   SUM(bs.doubles) as d2, SUM(bs.triples) as d3, SUM(bs.hr) as hr,
                   SUM(bs.runs) as r, SUM(bs.rbi) as rbi,
@@ -6002,6 +5950,7 @@ def leaders():
            FROM (SELECT * FROM game_batter_stats WHERE COALESCE(is_playoff,0) = 0) bs
            JOIN players p ON bs.player_id = p.id
            JOIN teams   t ON bs.team_id = t.id
+           LEFT JOIN teams club ON club.id = p.team_id
            {lg_where}
            GROUP BY p.id
            HAVING SUM(bs.pa) >= ?""",
@@ -6071,8 +6020,9 @@ def leaders():
         f"""SELECT p.id as player_id, p.name as player_name,
                   p.pitcher_skill as r_stuff, p.command as r_command,
                   p.movement as r_movement, p.stamina as r_stamina,
-                  t.abbrev as team_abbrev, t.id as team_id,
-                  COUNT(ps.game_id) as g,
+                  COALESCE(club.abbrev, MIN(t.abbrev)) as team_abbrev,
+                  COALESCE(club.id, MIN(t.id)) as team_id,
+                  COUNT(DISTINCT ps.game_id) as g,
                   SUM(ps.batters_faced)  as bf,
                   SUM(ps.outs_recorded)  as outs,
                   SUM(ps.hits_allowed)   as h,
@@ -6110,6 +6060,7 @@ def leaders():
            FROM {_REG_PSTATS_DEDUP_SQL} ps
            JOIN players p ON ps.player_id = p.id
            JOIN teams   t ON ps.team_id = t.id
+           LEFT JOIN teams club ON club.id = p.team_id
            {lg_where}
            GROUP BY p.id
            HAVING SUM(ps.outs_recorded) >= ?""",
@@ -6147,16 +6098,15 @@ def leaders():
     # Fielding leaders are sourced from a dedicated query because PO/E are
     # credited to the player who made the play (potentially a pitcher with
     # zero PA), so the PA-qualified batting set would exclude them. We
-    # qualify on total chances (PO + E) instead — a single great or terrible
+    # qualify on total chances (PO + A + E) instead — a single great or terrible
     # play can't top the board.
-    num_teams_row = db.fetchone("SELECT COUNT(*) as n FROM teams")
-    num_teams = (num_teams_row["n"] if num_teams_row else 0) or 2
-    games_per_team = max(1, (games_played * 2) // num_teams)
+    games_per_team = _games_per_team(games_played, selected_league)
     min_chances = max(3, games_per_team)
     fielding = db.fetchall(
         f"""SELECT p.id as player_id, p.name as player_name, p.position,
-                  t.abbrev as team_abbrev, t.id as team_id,
-                  COUNT(bs.game_id) as g,
+                  COALESCE(club.abbrev, MIN(t.abbrev)) as team_abbrev,
+                  COALESCE(club.id, MIN(t.id)) as team_id,
+                  COUNT(DISTINCT bs.game_id) as g,
                   COALESCE(SUM(bs.po),0) as po,
                   COALESCE(SUM(bs.a),0)  as a,
                   COALESCE(SUM(bs.e),0)  as e,
@@ -6164,6 +6114,7 @@ def leaders():
            FROM (SELECT * FROM game_batter_stats WHERE COALESCE(is_playoff,0) = 0) bs
            JOIN players p ON bs.player_id = p.id
            JOIN teams   t ON bs.team_id = t.id
+           LEFT JOIN teams club ON club.id = p.team_id
            {lg_where}
            GROUP BY p.id
            HAVING (COALESCE(SUM(bs.po),0) + COALESCE(SUM(bs.a),0) + COALESCE(SUM(bs.e),0)) > 0""",
@@ -6184,6 +6135,8 @@ def leaders():
         else:
             f["rf"] = None
     fielding_qual = [f for f in fielding if f["chances"] >= min_chances]
+    # Stable secondary sort for tied fielding percentages on both surfaces.
+    fielding_qual.sort(key=lambda f: -f["chances"])
 
     salaries = db.fetchall(
         f"""SELECT p.id as player_id, p.name as player_name, p.position,
@@ -6235,6 +6188,12 @@ def leaders():
         p["wpa"]    = w["wpa"]    if w else None
         p["li_avg"] = w["li_avg"] if w else None
         p["gmli"]   = w.get("gmli") if w else None
+    if markdown:
+        return _md_response(text_export.export_leaders(
+            batting, pitching, fielding, fielding_qual,
+            min_pa=min_pa, min_outs=min_outs, min_chances=min_chances,
+        ))
+
     # Top-WPA narrative rows: stamp player + game labels so the
     # template doesn't need a second lookup pass.
     pname_map = {
@@ -7255,8 +7214,7 @@ def player_detail(player_id: int):
         bt_totals["li_avg"] = wb["li_avg"] if wb else None
     if pt_totals is not None:
         wp = wpa_data["by_pitcher"].get(player_id)
-        if wp:
-            pt_totals["gmli"] = wp.get("gmli")
+        pt_totals["gmli"] = wp.get("gmli") if wp else None
         pt_totals["wpa"]    = wp["wpa"]    if wp else None
         pt_totals["li_avg"] = wp["li_avg"] if wp else None
 

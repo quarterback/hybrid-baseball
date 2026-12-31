@@ -497,6 +497,7 @@ def _apply_event_inner(state: GameState, event: dict) -> list[str]:
     _PITCH_EVENTS = (
         "ball", "called_strike", "swinging_strike",
         "foul", "foul_tip_caught", "ball_in_play", "hit_by_pitch",
+        "sac_bunt", "dropped_third_strike", "catcher_interference",
     )
     if etype in _PITCH_EVENTS:
         state.pitcher_pitches_this_spell += 1
@@ -846,10 +847,13 @@ def _apply_event_inner(state: GameState, event: dict) -> list[str]:
         on1 = b[0] is not None
         single_runner = on1 and b[1] is None and b[2] is None
         runs = 0
+        out_id = bid
         n_outs = 0
 
         if outcome in ("hit", "squeeze_score_hit"):
-            # Bunt single (drag, sac beaten out, or a squeeze also legged out).
+            # The bunt bypasses contact resolution, so credit the single here.
+            state.pitcher_h_this_spell += 1
+            state.bgs(bid)["h"] += 1
             new_bases, runs = wild_pitch_advance(b)
             new_bases[0] = bid                      # batter takes the vacated 1B
             state.bases = new_bases
@@ -873,6 +877,7 @@ def _apply_event_inner(state: GameState, event: dict) -> list[str]:
             # batter safe at 1B, no advancement. Only valid with one runner on
             # 1B; otherwise degrade to a hold (handled by the else clause).
             if single_runner:
+                out_id = b[0]
                 state.bases = [bid, None, None]
                 n_outs = 1
                 label = "Fielder's choice — lead runner out, batter safe"
@@ -882,6 +887,7 @@ def _apply_event_inner(state: GameState, event: dict) -> list[str]:
         elif outcome == "squeeze_miss":
             # Suicide squeeze missed: the runner from 3B is hung out at home.
             # Batter ends up at 1B (the out is the runner's).
+            out_id = b[2] or bid
             new_bases = list(b)
             new_bases[2] = None
             if new_bases[0] is None:
@@ -901,10 +907,8 @@ def _apply_event_inner(state: GameState, event: dict) -> list[str]:
         if runs:
             log += _score_run(state, runs)
         for _ in range(n_outs):
-            log += _record_out(state, bid)
-        state.batting_team.advance_lineup()
-        state.count.reset()
-        state.total_pa_this_half += 1
+            log += _record_out(state, out_id)
+        log += _end_at_bat(state)
         return log
 
     raise ValueError(f"Unknown event type: {etype!r}")

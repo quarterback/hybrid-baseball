@@ -17,10 +17,9 @@ Both tables are built from a single linear scan of every regulation
   - the bucket (bases_before, outs_before)
   - how many runs scored from THIS PA to the end of the half
 
-The half is identified by (game_id, team_id, phase=0). Within a half
-we walk events in (ab_seq, swing_idx) order and accumulate a tail-sum
-of runs_scored; that tail-sum at row N is the future-runs measurement
-for the bucket associated with row N.
+Rows are inserted in play order. ab_seq is local to each batter.
+Use the regulation score and the pre-play margin to count future runs,
+including runs scored on plays absent from the contact log.
 
 Functions return plain dicts so the web layer can JSON-serialise them.
 """
@@ -81,30 +80,58 @@ def _iter_halves(team_ids=None) -> Iterable[list[dict]]:
     chronologically. Halves with NULL state stamps (legacy rows) are
     skipped.
     """
+    # Keep both opponents when filtering. The chase starts with the
+    # other team's regulation score on the board, even after a declaration.
+    totals = {(r["game_id"], r["team_id"]): r["runs"] for r in db.fetchall("""
+        SELECT game_id, team_id, SUM(runs) AS runs FROM game_batter_stats
+        WHERE phase=0 GROUP BY game_id, team_id
+    """)}
     rows = db.fetchall(
         """
-        SELECT game_id, team_id, phase, ab_seq, swing_idx,
-               outs_before, bases_before, score_diff_before,
-               runs_scored
-        FROM game_pa_log
-        WHERE phase = 0 AND outs_before IS NOT NULL"""
-        + _team_in(team_ids, "team_id")
-        + """
-        ORDER BY game_id, team_id, phase, ab_seq, swing_idx
-        """
+        SELECT pa.game_id, pa.team_id, pa.phase, pa.outs_before, pa.bases_before,
+               pa.score_diff_before, pa.runs_scored, g.home_bats_first,
+               g.home_team_id, g.away_team_id
+        FROM game_pa_log pa JOIN games g ON g.id=pa.game_id
+        WHERE pa.phase=0 AND pa.outs_before IS NOT NULL"""
+        + _team_in(team_ids, "pa.team_id")
+        + " ORDER BY pa.game_id, pa.team_id, pa.id"
     )
+
+    def annotate(half):
+        first = half[0]
+        gid, team = first["game_id"], first["team_id"]
+        home = team == first["home_team_id"]
+        opponent = first["away_team_id"] if home else first["home_team_id"]
+        total = totals.get((gid, team))
+        against = 0 if home == bool(first["home_bats_first"]) else totals.get((gid, opponent))
+        # Older logs may lack batting order or a score stamp. For those
+        # rows use the runs recorded on contact from this event onward.
+        tail = 0
+        for event in reversed(half):
+            tail += event["runs_scored"] or 0
+            margin = event["score_diff_before"]
+            future = tail
+            if (total is not None and against is not None and
+                    first["home_bats_first"] is not None and margin is not None):
+                scored = margin + against
+                if 0 <= scored <= total:
+                    future = total - scored
+            event["future_runs"] = future
+        first["half_runs"] = total if total is not None else tail
+        return half
+
     current_key = None
     bucket: list[dict] = []
     for r in rows:
         key = (r["game_id"], r["team_id"], r["phase"])
         if key != current_key:
             if bucket:
-                yield bucket
+                yield annotate(bucket)
             bucket = []
             current_key = key
         bucket.append(r)
     if bucket:
-        yield bucket
+        yield annotate(bucket)
 
 
 def build_re_table(team_ids=None) -> dict:
@@ -140,21 +167,14 @@ def build_re_table(team_ids=None) -> dict:
     total_runs = 0
     for half in _iter_halves(team_ids):
         n_halves += 1
-        # Tail-sum: future_runs[i] = sum of runs_scored[i:]
-        n = len(half)
-        n_events += n
-        future = [0] * (n + 1)
-        for i in range(n - 1, -1, -1):
-            future[i] = future[i + 1] + (half[i]["runs_scored"] or 0)
-        total_runs += future[0]
-
-        for i in range(n):
-            ev = half[i]
+        n_events += len(half)
+        total_runs += half[0]["half_runs"]
+        for ev in half:
             bases = int(ev["bases_before"]) if ev["bases_before"] is not None else 0
             outs  = int(ev["outs_before"])  if ev["outs_before"]  is not None else 0
             bucket = _outs_bucket(outs)
             key = (bases, bucket)
-            fr = future[i]
+            fr = ev["future_runs"]
             sums[key]   += fr
             sumsq[key]  += fr * fr
             counts[key] += 1
@@ -208,14 +228,9 @@ def build_re_by_outs_remaining(team_ids=None) -> dict:
     n_halves = 0
     for half in _iter_halves(team_ids):
         n_halves += 1
-        n = len(half)
-        future = [0] * (n + 1)
-        for i in range(n - 1, -1, -1):
-            future[i] = future[i + 1] + (half[i]["runs_scored"] or 0)
-
-        for i in range(n):
-            outs = int(half[i]["outs_before"] or 0)
-            sums[outs]   += future[i]
+        for ev in half:
+            outs = int(ev["outs_before"] or 0)
+            sums[outs] += ev["future_runs"]
             counts[outs] += 1
 
     curve = []
@@ -237,13 +252,9 @@ def build_re_by_bases(team_ids=None) -> dict:
     counts: dict[int, int]   = defaultdict(int)
 
     for half in _iter_halves(team_ids):
-        n = len(half)
-        future = [0] * (n + 1)
-        for i in range(n - 1, -1, -1):
-            future[i] = future[i + 1] + (half[i]["runs_scored"] or 0)
-        for i in range(n):
-            bases = int(half[i]["bases_before"] or 0)
-            sums[bases]   += future[i]
+        for ev in half:
+            bases = int(ev["bases_before"] or 0)
+            sums[bases] += ev["future_runs"]
             counts[bases] += 1
 
     rows = []

@@ -102,11 +102,10 @@ class Weather:
             "cross":   "Wind cross",
         }[self.wind]
         cloud = {"clear": "Clear", "overcast": "Overcast"}.get(self.cloud, "Clear")
-        bits = [f"{self.fahrenheit()}°F", wind, cloud]
-        if self.precip == "light":
-            bits.append("Light rain")
-        elif self.precip == "heavy":
-            bits.append("Heavy rain")
+        bits = [f"{self.fahrenheit()}°F", wind]
+        if self.precip in ("light", "heavy"):
+            return " · ".join(bits + [self.precip.capitalize() + " rain"])
+        bits.append(cloud)
         if self.humidity == "humid":
             bits.append("Humid")
         elif self.humidity == "dry":
@@ -143,17 +142,12 @@ class Weather:
             "cross":   "wind cross",
         }[self.wind]
         cloud = {"clear": "clear", "overcast": "overcast"}.get(self.cloud, "clear")
-        bits = [f"{self.fahrenheit()}°F", wind, cloud]
-        raining = self.precip in ("light", "heavy")
-        if self.precip == "light":
-            bits.append("light rain")
-        elif self.precip == "heavy":
-            bits.append("heavy rain")
-        if not raining:
-            if self.humidity == "humid":
-                bits.append("humid")
-            elif self.humidity == "dry":
-                bits.append("dry")
+        bits = [f"{self.fahrenheit()}°F", wind]
+        if self.precip in ("light", "heavy"):
+            return ", ".join(bits + [self.precip + " rain"]) + "."
+        bits.append(cloud)
+        if self.humidity in ("humid", "dry"):
+            bits.append(self.humidity)
         return ", ".join(bits) + "."
 
 

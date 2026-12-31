@@ -26,10 +26,7 @@ Layout (top to bottom):
   Footer (weather, seed)
   ===== rule =====
 
-W/L heuristic (data-model-clean — no new column):
-  W = winning team's last pitcher (final pitcher of record proxy).
-  L = losing team's pitcher with the most runs allowed. Ties broken by
-      appearance order.
+Pitching decisions and phase labels are shared with the game page.
 """
 from __future__ import annotations
 import datetime
@@ -38,9 +35,7 @@ import datetime
 # Fixed column widths. Width changes ripple through every header / row,
 # so any tweak should be checked against a real game.
 _RULE_WIDTH    = 68
-_NAME_FIELD    = 13   # left-padded player name (truncated to FIELD-1 so a
-                      # space always separates name from position).
-                      # 13 fits 'F. Lastname' with up to a 9-char surname.
+_NAME_FIELD    = 13   # Longer surnames use space from the dot leaders.
 _POS_FIELD     = 2    # 2-char lowercase position
 _DOTS_FIELD    = 13   # " ........... " (1 + 11 dots + 1)
 _PRE_NUM       = _NAME_FIELD + _POS_FIELD + _DOTS_FIELD  # 27 cols
@@ -62,8 +57,8 @@ def _short_name(name: str) -> str:
 
     Real-world convention from AP / NYT / USA Today wire box scores:
     first initial, period, space, last word of the surname. Single-token
-    names pass through unchanged. Truncates only if the result still
-    overflows _NAME_FIELD - 1 characters (rare).
+    names pass through unchanged. The row formatter handles
+    width limits. Annotations retain the full surname.
     """
     if not name:
         return ""
@@ -72,14 +67,15 @@ def _short_name(name: str) -> str:
         short = parts[0] if parts else ""
     else:
         short = f"{parts[0][0]}. {parts[-1]}"
-    return short[:_NAME_FIELD - 1]
+    return short
 
 
 def _name_pos(name: str, pos: str) -> str:
     """First 27 cols: 'K. Aviles   3b ........... '."""
-    nm = _short_name(name).ljust(_NAME_FIELD)
+    # Spend dot leaders before truncating a surname.
+    nm = (_short_name(name)[:_PRE_NUM - _POS_FIELD - 3] + " ").ljust(_NAME_FIELD)
     p  = _short_pos(pos)
-    dots = "." * (_DOTS_FIELD - 2)
+    dots = "." * (_PRE_NUM - len(nm) - _POS_FIELD - 2)
     return f"{nm}{p} {dots} "
 
 
@@ -151,29 +147,8 @@ def _title_line(game: dict) -> str:
 
 def _line_score(game: dict, phases: list[int],
                 away_line: dict, home_line: dict) -> list[str]:
-    """Single REG column (regulation only) plus optional SI roundsl
-    plus R/H/E. Phase labels: REG, SI1, SI2, ..."""
-    ph_labels = ["REG" if p == 0 else f"SI{p}" for p in phases]
-    # Header: 18-char team col, then 5-char phase cols, then R/H/E
-    header_left = "".ljust(18)
-    header_phases = "".join(f"{lbl:>5}" for lbl in ph_labels)
-    header_rhe = f"{'R':>5}{'H':>5}{'E':>5}"
-    out = [header_left + header_phases + header_rhe]
-
-    # Line-score row labels use CITY when available (newspaper
-    # convention) — the headline up top carries the mascot.
-    away_label = game.get("away_city") or game.get("away_name") or ""
-    home_label = game.get("home_city") or game.get("home_name") or ""
-    for nm, line in (
-        (away_label, away_line),
-        (home_label, home_line),
-    ):
-        row = nm[:18].ljust(18)
-        for p in phases:
-            row += f"{(line['runs'].get(p, 0)):>5}"
-        row += f"{line['total_r']:>5}{line['total_h']:>5}{line['total_e']:>5}"
-        out.append(row)
-    return out
+    from .box_score import render_line_score
+    return render_line_score(game, phases, away_line, home_line).splitlines()
 
 
 # Batting header / row layout
@@ -302,12 +277,17 @@ def _batting_annotations(
         ("CS",   "cs",   "season_cs"),
         ("E",    "e",    "season_e"),
         ("HBP",  "hbp",  "season_hbp"),
+        ("CI",   "ci",   "season_ci"),
         ("GIDP", "gidp", "season_gidp"),
         ("GITP", "gitp", "season_gitp"),
     ):
         items = _xbh_items(game_field, season_field)
         if items:
             parts.append(f"{label}: " + ", ".join(items) + ".")
+    bunt_hits = [(_short_name(r["player_name"]), r["bunt_hits"])
+                 for r in rows if r.get("bunt_hits")]
+    if bunt_hits:
+        parts.append("Bunt hits: " + _join_names(bunt_hits))
     # Squeeze plays, with the RBI in parens when it drove a run home.
     sqz_items: list[str] = []
     for r in rows:
@@ -398,7 +378,8 @@ def _pitching_block(team_name: str, rows: list[dict],
         pid = r.get("player_id")
         mark = "W" if pid == win_pid else ("L" if pid == lose_pid else "")
         if mark or (finisher_pid is not None and pid == finisher_pid):
-            nm = _decorate(nm, pid, mark)
+            tags = _decorate("", pid, mark)
+            nm = nm[:_PRE_NUM - len(tags)] + tags
 
         bf  = r.get("batters_faced", 0) or 0
         pi  = r.get("pitches", 0) or 0
@@ -477,8 +458,8 @@ def render_box_score(
 ) -> str:
     rule = "=" * _RULE_WIDTH
 
-    si_rounds = max(0, max(phases) if phases else 0)
-    pitch_denom = 27 + 5 * si_rounds
+    from .box_score import extra_rounds, seconds_phases
+    pitch_denom = 27 + 3 * extra_rounds(game)
 
     win_pid, lose_pid = _pick_decisions(
         away_pitching, home_pitching,
@@ -496,6 +477,11 @@ def render_box_score(
     lines.append(rule)
     lines.append("")
     lines.extend(_line_score(game, phases, away_line, home_line))
+    if game.get("home_bats_first") is not None:
+        first = "home" if game["home_bats_first"] else "away"
+        lines.append(f"{game.get(first + '_name') or first.title()} batted first.")
+    if seconds_phases(game, phases):
+        lines.append("SEC = Declared Seconds.")
     lines.append("")
     lines.extend(_batting_block(game.get("away_name", ""), away_batting))
     lines.extend(_batting_annotations(away_batting, hr_off_pitchers))

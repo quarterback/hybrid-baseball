@@ -1063,6 +1063,7 @@ def _extract_batter_stats(renderer: Renderer, team_id: int, players: list[dict],
                 "cs": getattr(bstat, "cs", 0),
                 "fo": getattr(bstat, "fo", 0),
                 "multi_hit_abs": getattr(bstat, "multi_hit_abs", 0),
+                "ci": bstat.ci,
                 "sh": getattr(bstat, "sh", 0),
                 "bunt_att": getattr(bstat, "bunt_att", 0),
                 "bunt_hits": getattr(bstat, "bunt_hits", 0),
@@ -1386,8 +1387,14 @@ def _decorate_pitcher_pitch_mix(renderer, pstats: list[dict]) -> None:
     contribute to hit-type tallies but produce 0.0 mix percentages.
     """
     pa_log = getattr(renderer, "_pa_log", []) or []
-    if not pa_log:
-        return
+    # Bunts have no pitch type or batted-ball physics. Include their hits
+    # without putting them into the contact log or the pitch-mix denominator.
+    from collections import Counter
+    bunt_singles = Counter(
+        (int(e["pitcher_id"]), int(e.get("phase") or 0))
+        for e in getattr(renderer, "_bunt_log", ())
+        if e.get("pitcher_id") is not None and e["outcome"] in ("hit", "squeeze_score_hit")
+    )
 
     # Pitch-type → bucket. Matches the buckets exposed on the player page.
     fb_keys      = {"four_seam", "sinker", "cutter"}
@@ -1416,6 +1423,8 @@ def _decorate_pitcher_pitch_mix(renderer, pstats: list[dict]) -> None:
             "pitch_counts": {},
         })
         ht = entry.get("hit_type") or ""
+        if entry.get("was_stay") and not entry.get("stay_credited"):
+            ht = ""
         # Only true safety hits count toward the H-shape. infield_single
         # is treated as a single.
         if ht in ("single", "infield_single"):
@@ -1439,7 +1448,7 @@ def _decorate_pitcher_pitch_mix(renderer, pstats: list[dict]) -> None:
         key = (int(row["player_id"]), int(row.get("phase", 0)))
         b = agg.get(key)
         if not b:
-            row.setdefault("singles_allowed", 0)
+            row["singles_allowed"] = bunt_singles[key]
             row.setdefault("doubles_allowed", 0)
             row.setdefault("triples_allowed", 0)
             row.setdefault("fastball_pct", 0.0)
@@ -1447,7 +1456,7 @@ def _decorate_pitcher_pitch_mix(renderer, pstats: list[dict]) -> None:
             row.setdefault("offspeed_pct", 0.0)
             row.setdefault("primary_pitch", "")
             continue
-        row["singles_allowed"] = b["singles"]
+        row["singles_allowed"] = b["singles"] + bunt_singles[key]
         row["doubles_allowed"] = b["doubles"]
         row["triples_allowed"] = b["triples"]
         total_typed = max(1, b["any_pitch"])
@@ -2216,7 +2225,7 @@ def _simulate_game_locked(game_id: int, seed: int | None = None,
                    (game_id, team_id, player_id, phase, is_playoff, pa, ab, runs, hits,
                     doubles, triples, hr, rbi, bb, k, stays, outs_recorded,
                     hbp, sb, cs, fo, multi_hit_abs,
-                    sh, bunt_att, bunt_hits, sqz, sqz_rbi,
+                    ci, sh, bunt_att, bunt_hits, sqz, sqz_rbi,
                     stay_rbi, stay_hits, c2_strand_out, walkback_runs,
                     c2_op_1b, c2_adv_1b, c2_op_2b, c2_adv_2b, c2_op_3b, c2_adv_3b,
                     adv_op_1b, adv_adv_1b, adv_op_2b, adv_adv_2b, adv_op_3b, adv_adv_3b,
@@ -2227,7 +2236,7 @@ def _simulate_game_locked(game_id: int, seed: int | None = None,
                     entered_outs,
                     gidp, gitp,
                     roe, po, a, e)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (game_id, r["team_id"], r["player_id"], r["phase"],
                  1 if game.get("is_playoff") else 0,
                  r["pa"], r["ab"], r["runs"], r["hits"], r["doubles"],
@@ -2235,7 +2244,7 @@ def _simulate_game_locked(game_id: int, seed: int | None = None,
                  r["stays"], r.get("outs_recorded", 0),
                  r.get("hbp", 0), r.get("sb", 0), r.get("cs", 0),
                  r.get("fo", 0), r.get("multi_hit_abs", 0),
-                 r.get("sh", 0), r.get("bunt_att", 0), r.get("bunt_hits", 0),
+                 r.get("ci", 0), r.get("sh", 0), r.get("bunt_att", 0), r.get("bunt_hits", 0),
                  r.get("sqz", 0), r.get("sqz_rbi", 0),
                  r.get("stay_rbi", 0), r.get("stay_hits", 0),
                  r.get("c2_strand_out", 0),
@@ -2608,7 +2617,7 @@ def _insert_batter_stats(game_id: int, rows: list[dict]) -> None:
            (game_id, team_id, player_id, pa, ab, runs, hits, doubles, triples,
             hr, rbi, bb, k, stays, outs_recorded,
             hbp, sb, cs, fo, multi_hit_abs,
-            sh, bunt_att, bunt_hits, sqz, sqz_rbi,
+            ci, sh, bunt_att, bunt_hits, sqz, sqz_rbi,
             stay_rbi, stay_hits, c2_strand_out,
             c2_op_1b, c2_adv_1b, c2_op_2b, c2_adv_2b, c2_op_3b, c2_adv_3b,
             adv_op_1b, adv_adv_1b, adv_op_2b, adv_adv_2b, adv_op_3b, adv_adv_3b,
@@ -2616,13 +2625,13 @@ def _insert_batter_stats(game_id: int, rows: list[dict]) -> None:
             risp_pa, risp_ab, risp_h, risp_2b, risp_3b, risp_hr,
             risp_bb, risp_hbp, risp_rbi,
             roe, po, e)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         [(game_id, r["team_id"], r["player_id"], r["pa"], r["ab"], r["runs"],
           r["hits"], r["doubles"], r["triples"], r["hr"], r["rbi"],
           r["bb"], r["k"], r["stays"], r.get("outs_recorded", 0),
           r.get("hbp", 0), r.get("sb", 0), r.get("cs", 0),
           r.get("fo", 0), r.get("multi_hit_abs", 0),
-          r.get("sh", 0), r.get("bunt_att", 0), r.get("bunt_hits", 0),
+          r.get("ci", 0), r.get("sh", 0), r.get("bunt_att", 0), r.get("bunt_hits", 0),
           r.get("sqz", 0), r.get("sqz_rbi", 0),
           r.get("stay_rbi", 0), r.get("stay_hits", 0),
           r.get("c2_strand_out", 0),

@@ -51,6 +51,12 @@ def user_data_dir() -> str:
 
 def _setup_env(data_dir: str) -> None:
     os.makedirs(data_dir, exist_ok=True)
+    if getattr(sys, "frozen", False):
+        try:
+            with open(os.path.join(_repo_root(), "build-revision.txt"), encoding="ascii") as fp:
+                os.environ.setdefault("APP_VERSION", fp.read().strip())
+        except FileNotFoundError:
+            pass  # Local builds may not have a revision.
     # o27v2/saves.py reads this when resolving where save slots live, and
     # o27v2/db.py resolves every connection through the active save. Set it
     # before any o27v2 import. Deliberately NOT O27V2_DB_PATH — that pins a

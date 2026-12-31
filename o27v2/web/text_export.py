@@ -179,7 +179,7 @@ def export_player_card(player: dict,
         out.append("")
         out.append(_md_table(
             ["G", "GS", "W", "L", "BF", "Outs", "H", "R", "ER", "BB", "SO",
-             "HR", "FO", "P", "wERA", "wERA+", "xRA", "Decay", "GSc", "GSc+",
+             "HR", "FO", "P", "xRA", "xRA+", "Decay", "GSc", "GSc+",
              "GScIdx", "OS+", "WPA", "LI", "K%", "BB%", "K-BB%", "WAR"],
             [[
                 _fmt_num(pt_totals.get("g")),
@@ -196,9 +196,8 @@ def export_player_card(player: dict,
                 _fmt_num(pt_totals.get("hr_allowed")),
                 _fmt_num(pt_totals.get("fo_induced")),
                 _fmt_num(pt_totals.get("pitches")),
-                _fmt_num(pt_totals.get("werra"), "%.2f"),
-                _fmt_num(pt_totals.get("wera_plus"), "%d"),
                 _fmt_num(pt_totals.get("xra"), "%.2f"),
+                _fmt_num(pt_totals.get("wera_plus"), "%d"),
                 ("%+.1f" % pt_totals["decay"]) if pt_totals.get("decay_known") else "—",
                 _fmt_num(pt_totals.get("gsc_avg"), "%.1f"),
                 _fmt_num(pt_totals.get("gsc_plus"), "%d"),
@@ -211,7 +210,7 @@ def export_player_card(player: dict,
                 _fmt_num((pt_totals.get("k_minus_bb_pct") or 0) * 100, "%.1f%%"),
                 _fmt_num(pt_totals.get("war"), "%.2f"),
             ]],
-            ["r"] * 28,
+            ["r"] * 27,
         ))
         out.append("")
 
@@ -386,9 +385,14 @@ def export_standings(leagues_with_divisions: dict, win_pct,
 # Leaders
 # ---------------------------------------------------------------------------
 
-def export_leaders(batting: list[dict], pitching: list[dict]) -> str:
+def export_leaders(batting: list[dict], pitching: list[dict],
+                   fielding: list[dict], fielding_qual: list[dict], *,
+                   min_pa: int, min_outs: int, min_chances: int) -> str:
     """Markdown leader tables — top 10 across the curated stat list."""
-    out: list[str] = ["# Leaders", ""]
+    out: list[str] = ["# Leaders", "",
+        f"Minimums are {min_pa} plate appearances for batting, {min_outs} outs for "
+        f"pitching and {min_chances} chances for fielding percentage. "
+        "Teams reflect current rosters. Totals include games before a trade.", ""]
 
     def _top(rows: list[dict], key: str, reverse: bool = True, n: int = 10) -> list[dict]:
         good = [r for r in rows if r.get(key) is not None]
@@ -412,7 +416,7 @@ def export_leaders(batting: list[dict], pitching: list[dict]) -> str:
                 _fmt_num(r.get(key), fmt),
             ])
         out.append(_md_table(
-            ["#", "Player", "Tm", label.split(" ")[0]],
+            ["#", "Player", "Tm", label.removesuffix(" (low)")],
             body,
             ["r", "l", "l", "r"],
         ))
@@ -431,16 +435,16 @@ def export_leaders(batting: list[dict], pitching: list[dict]) -> str:
 
     out.append("## Fielding")
     out.append("")
-    _table("PO",      batting, "po",      "%d")
-    _table("TC",      batting, "chances", "%d")
-    _table("FldPct",  batting, "fld_pct", "%.3f")
+    _table("A",       fielding, "a", "%d")
+    _table("PO",      fielding, "po",      "%d")
+    _table("TC",      fielding, "chances", "%d")
+    _table("FldPct",  fielding_qual, "fld_pct", "%.3f")
 
     out.append("## Pitching")
     out.append("")
-    _table("wERA (low)",      pitching, "werra",    "%.2f", reverse=False)
-    _table("wERA+",           pitching, "wera_plus","%d")
     _table("xRA (low)",      pitching, "xra",     "%.2f", reverse=False)
-    _table("Decay (low)",     pitching, "decay",    "%+.1f", reverse=False)
+    _table("xRA+",           pitching, "wera_plus", "%d")
+    _table("Decay (low)",     [p for p in pitching if p.get("decay_known")], "decay",    "%+.1f", reverse=False)
     _table("GSc avg",         pitching, "gsc_avg",  "%.1f")
     _table("GSc+",            pitching, "gsc_plus", "%d")
     _table("GSc Idx",         pitching, "gsc_index","%d")
@@ -449,7 +453,7 @@ def export_leaders(batting: list[dict], pitching: list[dict]) -> str:
     _table("K",               pitching, "k",        "%d")
     _table("WAR",             pitching, "war",      "%.2f")
 
-    out.append("_O27 League · leaders export · pitcher metrics: wERA / xRA / Decay are O27-native (arc-weighted ERA, defense-independent O27 FIP, late-arc K-rate fade)_")
+    out.append("_xRA estimates runs allowed per 27 outs. xRA+ adjusts for the park and sets the league average at 100. Decay measures how strikeout rate changes from the first nine outs to the last nine relative to the league._")
     out.append("")
     return "\n".join(out)
 
@@ -508,16 +512,15 @@ def export_team(team: dict, batters: list[dict], pitchers: list[dict],
                 _fmt_num(p.get("l"), "%d", "0"),
                 _fmt_num(p.get("outs"), "%d", "0"),
                 _fmt_num(p.get("k"), "%d", "0"),
-                _fmt_num(p.get("werra"), "%.2f"),
                 _fmt_num(p.get("xra"), "%.2f"),
                 _fmt_num((p.get("k_pct") or 0) * 100, "%.1f%%"),
                 _fmt_num(p.get("war"), "%.2f"),
             ])
         out.append(_md_table(
-            ["Name", "Age", "G", "GS", "W", "L", "Outs", "K", "wERA",
+            ["Name", "Age", "G", "GS", "W", "L", "Outs", "K",
              "xRA", "K%", "WAR"],
             rows,
-            ["l", "r", "r", "r", "r", "r", "r", "r", "r", "r", "r", "r"],
+            ["l"] + ["r"] * 10,
         ))
         out.append("")
 

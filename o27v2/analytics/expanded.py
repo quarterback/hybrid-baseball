@@ -61,25 +61,16 @@ def _names(player_ids) -> dict:
 
 def _re_lookup(team_ids=None) -> dict:
     """RE[(bases_mask, outs_bucket)] = mean runs from that state to half end.
-    Built by a tail-sum scan of regulation PA-log rows."""
-    rows = db.fetchall(
-        "SELECT game_id, team_id, ab_seq, swing_idx, outs_before, bases_before, runs_scored "
-        "FROM game_pa_log WHERE phase = 0" + _team_in(team_ids) +
-        " ORDER BY game_id, team_id, ab_seq, swing_idx")
-    # Group by half, walk backwards accumulating future runs.
-    halves: dict = defaultdict(list)
-    for r in rows:
-        halves[(r["game_id"], r["team_id"])].append(r)
+    Use the same pre-play values as the run expectancy matrix."""
+    from .run_expectancy import _iter_halves
     sums: dict = defaultdict(float)
     cnts: dict = defaultdict(int)
-    for evs in halves.values():
-        future = 0
-        for r in reversed(evs):
+    for half in _iter_halves(team_ids):
+        for r in half:
             key = (r["bases_before"], _outs_bucket(r["outs_before"]))
-            sums[key] += future
+            sums[key] += r["future_runs"]
             cnts[key] += 1
-            future += (r["runs_scored"] or 0)
-    return {k: (sums[k] / cnts[k]) if cnts[k] else 0.0 for k in cnts}
+    return {k: sums[k] / cnts[k] for k in cnts}
 
 
 def _event_rows(team_ids=None) -> list[dict]:
@@ -252,25 +243,10 @@ def _baserunning_run_values(team_ids=None) -> tuple[float, float, float]:
 
     Falls back to `_BSR_MLB_FALLBACK` if no games are in scope.
     """
-    rows = db.fetchall(
-        "SELECT game_id, team_id, ab_seq, swing_idx, outs_before, bases_before, runs_scored "
-        "FROM game_pa_log WHERE phase = 0" + _team_in(team_ids) +
-        " ORDER BY game_id, team_id, ab_seq, swing_idx")
-    if not rows:
+    from .linear_weights import _build_re_full
+    RE, rcnt = _build_re_full(team_ids)
+    if not rcnt:
         return _BSR_MLB_FALLBACK
-    # Fine (per-exact-out) RE surface via a backwards tail-sum per half. Unlike
-    # _re_lookup this is NOT bucketed — SB/CS deltas need single-out resolution.
-    halves: dict = defaultdict(list)
-    for r in rows:
-        halves[(r["game_id"], r["team_id"])].append(r)
-    rsum: dict = defaultdict(float); rcnt: dict = defaultdict(int)
-    for evs in halves.values():
-        future = 0
-        for r in reversed(evs):
-            k = (r["bases_before"], r["outs_before"])
-            rsum[k] += future; rcnt[k] += 1
-            future += (r["runs_scored"] or 0)
-    RE = {k: rsum[k] / rcnt[k] for k in rcnt}
 
     def _re(mask, outs):
         return 0.0 if outs >= 27 else RE.get((mask, outs), 0.0)
@@ -395,7 +371,7 @@ def build_second_chance_value(min_2c: int = 10, team_ids=None) -> dict:
     rows = _event_rows(team_ids)
     by_ab = defaultdict(list)
     for r in rows:
-        by_ab[(r["game_id"], r["team_id"], r["ab_seq"])].append(r)
+        by_ab[(r["game_id"], r["team_id"], r["batter_id"], r["ab_seq"])].append(r)
 
     per = defaultdict(lambda: {"n": 0, "rv": 0.0, "credited": 0, "strand_outs": 0})
     tot_rv = 0.0; tot_n = 0
