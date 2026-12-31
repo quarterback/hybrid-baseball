@@ -10938,9 +10938,11 @@ def saves_import():
 # ---------------------------------------------------------------------------
 
 # Background pictures for the start screen, in o27v2/web/static/si/start/.
-# The first one is the default; ?art=<name> previews another.
-_START_ART = ["dusk-skyline", "grandstand", "night-aerial", "vaughn-street",
-              "green-aerial", "day-aerial", "future-park", "city-street"]
+# Each visit shows one of the ballpark pictures at random; ?art=<name> shows
+# a particular one (including the two kept out of the rotation).
+_START_ROTATION = ["dusk-skyline", "grandstand", "night-aerial", "vaughn-street",
+                   "green-aerial", "day-aerial", "seaside-park", "green-roof-park"]
+_START_ART = _START_ROTATION + ["future-park", "city-street"]
 # The picture shown while a new league is being built.
 _BUSY_ART = "future-park"
 
@@ -11048,7 +11050,8 @@ def start_screen():
     current = next((r for r in rows if r["active"]), None)
     art = request.args.get("art")
     if art not in _START_ART:
-        art = _START_ART[0]
+        import random as _random
+        art = _random.choice(_START_ROTATION)
     panel = request.args.get("panel")
     if panel not in ("new", "load", "file", "credits"):
         panel = ""

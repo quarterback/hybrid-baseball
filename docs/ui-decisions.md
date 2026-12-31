@@ -12,3 +12,4 @@ Screens the owner approved or rejected, with the reason. Read before the next sc
 - **A different component library was considered and not adopted.** The game feel comes from art, scale and dark panels on a few screens. The table pages keep the existing library.
 - **Approved face: PP Valve Extrabold Italic** for the name and the start screen's headings, chosen over Meloki Bold, PP Object Sans Heavy Slanted and Heilo Champion. Raizent sets the lines under them.
 - **Approved mark: the fastball**, replacing the S. Credit the artist in Credits, never on the logo.
+- **Start screen pictures rotate.** The owner sent eight ballpark pictures; each visit shows one at random. The futuristic park shows while a league is built. A city street picture is kept but out of the rotation because it shows no ballpark.
