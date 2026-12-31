@@ -1532,7 +1532,7 @@
                   'inseason_trade':'',
                   'deadline_trade':'',
                 }.get(tx.event_type, '') %}
-                <span class="badge {{ tx_class }}" data-variant="secondary">{{ tx.event_type }}</span>
+                <span class="badge {{ tx_class }}" data-variant="secondary">{{ 'Trade' if tx.event_type.startswith('trade_') else tx.event_type|replace('_', ' ')|capitalize }}</span>
               </td>
               <td>
                 {% if tx.team_id %}

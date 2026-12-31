@@ -138,40 +138,20 @@ def _snapshot_standings(season_id: int) -> None:
 
 
 def _snapshot_leaders(season_id: int) -> None:
-    from o27v2.web.app import (
-        _PSTATS_DEDUP_SQL,
-        _REG_PSTATS_DEDUP_SQL,
-        _aggregate_batter_rows,
-        _aggregate_pitcher_rows,
-        _pitcher_wl_map,
-    )
+    from o27v2.web.app import _regular_games_played, _season_leader_rows
 
-    games_played = db.fetchone(
-        "SELECT COUNT(*) as n FROM games WHERE played = 1"
-    )["n"] or 0
-    if games_played == 0:
+    games_played = _regular_games_played()
+    if not games_played:
         return
 
     num_teams = db.fetchone("SELECT COUNT(*) as n FROM teams")["n"] or 2
     games_per_team = max(1, (games_played * 2) // num_teams)
-    min_pa   = max(3, games_per_team)
-    min_outs = max(3, games_per_team)
-
-    batting = db.fetchall(
-        """SELECT p.id as player_id, p.name as player_name,
-                  t.id as team_id, t.abbrev as team_abbrev,
-                  COUNT(bs.game_id) as g,
-                  SUM(bs.pa) as pa, SUM(bs.ab) as ab, SUM(bs.hits) as h,
-                  SUM(bs.doubles) as d2, SUM(bs.triples) as d3, SUM(bs.hr) as hr,
-                  SUM(bs.rbi) as rbi, SUM(bs.bb) as bb
-             FROM (SELECT * FROM game_batter_stats WHERE COALESCE(is_playoff,0) = 0) bs
-             JOIN players p ON bs.player_id = p.id
-             JOIN teams   t ON bs.team_id = t.id
-            GROUP BY p.id
-           HAVING SUM(bs.pa) >= ?""",
-        (min_pa,),
-    )
-    _aggregate_batter_rows(batting)
+    # Keep the archive's existing rate thresholds. Counting categories
+    # must include short stints even when a player misses the cutoff.
+    minimum = max(3, games_per_team)
+    batting, pitching = _season_leader_rows()
+    batting_rates = [r for r in batting if r["pa"] >= minimum]
+    pitching_rates = [r for r in pitching if r["outs"] >= minimum]
 
     # Stamp WPA / LI onto the rows so the persisted leaders carry the
     # win-probability columns alongside the rate-stat columns. WPA needs
@@ -208,58 +188,18 @@ def _snapshot_leaders(season_id: int) -> None:
                  float(r.get("ops_plus") or 100)),
             )
 
-    _save_batting("avg", sorted(batting, key=lambda x: x["avg"], reverse=True))
+    _save_batting("avg", sorted(batting_rates, key=lambda x: x["avg"], reverse=True))
     _save_batting("hr",  sorted(batting, key=lambda x: x["hr"] or 0, reverse=True))
     _save_batting("rbi", sorted(batting, key=lambda x: x["rbi"] or 0, reverse=True))
-    _save_batting("ops", sorted(batting, key=lambda x: x["ops"], reverse=True))
+    _save_batting("ops", sorted(batting_rates, key=lambda x: x["ops"], reverse=True))
     # OPS+ substitutes for wRC+ here: wRC+'s wOBA weights are derived from
     # game_pa_log, which fast-sim (detail="lite") skips, collapsing wRC+ to
     # one constant for every batter. OPS+ is OPS-relative (box-score only),
     # so it ranks correctly in both fast and full archives.
     _save_batting("ops_plus",
-                  sorted(batting, key=lambda x: x.get("ops_plus") or 0, reverse=True))
+                  sorted(batting_rates, key=lambda x: x.get("ops_plus") or 0, reverse=True))
     # WPA dropped: it's derived from game_pa_log, which fast-sim
     # (detail="lite") skips, so it reads +0.00 for every batter.
-
-    # NOTE: this MUST select the arc-bucketed columns (er_arc*/bf_arc*/etc.)
-    # and the true-outcome columns that `_aggregate_pitcher_rows` consumes.
-    # Omitting them (the original bug) made the aggregator read every arc as
-    # 0, so archived wERA collapsed to 0.00 and wERA+ fell back to 100 for
-    # every pitcher. The arc columns are written even by fast-sim
-    # (detail="lite"); only the per-PA log is skipped there.
-    pitching = db.fetchall(
-        f"""SELECT p.id as player_id, p.name as player_name,
-                   t.id as team_id, t.abbrev as team_abbrev,
-                   COUNT(ps.game_id) as g,
-                   SUM(ps.outs_recorded) as outs,
-                   SUM(ps.batters_faced) as bf,
-                   SUM(ps.hits_allowed)  as h,
-                   SUM(ps.runs_allowed)  as r,
-                   SUM(ps.er)            as er,
-                   SUM(ps.bb)            as bb,
-                   SUM(ps.k)             as k,
-                   SUM(ps.hr_allowed)    as hr_allowed,
-                   COALESCE(SUM(ps.hbp_allowed),0)   as hbp_allowed,
-                   COALESCE(SUM(ps.unearned_runs),0) as unearned_runs,
-                   COALESCE(SUM(ps.fo_induced),0)    as fo_induced,
-                   COALESCE(SUM(ps.pitches),0)       as pitches,
-                   COALESCE(SUM(ps.er_arc1),0) as er_arc1, COALESCE(SUM(ps.er_arc2),0) as er_arc2, COALESCE(SUM(ps.er_arc3),0) as er_arc3,
-                   COALESCE(SUM(ps.k_arc1),0)  as k_arc1,  COALESCE(SUM(ps.k_arc2),0)  as k_arc2,  COALESCE(SUM(ps.k_arc3),0)  as k_arc3,
-                   COALESCE(SUM(ps.fo_arc1),0) as fo_arc1, COALESCE(SUM(ps.fo_arc2),0) as fo_arc2, COALESCE(SUM(ps.fo_arc3),0) as fo_arc3,
-                   COALESCE(SUM(ps.bf_arc1),0) as bf_arc1, COALESCE(SUM(ps.bf_arc2),0) as bf_arc2, COALESCE(SUM(ps.bf_arc3),0) as bf_arc3,
-                   COALESCE(SUM(ps.singles_allowed),0) as singles_allowed,
-                   COALESCE(SUM(ps.doubles_allowed),0) as doubles_allowed,
-                   COALESCE(SUM(ps.triples_allowed),0) as triples_allowed,
-                   COALESCE(SUM(ps.is_starter),0) as gs
-              FROM {_REG_PSTATS_DEDUP_SQL} ps
-              JOIN players p ON ps.player_id = p.id
-              JOIN teams   t ON ps.team_id = t.id
-             GROUP BY p.id
-            HAVING SUM(ps.outs_recorded) >= ?""",
-        (min_outs,),
-    )
-    wl = _pitcher_wl_map()
-    _aggregate_pitcher_rows(pitching, wl)
 
     # Opponent batting average (AVG-against): H / (BF − BB).
     # Approximate batters faced as outs + hits + walks (HBP/SF unavailable
@@ -312,25 +252,25 @@ def _snapshot_leaders(season_id: int) -> None:
             )
 
     _save_pitching("w",     sorted(pitching, key=lambda x: x["w"], reverse=True))
-    _save_pitching("werra", sorted(pitching, key=lambda x: x["werra"]))
-    _save_pitching("xra",   sorted(pitching, key=lambda x: x.get("xra") or 0))
+    _save_pitching("werra", sorted(pitching_rates, key=lambda x: x["werra"]))
+    _save_pitching("xra",   sorted(pitching_rates, key=lambda x: x.get("xra") or 0))
     _save_pitching("k",     sorted(pitching, key=lambda x: x["k"] or 0, reverse=True))
-    _save_pitching("oavg",  sorted(pitching, key=lambda x: x["oavg"]))
+    _save_pitching("oavg",  sorted(pitching_rates, key=lambda x: x["oavg"]))
     _save_pitching("wera_plus",
-                   sorted(pitching, key=lambda x: x.get("wera_plus") or 0, reverse=True))
+                   sorted(pitching_rates, key=lambda x: x.get("wera_plus") or 0, reverse=True))
     _save_pitching("gsc_index",
-                   sorted(pitching, key=lambda x: x.get("gsc_index") or 0, reverse=True))
+                   sorted(pitching_rates, key=lambda x: x.get("gsc_index") or 0, reverse=True))
     # Outs-based DIPS leaderboards (replace the pa_log-derived WPA board,
     # which reads 0 for every pitcher in fast-sim archives). FIP / WHIP sort
     # ascending (lower is better); K/BB / K/9 sort descending.
     _save_pitching("fip",
-                   sorted(pitching, key=lambda x: x.get("fip") if x.get("fip") else 999.0))
+                   sorted(pitching_rates, key=lambda x: x.get("fip") if x.get("fip") else 999.0))
     _save_pitching("kbb",
-                   sorted(pitching, key=lambda x: x.get("kbb") or 0, reverse=True))
+                   sorted(pitching_rates, key=lambda x: x.get("kbb") or 0, reverse=True))
     _save_pitching("whip",
-                   sorted(pitching, key=lambda x: x.get("whip") if x.get("whip") else 999.0))
+                   sorted(pitching_rates, key=lambda x: x.get("whip") if x.get("whip") else 999.0))
     _save_pitching("k9",
-                   sorted(pitching, key=lambda x: x.get("k9") or 0, reverse=True))
+                   sorted(pitching_rates, key=lambda x: x.get("k9") or 0, reverse=True))
 
 
 def _snapshot_career_lines(season_id: int, season_number: int,
@@ -366,8 +306,9 @@ def _snapshot_career_lines(season_id: int, season_number: int,
 
     batting = db.fetchall(
         """SELECT p.id as player_id, p.name as player_name, p.age as age,
-                  p.position as position, t.id as team_id, t.abbrev as team_abbrev,
-                  COUNT(bs.game_id) as g,
+                  p.position as position, COALESCE(club.id, MIN(t.id)) as team_id,
+                   COALESCE(club.abbrev, MIN(t.abbrev)) as team_abbrev,
+                  COUNT(DISTINCT bs.game_id) as g,
                   SUM(bs.pa) as pa, SUM(bs.ab) as ab, SUM(bs.hits) as h,
                   SUM(bs.doubles) as d2, SUM(bs.triples) as d3, SUM(bs.hr) as hr,
                   SUM(bs.runs) as r, SUM(bs.rbi) as rbi, SUM(bs.bb) as bb,
@@ -375,6 +316,7 @@ def _snapshot_career_lines(season_id: int, season_number: int,
              FROM (SELECT * FROM game_batter_stats WHERE COALESCE(is_playoff,0) = 0) bs
              JOIN players p ON bs.player_id = p.id
              JOIN teams   t ON bs.team_id = t.id
+            LEFT JOIN teams club ON club.id=p.team_id
             GROUP BY p.id
            HAVING SUM(bs.pa) >= ?""",
         (min_pa,),
@@ -402,7 +344,8 @@ def _snapshot_career_lines(season_id: int, season_number: int,
 
     pitching = db.fetchall(
         f"""SELECT p.id as player_id, p.name as player_name, p.age as age,
-                   p.position as position, t.id as team_id, t.abbrev as team_abbrev,
+                   p.position as position, COALESCE(club.id, MIN(t.id)) as team_id,
+                   COALESCE(club.abbrev, MIN(t.abbrev)) as team_abbrev,
                    COUNT(ps.game_id) as g,
                    SUM(ps.outs_recorded) as outs,
                    SUM(ps.hits_allowed)  as h,
@@ -417,7 +360,8 @@ def _snapshot_career_lines(season_id: int, season_number: int,
               FROM {_REG_PSTATS_DEDUP_SQL} ps
               JOIN players p ON ps.player_id = p.id
               JOIN teams   t ON ps.team_id = t.id
-             GROUP BY p.id
+             LEFT JOIN teams club ON club.id=p.team_id
+            GROUP BY p.id
             HAVING SUM(ps.outs_recorded) >= ?""",
         (min_outs,),
     )

@@ -8,7 +8,7 @@
     <div class="text-muted-foreground text-xs">
       Season-to-date · {{ games_played }} game{{ '' if games_played == 1 else 's' }} played
       {% if games_played %}
-        · batting min {{ min_pa }} PA · pitching min {{ min_outs }} outs
+        · Rate minimums of {{ min_pa }} PA and {{ min_outs }} outs · No minimum for totals
       {% endif %}
     </div>
   </div>
@@ -123,11 +123,11 @@
 
 <h4>Batting · Power &amp; Counting</h4>
 <div class="grid grid-cols-12 gap-4 mb-4">
-  {{ card('HR',  'hr',  '%d', true, batting) }}
-  {{ card('RBI', 'rbi', '%d', true, batting) }}
-  {{ card('H',   'h',   '%d', true, batting) }}
-  {{ card('R',   'r',   '%d', true, batting) }}
-  {{ card('FO',  'fo',  '%d',   true, batting, tooltip='Foul-outs — times retired under the 3-foul rule (O27)') }}
+  {{ card('HR',  'hr',  '%d', true, batting_totals) }}
+  {{ card('RBI', 'rbi', '%d', true, batting_totals) }}
+  {{ card('H',   'h',   '%d', true, batting_totals) }}
+  {{ card('R',   'r',   '%d', true, batting_totals) }}
+  {{ card('FO',  'fo',  '%d',   true, batting_totals, tooltip='Foul-outs — times retired under the 3-foul rule (O27)') }}
   {{ card('FO%', 'fo_pct', '%.3f', true, batting, tooltip='Foul-outs per PA — how often a hitter fouls himself out (O27)') }}
 </div>
 
@@ -136,7 +136,7 @@
   PAI is chase-pressure-weighted run impact. TRR+ indexes PAI per PA to league average (100 = average). DOA% is dead-out avoidance; higher means the hitter avoids empty, envelope-burning outs.
 </div>
 <div class="grid grid-cols-12 gap-4 mb-4">
-  {{ card('PAI', 'pai', '%+.2f', true, batting, tooltip='Pressure-Adjusted Impact — run value weighted by live chase pressure.') }}
+  {{ card('PAI', 'pai', '%+.2f', true, batting_totals, tooltip='Pressure-Adjusted Impact — run value weighted by live chase pressure.') }}
   {{ card('PAI/PA', 'pai_per_pa', '%+.3f', true, batting, tooltip='Pressure-Adjusted Impact per plate appearance.') }}
   {{ card('TRR+', 'trr_plus', '%d', true, batting, tooltip='True Run Rate Plus — PAI/PA indexed to league average, 100 = average.') }}
   {{ card('Chase BA', 'chase_ba', '%.3f', true, batting, tooltip='Hit rate on balls in play while TRAILING (the chase). A contact average, not full PAVG (pa_log logs no walks/Ks) — the legible companion to PAI/TRR+.') }}
@@ -145,14 +145,14 @@
 
 <h4>Batting · O27-Native &amp; Value</h4>
 <div class="grid grid-cols-12 gap-4 mb-4">
-  {{ card('2C', 'stays', '%d', true,  batting, tooltip='Second-Chance ABs — chose 2C over run on contact (O27)') }}
-  {{ card('2C-H',    'stay_hits',    '%d',   true, batting, tooltip='Hits credited on 2C events') }}
+  {{ card('2C', 'stays', '%d', true,  batting_totals, tooltip='Second-Chance ABs — chose 2C over run on contact (O27)') }}
+  {{ card('2C-H',    'stay_hits',    '%d',   true, batting_totals, tooltip='Hits credited on 2C events') }}
   {{ card('2C-Conv%','stay_conv_pct','%.3f', true, batting, tooltip='Fraction of 2C events that credited a hit (decimal). Talent-weighted by eye vs pitcher.command on subsequent swings; spec target top hitters .60-.70, marginal .30-.40.') }}
-  {{ card('2C-RBI',  'stay_rbi',     '%d',   true, batting, tooltip='RBI driven by 2C events — surfaces 2C-mechanic specialists') }}
+  {{ card('2C-RBI',  'stay_rbi',     '%d',   true, batting_totals, tooltip='RBI driven by 2C events — surfaces 2C-mechanic specialists') }}
   {{ card('2C-RBI%', 'stay_rbi_pct', '%.3f', true, batting, tooltip='Share of total RBI driven by 2C (decimal).') }}
-  {{ card('SB',    'sb',       '%d',   true,  batting) }}
-  {{ card('WAR',   'war',      '%.2f', true,  batting, tooltip='Total WAR (offense + defense)') }}
-  {{ card('DRS',   'drs',      '%+.1f',true,  batting, tooltip='Defensive runs saved') }}
+  {{ card('SB',    'sb',       '%d',   true,  batting_totals) }}
+  {{ card('WAR',   'war',      '%.2f', true,  batting_totals, tooltip='Total WAR (offense + defense)') }}
+  {{ card('DRS',   'drs',      '%+.1f',true,  batting_totals, tooltip='Defensive runs saved') }}
 </div>
 
 <h4>Batting · Runner Advancement</h4>
@@ -161,8 +161,8 @@
   {{ card('2B%',  'adv_2b_pct',    '%.3f', true, batting, tooltip='Rate at which the runner who started on SECOND BASE advanced to third or scored during this batter\'s PA.') }}
   {{ card('3B%',  'adv_3b_pct',    '%.3f', true, batting, tooltip='Rate at which the runner who started on THIRD BASE scored during this batter\'s PA. The pure RBI-conversion metric.') }}
   {{ card('All%', 'adv_total_pct', '%.3f', true, batting, tooltip='Overall advancement rate across all PAs with any runner on base. Composite of 1B%/2B%/3B% weighted by opportunity.') }}
-  {{ card('RAD',  'rad_total',     '%d',   true, batting, tooltip='Runners Advanced — total bases gained by runners during this batter\'s PAs. Mirrors MLB Total Bases (which counts the batter\'s own bases) but applied to runner movement instead. Sum of bases gained from 1B/2B/3B starting positions.') }}
-  {{ card('TRI',  'tri',           '%d',   true, batting, tooltip='Total Runner Influence = total bases + RAD (own bases + runner bases advanced). The counting stat for O27\'s signature skill, moving runners. Unlike RBI it credits the advance even when a teammate fails to drive the runner home. RBI is its scoring tail.') }}
+  {{ card('RAD',  'rad_total',     '%d',   true, batting_totals, tooltip='Runners Advanced — total bases gained by runners during this batter\'s PAs. Mirrors MLB Total Bases (which counts the batter\'s own bases) but applied to runner movement instead. Sum of bases gained from 1B/2B/3B starting positions.') }}
+  {{ card('TRI',  'tri',           '%d',   true, batting_totals, tooltip='Total Runner Influence = total bases + RAD (own bases + runner bases advanced). The counting stat for O27\'s signature skill, moving runners. Unlike RBI it credits the advance even when a teammate fails to drive the runner home. RBI is its scoring tail.') }}
 </div>
 
 <h4>Batting · Clutch (RISP)</h4>
@@ -175,7 +175,7 @@
 <div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('RISP-OPS',  'risp_ops',  '%.3f', true, batting, tooltip='OPS with runners in scoring position (PA-denominated).') }}
   {{ card('RISP-AVG',  'risp_pavg', '%.3f', true, batting, tooltip='Batting average (H/PA) with runners in scoring position.') }}
-  {{ card('RISP-RBI',  'risp_rbi',  '%d',   true, batting, tooltip='RBI driven in with runners in scoring position.') }}
+  {{ card('RISP-RBI',  'risp_rbi',  '%d',   true, batting_totals, tooltip='RBI driven in with runners in scoring position.') }}
   {{ card('RISP-Conv', 'risp_conv', '%.2f', true, batting, tooltip='RBI per plate appearance with RISP — the runner cash-in rate.') }}
 </div>
 
@@ -186,10 +186,10 @@
   third on a squeeze.
 </div>
 <div class="grid grid-cols-12 gap-4 mb-4">
-  {{ card('SH',       'sh',        '%d', true, batting, tooltip='Sacrifice bunts — a PA, not an AB, that advanced a runner.') }}
-  {{ card('Bunt H',   'bunt_hits', '%d', true, batting, tooltip='Bunt singles (drag / sac beaten out / squeeze legged out). A subset of total hits.') }}
-  {{ card('Bunts',    'bunt_att',  '%d', true, batting, tooltip='Total bunt plate appearances (all types).') }}
-  {{ card('Sqz RBI',  'sqz_rbi',   '%d', true, batting, tooltip='RBI driven home from third base on a squeeze play.') }}
+  {{ card('SH',       'sh',        '%d', true, batting_totals, tooltip='Sacrifice bunts — a PA, not an AB, that advanced a runner.') }}
+  {{ card('Bunt H',   'bunt_hits', '%d', true, batting_totals, tooltip='Bunt singles (drag / sac beaten out / squeeze legged out). A subset of total hits.') }}
+  {{ card('Bunts',    'bunt_att',  '%d', true, batting_totals, tooltip='Total bunt plate appearances (all types).') }}
+  {{ card('Sqz RBI',  'sqz_rbi',   '%d', true, batting_totals, tooltip='RBI driven home from third base on a squeeze play.') }}
 </div>
 
 <h4>Batting · MLB-Equivalent Rates (XO Crossover)</h4>
@@ -280,10 +280,10 @@
 </div>
 <div class="grid grid-cols-12 gap-4 mb-4">
   {{ card('xO/27', 'xouts_per_27', '%.2f', true, pitching, tooltip='Expected Outs per 27 BF — K/FO plus EV/LA out probability, including power-play hits saved behind the pitcher.') }}
-  {{ card('O−xO', 'outs_minus_xouts', '%+.1f', true, pitching, tooltip='Actual outs minus expected outs. Positive = converted more outs than the xO model expected.') }}
+  {{ card('O−xO', 'outs_minus_xouts', '%+.1f', true, pitching_totals, tooltip='Actual outs minus expected outs. Positive = converted more outs than the xO model expected.') }}
   {{ card('DO%', 'dead_out_pct', '%.1f%%', true, pitching, tooltip='Dead Out Percentage — dead outs / outs recorded. Strikeouts and foul-outs are automatic; two-out DPs count as two dead outs.') }}
   {{ card('DO-PA%', 'dead_out_pa_pct', '%.1f%%', true, pitching, tooltip='Dead-out plate appearances per batter faced. Multi-out plays count once here.') }}
-  {{ card('Dead Outs', 'dead_outs', '%d', true, pitching, tooltip='Total dead outs credited to the pitcher.') }}
+  {{ card('Dead Outs', 'dead_outs', '%d', true, pitching_totals, tooltip='Total dead outs credited to the pitcher.') }}
 </div>
 
 <h4 class="mt-6">Pitching · Result-Tier (the trio)</h4>
@@ -329,11 +329,11 @@
 
 <h4>Pitching · Counting &amp; Value</h4>
 <div class="grid grid-cols-12 gap-4 mb-4">
-  {{ card('W',    'w',    '%d',   true, pitching) }}
-  {{ card('K',    'k',    '%d',   true, pitching) }}
-  {{ card('FO',   'fo_induced', '%d', true, pitching, tooltip='Foul-outs induced — batters retired under the 3-foul rule (O27)') }}
-  {{ card('Outs', 'outs', '%d',   true, pitching, tooltip='Outs recorded — pitcher workload (one full O27 game = 27)') }}
-  {{ card('WAR',  'war',  '%.2f', true, pitching) }}
+  {{ card('W',    'w',    '%d',   true, pitching_totals) }}
+  {{ card('K',    'k',    '%d',   true, pitching_totals) }}
+  {{ card('FO',   'fo_induced', '%d', true, pitching_totals, tooltip='Foul-outs induced — batters retired under the 3-foul rule (O27)') }}
+  {{ card('Outs', 'outs', '%d',   true, pitching_totals, tooltip='Outs recorded — pitcher workload (one full O27 game = 27)') }}
+  {{ card('WAR',  'war',  '%.2f', true, pitching_totals) }}
 </div>
 
 <h4>Pitching · Walk-Back &amp; MLB-Readable Rates</h4>
@@ -553,9 +553,9 @@
   <br>Built from {{ wpa_n_games }} game{{ '' if wpa_n_games == 1 else 's' }}.
 </div>
 <div class="grid grid-cols-12 gap-4 mb-4">
-  {{ card('WPA (bat)',     'wpa',    '%+.2f', true, batting,  tooltip='Sum of Win Probability Added across the batter\'s PAs. Positive = his bat moved the needle for his team.') }}
+  {{ card('WPA (bat)',     'wpa',    '%+.2f', true, batting_totals,  tooltip='Sum of Win Probability Added across the batter\'s PAs. Positive = his bat moved the needle for his team.') }}
   {{ card('LI avg (bat)',  'li_avg', '%.2f',  true, batting,  tooltip='Average Leverage Index across the batter\'s PAs. 1.0 = league norm; >1 = the batter sees disproportionately high-stakes PAs (lineup spot + role).') }}
-  {{ card('WPA (pit)',     'wpa',    '%+.2f', true, pitching, tooltip='Sum of Win Probability Added from the pitcher\'s side (= negation of opposing batters\' WPA). Positive = his arm moved the needle for his team.') }}
+  {{ card('WPA (pit)',     'wpa',    '%+.2f', true, pitching_totals, tooltip='Sum of Win Probability Added from the pitcher\'s side (= negation of opposing batters\' WPA). Positive = his arm moved the needle for his team.') }}
   {{ card('LI avg (pit)',  'li_avg', '%.2f',  true, pitching, tooltip='Average Leverage Index across the pitcher\'s PAs faced. 1.0 = league norm; >1 = he\'s used in higher-stakes spots than average (e.g. closer pattern).') }}
 </div>
 

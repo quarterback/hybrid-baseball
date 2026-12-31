@@ -81,7 +81,6 @@
     {{ team_dist_row('OPS',       team_dists['OPS'],      '%.3f') }}
     {{ team_dist_row('OPS+',      team_dists['OPS+'],     '%.0f') }}
     {{ team_dist_row('PAVG',      team_dists['PAVG'],     '%.3f') }}
-    {{ team_dist_row('xRA',      team_dists['xRA'],     '%.2f') }}
     {{ team_dist_row('xRA',       team_dists['xRA'],      '%.2f') }}
     {{ team_dist_row('GSc avg',   team_dists['GSc avg'],  '%.1f') }}
     </tbody>
@@ -128,7 +127,6 @@
   {% endmacro %}
   {{ outlier_panel('Run diff',     team_outliers['Run diff'],    '%+d') }}
   {{ outlier_panel('OPS',          team_outliers['OPS'],         '%.3f') }}
-  {{ outlier_panel('xRA (lower=better)', team_outliers['xRA'], '%.2f', invert=True) }}
   {{ outlier_panel('xRA (lower=better)',  team_outliers['xRA'],  '%.2f', invert=True) }}
   {{ outlier_panel('Pythag luck', team_outliers['Pythag luck'],  '%+.1f') }}
 </div>
@@ -143,7 +141,7 @@
     Outlier z-scores use that same population σ. A z above 1.5 is notable;
     above 2.0 the team is genuinely tail-end on that metric.
     <br><br>
-    For the lower-is-better metrics (xRA, xRA), the outlier panel sorts
+    The xRA panel sorts
     ascending so the strongest run-prevention staffs sit in the top three.
     <br><br>
     Team aggregates roll up every per-player game row into a single
@@ -275,13 +273,15 @@
   <div class="text-muted-foreground text-xs mt-2 p-4" style="background:var(--bg-card);border:1px solid var(--border-soft);border-radius:var(--radius);line-height:1.55">
     Each histogram is a 12-bucket equal-width binning of the qualifying-player population's values. Bucket bounds run from <code>min</code> to <code>max</code> across the population — no fixed domain. The labels on the left are the bucket's lower bound; the count on the right is how many players fell into it. Bar widths are normalized to the largest-count bucket (so the longest bar = 100% of the panel width).
     <br><br>
-    Qualifying thresholds are the same as on the <a href="{{ url_for('leaders') }}">Leaders</a> page — ~1× games-per-team in PA for batters and outs for pitchers, scaled with games played.
+    These charts include batters with at least {{ min_pa }} plate appearances
+    and pitchers with at least {{ min_outs }} outs.
     <br><br>
     Percentiles use linear interpolation (matches numpy <code>percentile()</code> default). σ is population standard deviation across the qualifying group.
     <br><br>
     The Decay distribution is restricted to pitchers with cross-arc sample (faced batters in both arc-1 and arc-3), so the n on that panel is lower than the rest of the pitching panels. Pitchers without enough sample to compute Decay aren't binned.
     <br><br>
-    <strong>xRA</strong> is the non-negative linear-weights expected runs allowed (HR=1.4, single≈0.45, BB/HBP=0.32, K/out=0), multiplicatively anchored so league xRA matches league xRA. <strong>K-BB%</strong> is plain <code>(K - BB) / BF</code>.
+    <strong>xRA</strong> estimates runs allowed per 27 outs. The model scales
+    the league average to match actual runs allowed per 27 outs.
   </div>
 </details>
 
