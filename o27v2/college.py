@@ -360,18 +360,10 @@ def generate_college_roster(rng: random.Random,
             country=ctry, position=pos,
         ))
 
-    # 3 jokers (the DH role — drafted explicitly as bat-only, fixed
-    # in the lineup). Stat profile leans hit-skill heavy.
-    for _i in range(3):
+    for pos in ("1B", "LF", "RF"):
         nm, ctry = _draw_name()
-        jk = generate_college_player(rng, is_pitcher=False, name=nm,
-                                     country=ctry, position="")
-        jk["is_joker"]    = 1
-        jk["roster_slot"] = "joker"
-        for attr in ("skill", "contact", "power"):
-            jk[f"potential_{attr}"] = min(80, jk[f"potential_{attr}"] + 6)
-            jk[attr] = _displayed_grade(jk[f"potential_{attr}"], jk[f"access_{attr}"])
-        roster.append(jk)
+        roster.append(generate_college_player(rng, is_pitcher=False, name=nm,
+                                              country=ctry, position=pos))
 
     # 11 fielder backups for PH / PR / defensive substitution coverage.
     # High-rotation positions get double-deep (CF/SS/2B/C), the rest
@@ -417,47 +409,20 @@ def build_engine_team(program_name: str, roster: list[dict], *,
 
     HOME_BONUS = 0.005 if team_role == "home" else 0.0
 
-    engine_players: list = []
-    starters_by_pos: dict = {}
-    backup_hitters: list = []
-    pitchers: list = []
-    jokers: list = []
-    starter_engine = None
-
     pitcher_pool = [p for p in roster if p.get("is_pitcher")]
     if not pitcher_pool:
         raise ValueError(f"{program_name} has no pitchers")
-    # Pick today's SP by highest stamina (mirrors WC fallback logic).
     starter_pick = max(pitcher_pool, key=lambda p: p.get("stamina", 50))
-
-    for p in roster:
-        is_joker = (p.get("roster_slot") == "joker" or bool(p.get("is_joker")))
-        is_pitcher = bool(p.get("is_pitcher"))
-        ep = make_engine_player(p, home_bonus=HOME_BONUS)
-        engine_players.append(ep)
-        if is_joker:
-            jokers.append(ep); continue
-        if is_pitcher:
-            pitchers.append(ep)
-            if p is starter_pick:
-                starter_engine = ep
-            continue
-        pos = str(p.get("position") or "")
-        if pos in _FIELDING_POSITIONS and pos not in starters_by_pos:
-            starters_by_pos[pos] = ep
-        else:
-            backup_hitters.append(ep)
-
-    if starter_engine is None and pitchers:
-        starter_engine = pitchers[0]
-
-    starting_fielders = [starters_by_pos[pos] for pos in _FIELDING_POSITIONS
-                         if pos in starters_by_pos]
-    while len(starting_fielders) < 8 and backup_hitters:
-        starting_fielders.append(backup_hitters.pop(0))
-
-    from o27v2.sim import _ordered_lineup, _assign_game_positions
-    _assign_game_positions(starting_fielders, [starter_engine], jokers)
+    from o27v2 import positions
+    from o27v2.sim import _ordered_lineup
+    engine_players = [make_engine_player(p, home_bonus=HOME_BONUS) for p in roster]
+    pitchers = [ep for ep in engine_players if ep.is_pitcher]
+    starter_engine = next((ep for p, ep in zip(roster, engine_players) if p is starter_pick),
+                          max(pitchers, key=lambda ep: ep.stamina, default=None))
+    if starter_engine is None:
+        raise ValueError("No usable pitchers")
+    starter_engine.game_position = "P"
+    starting_fielders, jokers, backup_hitters = positions.select_fielders(roster, engine_players)
     lineup = _ordered_lineup(starting_fielders, [starter_engine])
 
     if starter_engine in engine_players:

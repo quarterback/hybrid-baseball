@@ -7,7 +7,7 @@ from statistics import fmean
 from types import SimpleNamespace
 
 from o27.engine import defense
-from o27v2 import db, development
+from o27v2 import archetypes, db, development
 
 
 # Full-season ranges shared with the defensive runs projection on the stats page.
@@ -19,8 +19,7 @@ BANDS = (15, 45, 75, 90, 98)
 _TOOLS = ("skill", "contact", "power", "eye", "speed", "baserunning",
           "defense", "arm", "defense_infield", "defense_outfield", "defense_catcher",
           "game_calling", "pitcher_skill", "command", "movement", "stamina")
-_COLUMNS = ("id", "team_id", "position", "role_field_pos", "is_pitcher", "is_joker",
-            "roster_slot", "age", *_TOOLS)
+_COLUMNS = ("id", "team_id", "position", "role_field_pos", "is_pitcher", "age", *_TOOLS)
 
 
 def stars(percentile):
@@ -44,9 +43,20 @@ def percentile(ordered, score):
 OFFENSE_ONLY = {"J", "JKR", "DH", "PH"}
 
 
-def is_joker(player):
-    return bool(player.get("is_joker") or player.get("roster_slot") == "joker"
-                or player.get("position") in ("J", "JKR"))
+def field_positions(player):
+    """A lineup job never grants or removes fielding ability."""
+    if player.get("is_pitcher"):
+        return {"P"}
+    # An omitted subgrade cannot qualify a player at every position.
+    raw = {k: 20 for k in ("defense_infield", "defense_outfield", "defense_catcher")
+           if player.get(k) is None}
+    result = set(archetypes.field_capable_positions({**player, **raw}))
+    for pos in (player.get("role_field_pos") or "").split(","):
+        if pos.strip() in defense.CANONICAL_FIELDING_8:
+            result.add(pos.strip())
+    if player.get("position") in defense.CANONICAL_FIELDING_8:
+        result.add(player["position"])
+    return result
 
 
 def tools(player, growth=0):
@@ -60,8 +70,11 @@ def tools(player, growth=0):
         if growth and attr in attrs:
             value = min(95., value + development._mu_for_attr(attr, growth))
         values[attr] = value
-    return SimpleNamespace(**values, joker=is_joker(player), position=player.get("position") or "UT",
-                           role_field_pos=player.get("role_field_pos") or "")
+    pos = player.get("position") or "UT"
+    if pos in OFFENSE_ONLY | {"N", "NF"}:
+        pos = "UT"
+    eligible = field_positions({**player, **values} if growth else player)
+    return SimpleNamespace(**values, position=pos, eligible=eligible)
 
 
 def _primary(t, pitcher):
@@ -143,20 +156,14 @@ class Pool:
         current = [self.values(t) for t in group]
         self.curves = {key: sorted(v[key] for v in current)
                        for key in ("overall", "primary", "fielding")}
-        self.cards = {p["id"]: self.grade(p, v) for p, v in zip(players, current)}
+        self.cards = {p["id"]: self.grade(p, v) for p, v in zip(players, current) if "id" in p}
 
     def values(self, t):
         # Scouting estimates in full-season run units, at equal playing time.
         # Ten tool points buy 14 runs at bat/on the mound and two on the bases.
         primary = _primary(t, self.pitcher)
         offense = offensive_value(t, self.pitcher, self.primary_mean, self.running_mean)
-        if self.pitcher:
-            positions = {"P"}
-        elif t.joker or t.position in OFFENSE_ONLY:
-            positions = {"J" if t.joker else t.position}
-        else:
-            # N designates a Power Play reserve, never a full-time field position.
-            positions = defense.eligible_positions(t) - {"P", "N", "NF"}
+        positions = {"P"} if self.pitcher else t.eligible
         field, _, best = max((defensive_value(t, pos, self.glove_mean), pos == t.position, pos)
                              for pos in positions or {t.position})
         return dict(primary=primary, fielding=_glove(t, "P" if self.pitcher else t.position),

@@ -13,9 +13,8 @@ Three-phase pipeline:
      come from a FIFA-style intercontinental playoff among the best
      non-qualifiers.
   2. **Rosters**: each qualified nation gets an auto-rolled 30-man
-     roster (WBC-standard tournament size) — 8 canonical starters,
-     6 fielder backups, 3 jokers (the DH role, matching the pro
-     league's structural convention), and 13 pitchers. The web UI
+     roster with 17 position players and 13 pitchers when available.
+     Three tactical bats are chosen from the hitters each game. The web UI
      lets the user swap players before the main tournament starts.
   3. **Main tournament**: 8 groups of 4, top 2 advance to a 16-team
      knockout (R16 → QF → SF → Final).
@@ -34,6 +33,8 @@ so the WC has its own box-score history separate from the regular
 season (no double-counting).
 """
 from __future__ import annotations
+
+from o27v2 import talent
 
 import random
 from typing import Any
@@ -304,26 +305,7 @@ def _display_for(country_code: str) -> tuple[str, str]:
 # ---------------------------------------------------------------------------
 
 def _player_composite(p: dict) -> float:
-    """Single-number talent score for ranking pros within a country pool.
-    Higher = better. Hitters weight the offensive triad heavily with
-    secondary credit for defense + speed; pitchers weight raw stuff +
-    command + movement + stamina."""
-    if p.get("is_pitcher"):
-        return (
-            (p.get("pitcher_skill") or 50) * 0.40 +
-            (p.get("command")       or 50) * 0.20 +
-            (p.get("movement")      or 50) * 0.20 +
-            (p.get("stamina")       or 50) * 0.20
-        )
-    return (
-        (p.get("skill")   or 50) * 0.25 +
-        (p.get("contact") or 50) * 0.20 +
-        (p.get("power")   or 50) * 0.18 +
-        (p.get("eye")     or 50) * 0.12 +
-        (p.get("defense") or 50) * 0.10 +
-        (p.get("arm")     or 50) * 0.05 +
-        (p.get("speed")   or 50) * 0.10
-    )
+    return talent.evaluate(p)[0]
 
 
 def _country_pool(country_code: str, *, include_secondary: bool = False) -> list[dict]:
@@ -355,90 +337,24 @@ _HITTER_POSITIONS_ORDER = ["CF", "SS", "2B", "3B", "RF", "LF", "1B", "C"]
 
 # 30-man tournament roster: matches the WBC active-roster standard
 # (WBSC-sanctioned events use 28-30; WBC 2023 = 30, min 14 pitchers).
-# Slot shape was chosen to map cleanly onto the pro game's structural
-# conventions — 3 jokers because that's the league-wide DH count
-# (o27v2/league.py: ACTIVE_JOKERS = 3) and the engine's _ordered_lineup
-# expects exactly 3 jokers in jokers_available.
+# The three extra hitters are available for any assignment.
 WC_ROSTER_SIZE = 30
 WC_STARTERS    = 8    # one canonical fielder per position
 WC_BACKUPS     = 6    # best non-starter position players
-WC_JOKERS      = 3    # DH role — matches league.py ACTIVE_JOKERS
+WC_JOKERS      = 3    # depth for tactical assignments
 WC_PITCHERS    = 13   # close to WBC's 14-pitcher minimum
 assert WC_STARTERS + WC_BACKUPS + WC_JOKERS + WC_PITCHERS == WC_ROSTER_SIZE
 
 
 def _pick_auto_roster(pool: list[dict]) -> list[int]:
-    """Pick a 30-man squad from a country's eligible pool.
-
-    Slot shape: 8 canonical starters (best at each fielding position)
-    + 6 best position-player backups + 3 jokers (or more backups if the
-    pool is shallow on jokers) + 13 best pitchers.
-
-    Returns player IDs in roster order: starters by position, then
-    backups, then pitchers, then jokers. The engine builder reads this
-    order to stamp the first-at-position-is-starter convention.
-    """
-    # Bucket the pool.
-    by_pos: dict[str, list[dict]] = {}
-    pitchers: list[dict] = []
-    jokers:   list[dict] = []
-    backups:  list[dict] = []
-    for p in pool:
-        if p.get("roster_slot") == "joker" or p.get("is_joker"):
-            jokers.append(p)
-        elif p.get("is_pitcher"):
-            pitchers.append(p)
-        else:
-            pos = str(p.get("position") or "")
-            by_pos.setdefault(pos, []).append(p)
-            backups.append(p)
-
-    # Best at each fielding position.
-    picked: list[dict] = []
-    picked_ids: set[int] = set()
-
-    for pos in _HITTER_POSITIONS_ORDER:
-        candidates = sorted(by_pos.get(pos, []),
-                            key=_player_composite, reverse=True)
-        if candidates:
-            best = candidates[0]
-            picked.append(best)
-            picked_ids.add(int(best["id"]))
-
-    # 6 best position-player backups (any non-pitcher not already picked).
-    remaining_backups = sorted(
-        (p for p in backups if int(p["id"]) not in picked_ids),
-        key=_player_composite,
-        reverse=True,
-    )
-    for p in remaining_backups[:WC_BACKUPS]:
-        picked.append(p)
-        picked_ids.add(int(p["id"]))
-
-    # 13 best pitchers.
-    top_pitchers = sorted(pitchers, key=_player_composite, reverse=True)[:WC_PITCHERS]
-    for p in top_pitchers:
-        picked.append(p)
-        picked_ids.add(int(p["id"]))
-
-    # 3 jokers (or extra backups if no jokers available).
-    top_jokers = sorted(jokers, key=_player_composite, reverse=True)[:WC_JOKERS]
-    for p in top_jokers:
-        picked.append(p)
-        picked_ids.add(int(p["id"]))
-    while len(picked) < WC_ROSTER_SIZE:
-        # Fall through to more position-player depth if jokers were thin.
-        extras = [p for p in remaining_backups
-                  if int(p["id"]) not in picked_ids]
-        if not extras:
-            extras = [p for p in pitchers if int(p["id"]) not in picked_ids]
-        if not extras:
-            break
-        nxt = extras[0]
-        picked.append(nxt)
-        picked_ids.add(int(nxt["id"]))
-
-    return [int(p["id"]) for p in picked]
+    """Protect the field and three tactical jobs, then take the best remaining players."""
+    from o27v2 import positions
+    hitters = sorted((p for p in pool if not p["is_pitcher"]), key=talent.rank_key, reverse=True)
+    pitchers = sorted((p for p in pool if p["is_pitcher"]), key=talent.rank_key, reverse=True)
+    picks = [pid for _, pid in positions.assign(hitters)]
+    extras = [p["id"] for p in hitters if p["id"] not in picks]
+    n = WC_ROSTER_SIZE - min(len(pitchers), WC_PITCHERS) - len(picks)
+    return (picks + extras[:n] + [p["id"] for p in pitchers])[:WC_ROSTER_SIZE]
 
 
 def _pool_strength(pool: list[dict]) -> float:
@@ -586,50 +502,16 @@ def _build_wc_engine_team(
         raise ValueError(f"WC team {wc_team_id} has no pitchers")
 
     HOME_BONUS = 0.005 if team_role == "home" else 0.0
-    engine_players: list[Player] = []
-    starting_hitters_by_pos: dict[str, Player] = {}
-    backup_hitters: list[Player] = []
-    pitchers_engine: list[Player] = []
-    jokers_engine: list[Player] = []
-    starter_engine: Player | None = None
-
-    seen_starter_pos: set[str] = set()
-    for p in players:
-        is_joker = (p.get("roster_slot") == "joker" or bool(p.get("is_joker")))
-        is_pitcher = bool(p.get("is_pitcher"))
-        ep = _make_engine_player(p, home_bonus=HOME_BONUS)
-        engine_players.append(ep)
-        if is_joker:
-            jokers_engine.append(ep)
-            continue
-        if is_pitcher:
-            pitchers_engine.append(ep)
-            if p["id"] == starter_pid:
-                starter_engine = ep
-            continue
-        pos = str(p.get("position") or "")
-        if pos in _HITTER_POSITIONS_ORDER and pos not in seen_starter_pos:
-            starting_hitters_by_pos[pos] = ep
-            seen_starter_pos.add(pos)
-        else:
-            backup_hitters.append(ep)
-
-    if starter_engine is None and pitchers_engine:
-        starter_engine = max(pitchers_engine,
-                             key=lambda x: getattr(x, "stamina", 0.5))
+    from o27v2 import positions
+    from o27v2.sim import _ordered_lineup
+    engine_players = [_make_engine_player(p, home_bonus=HOME_BONUS) for p in players]
+    pitchers_engine = [ep for ep in engine_players if ep.is_pitcher]
+    starter_engine = next((ep for p, ep in zip(players, engine_players) if p["id"] == starter_pid),
+                          max(pitchers_engine, key=lambda ep: ep.stamina, default=None))
     if starter_engine is None:
-        raise ValueError(f"WC team {wc_team_id} has no usable pitchers")
-
-    starting_fielders: list[Player] = [
-        starting_hitters_by_pos[pos]
-        for pos in _HITTER_POSITIONS_ORDER
-        if pos in starting_hitters_by_pos
-    ]
-    while len(starting_fielders) < 8 and backup_hitters:
-        starting_fielders.append(backup_hitters.pop(0))
-
-    from o27v2.sim import _ordered_lineup, _assign_game_positions
-    _assign_game_positions(starting_fielders, [starter_engine], jokers_engine)
+        raise ValueError("No usable pitchers")
+    starter_engine.game_position = "P"
+    starting_fielders, jokers_engine, backup_hitters = positions.select_fielders(players, engine_players)
     lineup = _ordered_lineup(starting_fielders, [starter_engine])
 
     if starter_engine in engine_players:
@@ -880,6 +762,7 @@ def _current_season() -> int:
 # Phase 1: Qualifying
 # ---------------------------------------------------------------------------
 
+@talent.decision
 def initialize_qualifying(season: int | None = None,
                           rng_seed: int = 0) -> dict:
     """Build wc_teams for every eligible nation this season, split them
@@ -1169,6 +1052,7 @@ def lock_qualifiers(season: int | None = None, rng_seed: int = 0) -> dict:
 # Phase 2: Rosters
 # ---------------------------------------------------------------------------
 
+@talent.decision
 def auto_pick_rosters(season: int | None = None,
                       overwrite: bool = False) -> dict:
     """Roll a 30-man auto-roster for every qualified nation that doesn't
@@ -1252,6 +1136,7 @@ def set_roster(wc_team_id: int, player_ids: list[int]) -> dict:
     return {"wc_team_id": wc_team_id, "size": len(player_ids)}
 
 
+@talent.decision
 def get_eligible_for_team(wc_team_id: int) -> list[dict]:
     """List of pros eligible for this national team — primary nationals
     first, then secondary (heritage) call-ups. Each row carries the
@@ -1279,12 +1164,10 @@ def get_eligible_for_team(wc_team_id: int) -> list[dict]:
     return out
 
 
+@talent.decision
 def get_roster(wc_team_id: int) -> list[dict]:
     rows = db.fetchall(
-        "SELECT wtp.player_id, wtp.roster_slot, p.name, p.position, p.is_pitcher, "
-        "       p.country, p.secondary_country, p.skill, p.contact, p.power, p.eye, "
-        "       p.speed, p.defense, p.pitcher_skill, p.command, p.movement, "
-        "       p.stamina, p.archetype, p.is_joker, p.roster_slot AS pro_slot, "
+        "SELECT wtp.player_id, wtp.roster_slot, p.*, p.roster_slot AS pro_slot, "
         "       t.abbrev AS club_abbrev "
         "FROM wc_team_players wtp "
         "JOIN players p ON p.id = wtp.player_id "

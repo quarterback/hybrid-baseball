@@ -241,61 +241,16 @@ def _build_youth_engine_team(
     # established home advantage. Sort youth_players rows so jokers
     # are constructed last, after the canonical lineup positions.
     HOME_BONUS = 0.005 if team_role == "home" else 0.0
-    engine_players: list[Player] = []
-    starting_hitters_by_pos: dict[str, Player] = {}
-    backup_hitters: list[Player] = []
-    pitchers: list[Player] = []
-    jokers_engine: list[Player] = []
-    starter_engine: Player | None = None
-
-    # Walk position-player rows first, mark the FIRST row at each
-    # canonical position as the starter — every subsequent same-
-    # position row becomes a backup.
-    seen_starter_pos: set[str] = set()
-    for p in players:
-        is_joker = bool(p.get("is_joker"))
-        is_pitcher = bool(p.get("is_pitcher"))
-        ep = _make_engine_player(p, home_bonus=HOME_BONUS)
-        engine_players.append(ep)
-        if is_joker:
-            jokers_engine.append(ep)
-            continue
-        if is_pitcher:
-            pitchers.append(ep)
-            if p["id"] == starter_pid:
-                starter_engine = ep
-            continue
-        # Position player: starter if first at this position, else backup.
-        pos = str(p.get("position") or "")
-        if pos in _HITTER_POSITIONS_ORDER and pos not in seen_starter_pos:
-            starting_hitters_by_pos[pos] = ep
-            seen_starter_pos.add(pos)
-        else:
-            backup_hitters.append(ep)
-
-    if starter_engine is None and pitchers:
-        starter_engine = max(pitchers, key=lambda x: getattr(x, "stamina", 0.5))
+    from o27v2 import positions
+    from o27v2.sim import _ordered_lineup
+    engine_players = [_make_engine_player(p, home_bonus=HOME_BONUS) for p in players]
+    pitchers = [ep for ep in engine_players if ep.is_pitcher]
+    starter_engine = next((ep for p, ep in zip(players, engine_players) if p["id"] == starter_pid),
+                          max(pitchers, key=lambda ep: ep.stamina, default=None))
     if starter_engine is None:
-        raise ValueError(f"Youth team {youth_team_id} has no usable pitchers")
-
-    # Identify the 8 starting fielders (first row seen at each canonical
-    # position), padding from the backup pool if a position is unfilled.
-    starting_fielders: list[Player] = [
-        starting_hitters_by_pos[pos]
-        for pos in _HITTER_POSITIONS_ORDER
-        if pos in starting_hitters_by_pos
-    ]
-    while len(starting_fielders) < 8 and backup_hitters:
-        starting_fielders.append(backup_hitters.pop(0))
-
-    # Pro lineup model (o27v2.sim): stamp per-game fielding positions,
-    # then order the 9-batter base lineup (8 fielders + SP) by hitting
-    # talent. The SP bats — almost always 9th, unless its bat clears the
-    # 0.50 bar. The 3 jokers are NOT in the batting order; they stay in
-    # jokers_available and the manager AI inserts them tactically per PA
-    # (the O27 DH analog).
-    from o27v2.sim import _ordered_lineup, _assign_game_positions
-    _assign_game_positions(starting_fielders, [starter_engine], jokers_engine)
+        raise ValueError("No usable pitchers")
+    starter_engine.game_position = "P"
+    starting_fielders, jokers_engine, backup_hitters = positions.select_fielders(players, engine_players)
     lineup = _ordered_lineup(starting_fielders, [starter_engine])
 
     # The engine's _set_fielding_pitcher picks the first is_pitcher in

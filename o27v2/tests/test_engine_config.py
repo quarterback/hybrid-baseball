@@ -139,50 +139,31 @@ def test_generation_shift_knobs_apply_and_drive_league_gen(fresh_db):
     assert league._gen_shift("power") == 0
 
 
-def test_jokers_drawn_as_three_archetypes(fresh_db):
-    from o27v2.league import seed_league
+def test_jokers_selected_per_game(fresh_db):
+    from o27v2 import league, sim
     ec.reset_overrides()
-    seed_league(rng_seed=11, config_id="8teams")
-    teams = db.fetchall(
-        "SELECT DISTINCT team_id FROM players "
-        "WHERE roster_slot='joker' AND team_id IS NOT NULL"
-    )
-    assert teams
-    for t in teams:
-        jk = db.fetchall(
-            "SELECT archetype FROM players "
-            "WHERE roster_slot='joker' AND team_id=?", (t["team_id"],)
-        )
-        assert sorted(j["archetype"] for j in jk) == ["contact", "power", "speed"]
-    # The power joker out-powers the speed joker; the speed joker is faster.
-    pwr = db.fetchone("SELECT AVG(power) v FROM players WHERE roster_slot='joker' "
-                      "AND archetype='power' AND team_id IS NOT NULL")["v"]
-    spd_pwr = db.fetchone("SELECT AVG(power) v FROM players WHERE roster_slot='joker' "
-                          "AND archetype='speed' AND team_id IS NOT NULL")["v"]
-    spd_spd = db.fetchone("SELECT AVG(speed) v FROM players WHERE roster_slot='joker' "
-                          "AND archetype='speed' AND team_id IS NOT NULL")["v"]
-    pwr_spd = db.fetchone("SELECT AVG(speed) v FROM players WHERE roster_slot='joker' "
-                          "AND archetype='power' AND team_id IS NOT NULL")["v"]
-    assert pwr > spd_pwr
-    assert spd_spd > pwr_spd
+    league.seed_league(rng_seed=11, config_id="8teams")
+    assert not db.fetchone("SELECT id FROM players WHERE is_joker=1 OR roster_slot='joker'")
+    for team in db.fetchall("SELECT * FROM teams"):
+        active = db.fetchall("SELECT * FROM players WHERE team_id=? AND is_active=1", (team["id"],))
+        card = sim._db_team_to_engine(team, active, "home")
+        assert sorted(j.archetype for j in card.jokers_available) == ["contact", "power", "speed"]
+        assert all(j.position not in ("J", "N", "DH") for j in card.jokers_available)
+        assert len(card.lineup) == 9
 
 
-def test_youth_jokers_drawn_as_archetypes(fresh_db):
+def test_profiles_preserve_fielding_tools(fresh_db):
     import random
-    from o27v2 import youth
-    ec.reset_overrides()
+    from o27v2 import league
     rng = random.Random(3)
-    by_arch = {
-        a: youth._make_youth_player(rng, "CF", 0, "Kid", "US", 17,
-                                    is_joker=True, joker_archetype=a)
-        for a in ("power", "speed", "contact")
-    }
-    assert by_arch["power"]["power"] > by_arch["speed"]["power"]
-    assert by_arch["speed"]["speed"] > by_arch["power"]["speed"]
-    assert by_arch["contact"]["contact"] >= by_arch["power"]["contact"]
-    for a, p in by_arch.items():
-        assert p["roster_slot"] == "joker"
-        assert p["archetype"] == a
+    p = league._make_hitter(rng, "CF", is_active=1, name="Kid")
+    for a in ("power", "speed", "contact"):
+        shaped = dict(p)
+        league._shape_bat(shaped, a, random.Random(3))
+        for key in ("position", "arm", "defense", "defense_outfield", "role_field_pos"):
+            assert shaped[key] == p[key]
+        assert shaped["roster_slot"] != "joker"
+        assert shaped[a] >= 70
 
 
 def test_characterize_labels_by_run_environment():

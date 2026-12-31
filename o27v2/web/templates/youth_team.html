@@ -21,9 +21,9 @@
   </div>
 </div>
 
-{% set hitters  = roster | rejectattr('is_pitcher') | rejectattr('is_joker') | list %}
+{% set hitters  = roster | rejectattr('is_pitcher') | list %}
 {% set pitchers = roster | selectattr('is_pitcher') | list %}
-{% set jokers   = roster | selectattr('is_joker')   | list %}
+
 
 <div class="si-block mb-6">
   <div class="si-title">Position players ({{ hitters|length }})</div>
@@ -48,7 +48,7 @@
       {% set b = p.bat_obs or {} %}
       <tr>
         <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-muted-foreground text-xs">({{ p.country }})</span>{% endif %}</td>
-        <td>{{ p.position }}</td>
+        <td>{{ p.position }}{% if p.projected_joker %} · Joker{% endif %}</td>
         <td class="si-num {% if p.age >= 19 %}si-win{% endif %}" title="{% if p.age >= 19 %}Graduates to the pro FA pool at next season rollover.{% endif %}">{{ p.age }}</td>
         <td>{{ stars(p.recruit_stars or 1) }}</td>
         <td>{{ p.bats }}/{{ p.throws }}</td>
@@ -65,41 +65,6 @@
     </tbody>
   </table>
 </div>
-
-{% if jokers %}
-<div class="si-block mb-6">
-  <div class="si-title">Jokers ({{ jokers|length }})</div>
-  <table class="table si-dense mb-0">
-    <thead><tr>
-      <th>Player</th>
-      <th>Archetype</th>
-      <th class="si-num">Age</th>
-      <th>Recruit</th>
-      <th>B/T</th>
-      <th class="si-num">PA</th>
-      <th class="si-num">H</th>
-      <th class="si-num">HR</th>
-      <th class="si-num">BB</th>
-    </tr></thead>
-    <tbody>
-    {% for p in jokers %}
-      {% set b = p.bat_obs or {} %}
-      <tr>
-        <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-muted-foreground text-xs">({{ p.country }})</span>{% endif %}</td>
-        <td>{{ p.joker_archetype or '—' }}</td>
-        <td class="si-num {% if p.age >= 19 %}si-win{% endif %}">{{ p.age }}</td>
-        <td>{{ stars(p.recruit_stars or 1) }}</td>
-        <td>{{ p.bats }}/{{ p.throws }}</td>
-        <td class="si-num">{{ b.pa or 0 }}</td>
-        <td class="si-num font-semibold">{{ b.h or 0 }}</td>
-        <td class="si-num">{{ b.hr or 0 }}</td>
-        <td class="si-num">{{ b.bb or 0 }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% endif %}
 
 <div class="si-block mb-6">
   <div class="si-title">Pitchers ({{ pitchers|length }})</div>

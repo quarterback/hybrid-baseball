@@ -31,6 +31,8 @@ existing auction-result tables without much surgery.
 """
 from __future__ import annotations
 
+from o27v2 import talent
+
 import random
 from typing import Any
 
@@ -129,6 +131,7 @@ def _all_teams() -> list[dict]:
     return [dict(r) for r in rows]
 
 
+@talent.decision
 def _run_one_round(scope: str, rng: random.Random) -> dict:
     """Sign one scope's pool. Iterates highest-overall first; each
     player attracts a noise-free valuation from every team with an

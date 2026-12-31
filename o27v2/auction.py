@@ -27,6 +27,8 @@ Public API:
 """
 from __future__ import annotations
 
+from o27v2 import talent
+
 import random
 from typing import Any
 
@@ -78,6 +80,7 @@ CREATE TABLE IF NOT EXISTS auction_results (
     lot_order   INTEGER,                       -- 1-based sequence at the auction
     player_id   INTEGER NOT NULL REFERENCES players(id),
     player_overall INTEGER,                    -- snapshot at auction time
+    player_stars INTEGER,
     winner_team_id INTEGER REFERENCES teams(id),  -- NULL = unsold; the original Vickrey winner
     winning_bid INTEGER,                       -- the winner's max bid
     second_bid  INTEGER,                       -- the runner-up's bid (Vickrey reference)
@@ -113,6 +116,7 @@ def init_auction_schema() -> None:
     for col_def in (
         "lot_order INTEGER",
         "player_overall INTEGER",
+        "player_stars INTEGER",
         "price INTEGER",
         "traded_to_team_id INTEGER",
         "trade_price INTEGER",
@@ -124,25 +128,10 @@ def init_auction_schema() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Player overall (mirrors league.py._player_overall but lives here so
-# auction.py doesn't import league internals)
-# ---------------------------------------------------------------------------
-
-def _player_overall(p: dict) -> int:
-    if p.get("is_pitcher"):
-        return (int(p.get("pitcher_skill", 50))
-                + int(p.get("command", 50))
-                + int(p.get("movement", 50))) // 3
-    return (int(p.get("skill", 50))
-            + int(p.get("contact", 50))
-            + int(p.get("power", 50))
-            + int(p.get("eye", 50))) // 4
+_player_overall = talent.overall
 
 
-# ---------------------------------------------------------------------------
-# Keeper selection
-# ---------------------------------------------------------------------------
-
+@talent.decision
 def _select_keepers(team_id: int, n_keepers: int) -> list[dict]:
     """Pick the top-N players on this team's active roster by overall.
     Reserves (is_active=0) are eligible too — high-grade reserves can
@@ -153,7 +142,7 @@ def _select_keepers(team_id: int, n_keepers: int) -> list[dict]:
         "SELECT * FROM players WHERE team_id = ?",
         (team_id,),
     )
-    ranked = sorted(rows, key=lambda p: _player_overall(dict(p)), reverse=True)
+    ranked = sorted(rows, key=talent.rank_key, reverse=True)
     return [dict(p) for p in ranked[:n_keepers]]
 
 
@@ -495,6 +484,7 @@ def _team_bid(player: dict, team_id: int, purse_remaining: int,
     return max(0, min(max_bid, cap))
 
 
+@talent.decision
 def _guarantee_min_roster(team_ids: list[int]) -> list[dict]:
     """Top up any team the auction left short from the free-agent pool.
 
@@ -509,12 +499,12 @@ def _guarantee_min_roster(team_ids: list[int]) -> list[dict]:
 
     for tid in team_ids:
         roster = [dict(r) for r in db.fetchall(
-            "SELECT id, position, is_pitcher, COALESCE(is_joker,0) AS is_joker "
+            "SELECT id, position, is_pitcher "
             "FROM players WHERE team_id = ?", (tid,))]
         n_total = len(roster)
         n_pit = sum(1 for p in roster if p["is_pitcher"])
         have_pos = {p["position"] for p in roster
-                    if not p["is_pitcher"] and not p["is_joker"]}
+                    if not p["is_pitcher"]}
         need_pos = [pos for pos in _CANONICAL_POSITIONS if pos not in have_pos]
         need_pit = max(0, AUCTION_MIN_PITCHERS - n_pit)
         if not need_pos and need_pit == 0 and n_total >= AUCTION_MIN_ROSTER:
@@ -527,7 +517,7 @@ def _guarantee_min_roster(team_ids: list[int]) -> list[dict]:
                         key=_player_overall, reverse=True)
         fa_pos_by: dict[str, list[dict]] = {}
         for p in fa:
-            if not p["is_pitcher"] and not (p.get("is_joker") or 0):
+            if not p["is_pitcher"]:
                 fa_pos_by.setdefault(p["position"], []).append(p)
         for lst in fa_pos_by.values():
             lst.sort(key=_player_overall, reverse=True)
@@ -576,6 +566,7 @@ def _guarantee_min_roster(team_ids: list[int]) -> list[dict]:
 # Auction loop
 # ---------------------------------------------------------------------------
 
+@talent.decision
 def apply_auction(
     config: dict,
     *,
@@ -687,7 +678,7 @@ def apply_auction(
 
     # Sort the pool: best players go to auction first. Adds small
     # jitter so identical-grade players aren't strictly id-ordered.
-    pool.sort(key=lambda p: _player_overall(p) + rng.uniform(-2, 2),
+    pool.sort(key=lambda p: talent.evaluate(p)[0] + rng.uniform(-2, 2),
               reverse=True)
 
     # Split: top N go through bidding, the rest go through snake-draft
@@ -1033,6 +1024,10 @@ def apply_auction(
                     unsold += 1
                 break
 
+    # Preserve the pre-auction curve for replay, even after players age.
+    db.executemany("UPDATE auction_results SET player_stars=? WHERE season=? AND player_id=?",
+                   [(talent.stars(p), season, p["id"]) for p in pool])
+
     # Step 4: assign winners to teams + active/reserve flags.
     for tid in team_ids:
         won = won_by_team[tid]
@@ -1138,6 +1133,7 @@ def _college_map(player_ids: list[int]) -> dict[int, dict]:
     return out
 
 
+@talent.decision
 def preview_auction(n_keepers: int = 3) -> dict[str, Any]:
     """Dry-run the keeper-selection step + snapshot the FA pool so the
     UI can show, BEFORE running the auction, exactly who's eligible.
@@ -1186,7 +1182,7 @@ def preview_auction(n_keepers: int = 3) -> dict[str, Any]:
 
     for t in teams:
         roster = by_team.get(t["id"], [])
-        ranked = sorted(roster, key=lambda p: -_player_overall(p))
+        ranked = sorted(roster, key=talent.rank_key, reverse=True)
         keep = ranked[:n_keepers]
         rest = ranked[n_keepers:]
         keepers_out.append({
@@ -1226,6 +1222,7 @@ def preview_auction(n_keepers: int = 3) -> dict[str, Any]:
     }
 
 
+@talent.decision
 def apply_roster_cut(season: int | None = None) -> dict[str, Any]:
     """Roster cut day. Trim every team back to ROSTER_FINAL_CAP = 47.
 
@@ -1375,19 +1372,6 @@ def _persist_auction_spend(season: int, initial_purses: dict[int, int],
 LIVE_STAGE_LOTS = 50
 
 
-def _player_stars(overall: int | None) -> int:
-    """Map a composite overall to a 1-5 star tier — the same scale the
-    youth league uses, so the live UI's drama lines up with the
-    recruiting-style language. Pure presentation, not stored."""
-    if overall is None:
-        return 1
-    if overall >= 68: return 5
-    if overall >= 58: return 4
-    if overall >= 48: return 3
-    if overall >= 36: return 2
-    return 1
-
-
 def get_live_auction(season: int | None = None) -> dict | None:
     """Return the JSON payload the /auction/live page consumes:
 
@@ -1479,7 +1463,7 @@ def get_live_auction(season: int | None = None) -> dict | None:
             "position":       r["position"],
             "is_pitcher":     bool(r["is_pitcher"]),
             "overall":        r["player_overall"],
-            "stars":          _player_stars(r["player_overall"]),
+            "stars":          r.get("player_stars"),
             "winner_team_id": r["winner_team_id"],
             "winner_abbrev":  r["winner_abbrev"] or "",
             "winner_name":    r["winner_name"] or "",

@@ -221,7 +221,7 @@ def country_region(country_code: str) -> str:
 #
 #    8 starting fielders   (one at each canonical position)
 #   11 fielder backups     (depth at every position for PH/PR/DEF subs)
-#    3 jokers              (the structural O27 joker trio — one per archetype)
+#    3 additional fielders for tactical assignments
 #    1 pinch-run specialist (pure speed, drafted explicitly)
 #    2 pinch-hit specialists (loud bat / no glove, drafted explicitly)
 #   17 pitchers
@@ -245,15 +245,12 @@ _N_RESERVE_PIT = 3
 ACTIVE_SIZE = (
     len(_HITTER_POSITIONS)   # 8 starters
     + _N_BACKUPS             # 11 backups
-    + _N_JOKERS              # 3 jokers
+    + _N_JOKERS              # 3 additional fielders
     + _N_PR_SPEC + _N_PH_SPEC  # 3 specialists
     + _N_PITCHERS            # 17 pitchers
 )  # = 42
 
 ROSTER_SIZE = ACTIVE_SIZE + _N_RESERVE_HIT + _N_RESERVE_PIT  # = 48
-
-# Joker archetypes — same set the pro league rolls.
-_JOKER_ARCHETYPES = ["power", "speed", "contact"]
 
 # Age bounds. Players spawn at ages 14-19 in the inaugural pass; in
 # subsequent annual passes the AGE_OUT threshold drives graduation
@@ -575,9 +572,6 @@ def _make_youth_player(
     name: str,
     country: str,
     age: int,
-    *,
-    is_joker: bool = False,
-    joker_archetype: str = "",
 ) -> dict:
     """Build one youth player dict. Reuses the standard pro maker so
     the attribute distribution stays consistent with the pro league,
@@ -585,7 +579,6 @@ def _make_youth_player(
       * forces age into the youth band,
       * rolls a per-player Youth Potential Index in [0.22, 0.81],
       * derives a sticky 1-5 recruit-stars grade from true composite,
-      * tags joker rows with archetype.
     """
     from o27v2.league import _make_hitter, _make_pitcher
     # Dual-nationality is decided up front: a heritage call-up's talent boost
@@ -602,22 +595,8 @@ def _make_youth_player(
                          team_shift=shift)
     p["secondary_country"] = secondary
     p["age"] = age
-    p["is_joker"] = 1 if is_joker else 0
-    p["joker_archetype"] = joker_archetype if is_joker else ""
-    if is_joker:
-        # Jokers are the DH role — tag the slot so the engine recognises
-        # them and the bench builder excludes them from PH/PR/DEF subs.
-        p["roster_slot"]    = "joker"
-        p["role_hit"]       = 1
-        p["role_run"]       = 0
-        p["role_two_way"]   = 0
-        p["role_field_pos"] = ""
-        # Draw the joker as its archetype (power / speed / contact) — same
-        # tunable grade centers as the pro side — so youth jokers are genuine
-        # archetypes whose grades carry through to the pro pool at graduation.
-        if joker_archetype in ("power", "speed", "contact"):
-            from o27v2.league import _shape_joker
-            _shape_joker(p, joker_archetype, rng)
+    p["is_joker"] = 0
+    p["joker_archetype"] = ""
     p["youth_potential_index"] = round(rng.uniform(_YPI_LO, _YPI_HI), 3)
     p["recruit_stars"] = _stars_from_composite(_composite_for_player(p))
     return p
@@ -670,7 +649,7 @@ def _spawn_roster(
     seed_year: int,
 ) -> list[dict]:
     """Build a full 48-player substitution-economy youth roster:
-       8 starters + 11 backups + 3 jokers + 1 PR + 2 PH + 17 pitchers
+       8 starters + 14 backups + 1 PR + 2 PH + 17 pitchers
        (42 active) + 3 reserve hitters + 3 reserve pitchers.
     """
     name_pick = _name_picker_for_region(rng, team["name_region"],
@@ -680,14 +659,12 @@ def _spawn_roster(
     def _age() -> int:
         return rng.randint(_SEED_AGE_LO, _SEED_AGE_HI)
 
-    def _spawn(pos: str, *, is_pitcher: bool, is_active: int = 1,
-               is_joker: bool = False, joker_archetype: str = "") -> dict:
+    def _spawn(pos: str, *, is_pitcher: bool, is_active: int = 1) -> dict:
         nm, ctry = name_pick()
         country = ctry or team["country_code"]
         p = _make_youth_player(
             rng, pos, is_pitcher=is_pitcher, name=nm, country=country,
             age=_age(),
-            is_joker=is_joker, joker_archetype=joker_archetype,
         )
         p["is_active"] = is_active
         p["seed_year"] = seed_year
@@ -708,10 +685,8 @@ def _spawn_roster(
     # 11 fielder backups (one per position + premium up-the-middle depth).
     for pos in _BACKUP_POSITIONS:
         rows.append(_spawn(pos, is_pitcher=False))
-    # 3 jokers — one of each archetype.
-    for archetype in _JOKER_ARCHETYPES[:_N_JOKERS]:
-        rows.append(_spawn("DH", is_pitcher=False,
-                           is_joker=True, joker_archetype=archetype))
+    for pos in ("1B", "LF", "RF"):
+        rows.append(_spawn(pos, is_pitcher=False))
     # Situational specialists: 1 pinch-runner + 2 pinch-hitters.
     for _ in range(_N_PR_SPEC):
         rows.append(_spawn_spec("pr_specialist"))
@@ -892,21 +867,22 @@ _PRO_ONLY_DEV_KEYS = ("archetype",)
 # Roster slots that are drafted by intent rather than derived from
 # grades. The generic classifier would reclassify a developed PH bat as
 # bat_first; preserve the original intent instead.
-_INTENTIONAL_SLOTS = ("joker", "pr_specialist", "ph_specialist")
+_INTENTIONAL_SLOTS = ("pr_specialist", "ph_specialist")
 
 
 def _develop_youth_row(p: dict, rng: random.Random) -> tuple[dict, int]:
     """Apply one season of development to a youth player. Reuses the
     pro-league dev formula with org_strength=50 (neutral), drops the
     pro-only `archetype` key, and re-derives the substitution-role tags
-    off the new grades — while preserving the drafted intent of jokers
-    and specialists."""
+    off the new grades. Preserve pinch-runner and pinch-hitter tags."""
     from o27v2.development import _develop_player
     orig_slot = (p.get("roster_slot") or "")
     updated, new_age = _develop_player(p, org_strength=50, rng=rng,
                                        is_pitcher=bool(p.get("is_pitcher")))
     for k in _PRO_ONLY_DEV_KEYS:
         updated.pop(k, None)
+    if p.get("is_joker"):
+        updated["joker_archetype"] = ""
     if orig_slot in _INTENTIONAL_SLOTS:
         updated["roster_slot"] = orig_slot
     return updated, new_age
@@ -982,16 +958,15 @@ def _refill_team(team: dict, rng: random.Random, seed_year: int) -> int:
     # Bucket the active roster. NOTE the classifier surfaces *organic*
     # pr/ph specialists out of the ordinary fielder pool, so the
     # roster_slot of a backup is not a stable identity. We therefore size
-    # the position group by a single TOTAL target (22 = 19 fielders + 1 PR
+    # the position group by a single TOTAL target (25 = 22 fielders + 1 PR
     # + 2 PH) and only use roster_slot to guarantee the specialist
     # minimums — never to drive per-position counts (that double-counted
     # and made the roster grow every off-season).
     pos_counts: dict[str, int] = {pos: 0 for pos in _HITTER_POSITIONS}
-    n_position_players = 0          # all active non-joker, non-pitcher bodies
+    n_position_players = 0          # all active non-pitchers
     pr_active = ph_active = 0
     active_pitchers = 0
     reserve_hit = reserve_pit = 0
-    existing_archetypes: set[str] = set()
     for r in rows:
         slot = r["roster_slot"] or ""
         if not r["is_active"]:
@@ -999,9 +974,6 @@ def _refill_team(team: dict, rng: random.Random, seed_year: int) -> int:
                 reserve_pit += 1
             else:
                 reserve_hit += 1
-            continue
-        if r["is_joker"]:
-            existing_archetypes.add(r["joker_archetype"] or "")
             continue
         if r["is_pitcher"]:
             active_pitchers += 1
@@ -1015,23 +987,20 @@ def _refill_team(team: dict, rng: random.Random, seed_year: int) -> int:
             pos_counts[r["position"]] += 1
 
     _POSITION_PLAYER_TARGET = (
-        len(_HITTER_POSITIONS) + _N_BACKUPS + _N_PR_SPEC + _N_PH_SPEC
-    )  # 8 + 11 + 1 + 2 = 22
+        len(_HITTER_POSITIONS) + _N_BACKUPS + _N_JOKERS + _N_PR_SPEC + _N_PH_SPEC
+    )  # 8 + 11 + 3 + 1 + 2 = 25
 
     name_pick = _name_picker_for_region(rng, team["name_region"],
                                           team.get("country_code", ""))
     added = 0
 
-    def _spawn_and_insert(pos: str, *, is_pitcher: bool, is_active: int = 1,
-                          is_joker: bool = False,
-                          joker_archetype: str = "") -> None:
+    def _spawn_and_insert(pos: str, *, is_pitcher: bool, is_active: int = 1) -> None:
         nonlocal added
         nm, ctry = name_pick()
         country = ctry or team["country_code"]
         p = _make_youth_player(
             rng, pos, is_pitcher=is_pitcher,
             name=nm, country=country, age=_SEED_AGE_LO,
-            is_joker=is_joker, joker_archetype=joker_archetype,
         )
         p["is_active"] = is_active
         p["seed_year"] = seed_year
@@ -1057,19 +1026,12 @@ def _refill_team(team: dict, rng: random.Random, seed_year: int) -> int:
 
     # Fill the remaining position-player slots with fielders, always
     # adding to the canonical position that is currently thinnest so
-    # coverage stays even. Pins the group at exactly 22.
+    # coverage stays even. Pins the group at exactly 25.
     while n_position_players < _POSITION_PLAYER_TARGET:
         pos = min(_HITTER_POSITIONS, key=lambda p: pos_counts.get(p, 0))
         _spawn_and_insert(pos, is_pitcher=False)
         pos_counts[pos] = pos_counts.get(pos, 0) + 1
         n_position_players += 1
-
-    # Jokers — preserve archetype rotation so each team keeps all three.
-    for archetype in _JOKER_ARCHETYPES[:_N_JOKERS]:
-        if archetype not in existing_archetypes:
-            _spawn_and_insert("DH", is_pitcher=False,
-                              is_joker=True, joker_archetype=archetype)
-            existing_archetypes.add(archetype)
 
     # Active pitchers.
     while active_pitchers < _N_PITCHERS:

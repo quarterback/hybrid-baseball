@@ -64,31 +64,17 @@ def test_trade_value_signature_preserved():
     assert 0.0 <= v <= 1.0
 
 
-def test_trade_value_snapshot():
-    """trade_value output range is locked — valuation.py:_BANDS depends on
-    these exact 0..1 outputs. Don't update casually."""
+def test_trade_value_uses_current_plus_age():
     from o27v2.trades import trade_value
-    expected = {
-        # all-80 power slugger at peak age
-        (80, 80, 80, 27, "power", ""):       0.910,
-        # average 50/50/50 at peak age
-        (50, 50, 50, 27, "", ""):            0.500,
-        # bad old player
-        (30, 30, 30, 38, "", ""):            0.168667,
-        # ace pitcher
-        (60, 75, 50, 27, "", "workhorse"):   0.712917,
-        # young speedster
-        (50, 50, 50, 21, "speed", ""):       0.490,
-    }
-    for (skill, ps, speed, age, arch, role), want in expected.items():
-        v = trade_value({
-            "skill": skill, "pitcher_skill": ps, "speed": speed,
-            "age": age, "archetype": arch, "pitcher_role": role,
-        })
-        assert abs(v - want) < 1e-4, f"{(skill,ps,speed,age,arch,role)}: got {v}, want {want}"
+    bat = dict(eye=60, speed=50, skill=60, contact=60, power=60, age=27)
+    price = trade_value(bat)
+    assert 0 < price < 1
+    assert trade_value(dict(bat, pitcher_skill=95, archetype="speed", is_joker=1)) == price
+    assert trade_value(dict(bat, age=38)) < price
+    arm = dict(bat, is_pitcher=True, pitcher_skill=80)
+    assert trade_value(arm) == trade_value(dict(arm, power=20, contact=20))
 
 
-# ---------------------------------------------------------------------------
 # 2. check_deadline_and_trades signature
 # ---------------------------------------------------------------------------
 
@@ -329,36 +315,23 @@ def test_roster_floor_holds(fresh_db):
 def test_gm_noise_can_be_lopsided(fresh_db):
     """gm_noise has a relaxed acceptance threshold, so some trades will
     have noticeably unequal trade_value totals."""
-    from o27v2 import db, league
-    from o27v2.trades import run_motivation_pass, trade_value
+    import random
+    from o27v2 import db, league, talent
+    from o27v2.trades import _build_offer, _evaluate_offer, trade_value
 
     league.seed_league(rng_seed=51)
-    _seed_season_window()
-    db.execute("UPDATE teams SET fo_aggression = 0.9")
-
-    import datetime as _dt
+    teams = db.fetchall("SELECT * FROM teams ORDER BY id")
     deltas = []
-    for i in range(120):
-        d = (_dt.date(2024, 7, 14) + _dt.timedelta(days=i % 18)).isoformat()
-        events = run_motivation_pass(d, games_played=140, rng_seed=7000 + i)
-        noise = [e for e in events if e["event_type"] == "trade_gm_noise"]
-        if not noise:
-            continue
-        # Group by FROM team_id — each pass has at most 2 distinct from-teams
-        # per fired noise trade (the two sides of a 1-for-1).
-        by_team: dict[int, list[float]] = {}
-        for e in noise:
-            p = db.fetchone("SELECT * FROM players WHERE id = ?", (e["player_id"],))
-            if not p:
-                continue
-            by_team.setdefault(e["team_id"], []).append(trade_value(dict(p)))
-        if len(by_team) != 2:
-            continue
-        sides = list(by_team.values())
-        deltas.append(abs(sum(sides[0]) - sum(sides[1])))
-
-    if not deltas:
-        pytest.skip("no gm_noise trades fired in this sample")
+    # Sample the actual motivation directly. A whole season of general
+    # trade activity can yield only one random offer or none at all.
+    rng = random.Random(7000)
+    with talent.market():
+        for _ in range(120):
+            a, b = rng.sample(teams, 2)
+            send, recv = _build_offer(a, b, "gm_noise", {}, "2024-07-14", rng)
+            if _evaluate_offer(b, send, recv, "gm_noise", rng):
+                deltas.append(abs(trade_value(send[0]) - trade_value(recv[0])))
+    assert len(deltas) >= 50
     lopsided = [d for d in deltas if d > 0.15]
     assert len(lopsided) >= max(1, int(0.2 * len(deltas))), (
         f"only {len(lopsided)}/{len(deltas)} gm_noise trades were lopsided"

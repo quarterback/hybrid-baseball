@@ -2,8 +2,8 @@
 Player and team valuation in guilders.
 
 The mapping pipeline:
-  1. `trade_value(player)` produces a 0..1 score from skill / age /
-     role / archetype (existing function, unchanged).
+  1. `trade_value(player)` produces a 0..1 score from the save-relative
+     Current grade and the price adjustment for age.
   2. `_score_to_base_value(score)` maps that score onto the user's
      canonical tier bands at the default tier (ƒ400 cr cap):
        0.00-0.30 → ƒ20-50 lakh   (replacement)
@@ -22,6 +22,8 @@ seed time via league.py), the precomputed value short-circuits the
 recomputation — that's the canonical wage ledger.
 """
 from __future__ import annotations
+
+from o27v2 import talent
 
 from o27v2 import db
 from o27v2.currency import CRORE, LAKH
@@ -105,6 +107,7 @@ def estimate_player_value(player: dict, *, league_name: str | None = None) -> in
     return market_value(player, league_name=league_name)
 
 
+@talent.decision
 def estimate_team_payroll(team_id: int) -> int:
     """Sum of player values across the team's full roster. Reads
     persisted salaries directly when available; falls back to

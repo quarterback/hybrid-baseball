@@ -65,8 +65,8 @@ def test_tools_position_and_eligibility():
     assert catcher["defense"] > first["defense"]
     poor_catcher = hitter(2, 50, position="C", defense_catcher=20, arm=20, defense=20,
                           game_calling=20, defense_infield=95)
-    assert pool.grade(poor_catcher)["values"]["best_position"] == "C"
-    assert pool.grade(dict(poor_catcher, role_field_pos="1B"))["values"]["best_position"] == "1B"
+    assert pool.grade(poor_catcher)["values"]["best_position"] == "SS"
+    assert pool.grade(dict(poor_catcher, role_field_pos="1B"))["values"]["best_position"] == "SS"
 
 
 def test_potential_follows_decline():
@@ -158,4 +158,4 @@ def test_card_names_both_positions_when_they_differ(client):
     assert "Overall <small>at SS" in page and "Fielding <small>at C" in page
     db.execute("UPDATE players SET is_joker=1 WHERE id=1")
     page = client.get("/player/1").get_data(as_text=True)
-    assert "Overall <small>as Joker" in page and "Fielding <small>at C" in page
+    assert "Overall <small>at SS" in page and "Fielding <small>at C" in page

@@ -237,8 +237,7 @@ def _team_defense_rating(lineup: list, roster: list[dict]) -> float:
 # ---------------------------------------------------------------------------
 
 def _bat_score(p) -> float:
-    """Composite hitting talent score used for lineup ordering and joker
-    pool selection."""
+    """Composite hitting talent for tactical batting order."""
     return (
         float(p.skill)        * 0.55
         + float(p.power)      * 0.15
@@ -383,19 +382,6 @@ def _ordered_lineup(
     return non_pitchers + [sp]   # default: SP bats 9th
 
 
-def _pick_jokers(non_starter_bats: list, n: int = 3) -> list:
-    """Pick the top-n bats from the non-starter pool (DH + UT bench)
-    as today's joker pool. Sorted by composite hitting talent.
-
-    These are the manager's tactical pinch-hitters — three pinch-hits-
-    with-no-cost, each available for unlimited re-use per game. They are
-    NOT in the base lineup; they enter via per-PA insertion when leverage
-    warrants.
-    """
-    sorted_bats = sorted(non_starter_bats, key=_bat_score, reverse=True)
-    return sorted_bats[:n]
-
-
 def _position_player_workload(
     team_id: int, game_date: str, lookback_days: int = 12
 ) -> dict[int, dict]:
@@ -491,6 +477,88 @@ def _pick_steering_arm(pitchers: list):
     )
 
 
+def _field_plan(team_row, available, pp, game_date, position_workload):
+    """Use the same availability and rest rolls in the UI and at first pitch."""
+    def select(resting=()):
+        candidates = [p for p in available if int(p["id"]) not in resting]
+        return positions.assign(candidates, power_play=pp)
+
+    plan = select()
+    starters = [(slot, pid) for slot, pid in plan if slot in positions.FIELD]
+    backups = len(available) - len(starters)
+    if len(starters) < 8:
+        return plan
+
+    # Rest-day pass: rotate UT bench bats in for regulars based on the
+    # manager's bench_usage tendency, age, position (catchers rest more),
+    # and consecutive starts (compounds after 5 days). Cap at 2 or 3
+    # depending on bench depth. RNG is seeded from
+    # game_date + team_id so the decision is reproducible game-to-game
+    # and doesn't depend on the sim-time clock.
+    if game_date and backups and position_workload is not None:
+        import random as _r
+        seed_key = f"{game_date}:{team_row.get('id', 'home')}"
+        rest_rng = _r.Random(seed_key)
+        bench_usage = float(team_row.get("mgr_bench_usage") or 0.5)
+
+        # Score each starter's rest probability and roll independently.
+        rest_rolls: list[tuple] = []
+        ages = {p["id"]: p.get("age") or 27 for p in available}
+        for pos, db_id in starters:
+            consecutive = int(position_workload.get(db_id, {}).get("consecutive_starts", 0))
+            age = ages[db_id]
+
+            # Base rate doubled (0.06 → 0.12) so bench players see meaningful
+            # rotation (~1 planned rest per game at default bench_usage).
+            rest_p = 0.12 * (0.20 + 1.40 * bench_usage)
+            if age >= 30:
+                rest_p += (age - 30) * 0.005
+            if pos == "C":
+                rest_p += 0.04
+                if consecutive >= 4:
+                    rest_p += 0.10
+            if consecutive >= 5:
+                rest_p += min(0.15, (consecutive - 4) * 0.04)
+            # 8+ consecutive starts → near-mandatory day off so no starter
+            # crowds out every bench player indefinitely.
+            if consecutive >= 8:
+                rest_p = max(rest_p, 0.90)
+            rest_p = max(0.0, min(1.0, rest_p))
+
+            rest_rolls.append((db_id, rest_p))
+
+        # Roll — cap rises to 3 when the bench is deep enough (4+ players)
+        # so extra depth actually reaches the field.
+        _rest_cap = 3 if backups >= 4 else 2
+        will_rest: list = []
+        for sf, p in sorted(rest_rolls, key=lambda x: -x[1]):
+            if len(will_rest) >= min(_rest_cap, backups):
+                break
+            if rest_rng.random() < p:
+                will_rest.append(sf)
+
+        if will_rest:
+            plan = select(set(will_rest))
+
+    return plan
+
+
+def projected_roles(team_id):
+    from o27 import config
+    team = db.fetchone("SELECT * FROM teams WHERE id=?", (team_id,))
+    next_game = db.fetchone("""SELECT MIN(game_date) AS date FROM games WHERE played=0
+                               AND (home_team_id=? OR away_team_id=?)""", (team_id, team_id))
+    day = next_game["date"] or get_current_sim_date() or ""
+    roster = _promote_pitcher_role(_get_active_players(team_id, day))
+    rows = [p for p in roster if not p["is_pitcher"]]
+    pp = bool(team.get("power_play_enabled") or config.POWER_PLAY_ENABLED)
+    plan = _field_plan(team, rows, pp, day, _position_player_workload(team_id, day) if day else None)
+    roles = {p["id"]: "Bench" for p in rows}
+    for slot, pid in plan:
+        roles[pid] = "Joker" if slot.startswith("J_") else "10th Def" if slot == "N" else slot
+    return roles
+
+
 def _db_team_to_engine(
     team_row: dict,
     players: list[dict],
@@ -527,7 +595,6 @@ def _db_team_to_engine(
     engine_players: list[Player] = []
     fielders: list[Player] = []
     pitchers: list[Player] = []
-    dhs:      list[Player] = []
     jokers:   list[Player] = []
 
     # Map engine player_id (str) → original DB id (int) so we can apply
@@ -654,18 +721,8 @@ def _db_team_to_engine(
         _streaks.apply_player_streak(player, p, team_delta=_team_streak_delta)
         engine_players.append(player)
         engine_to_db_id[player.player_id] = int(p["id"])
-        # Joker detection: the new substitution-economy model tags
-        # roster_slot="joker" on the 3 explicitly-drafted jokers per
-        # team. Fall back to the legacy is_joker flag for old DB rows.
-        if ratings.is_joker(p):
-            jokers.append(player)
-        elif player.is_pitcher:
+        if player.is_pitcher:
             pitchers.append(player)
-        elif p.get("position") in ratings.OFFENSE_ONLY:
-            # Legacy bat-first slot (pre-substitution-economy DBs).
-            # New leagues won't see any of these — DH is now the
-            # joker role and is filtered above.
-            dhs.append(player)
         else:
             fielders.append(player)
 
@@ -686,14 +743,9 @@ def _db_team_to_engine(
             todays_sp = [pick]
     # Pitcher-coverage floor (the ninth position): SOMEONE must take the ball.
     # If the staff is empty — a roster so depleted there is no eligible arm —
-    # force any available body onto the mound (prefer a joker/DH so the eight
-    # field slots keep their bats; a fielder only as a last resort). It does
-    # not matter who pitches; the mound cannot be left unmanned.
-    if not todays_sp:
-        for _pool in (jokers, dhs, fielders):
-            if _pool:
-                todays_sp = [_pool.pop(0)]
-                break
+    # use an emergency starter before filling the eight regular jobs.
+    if not todays_sp and fielders:
+        todays_sp = [fielders.pop(0)]
 
     # Choose players AND positions together. Use the stored tools here, before
     # the engine's streak and home-field adjustments. A trade or injury changes
@@ -703,77 +755,15 @@ def _db_team_to_engine(
     by_id = {int(f.player_id): f for f in fielders}
     available = [p for p in players if int(p["id"]) in by_id]
 
-    def select(resting=()):
-        candidates = [p for p in available if int(p["id"]) not in resting]
-        plan = positions.assign(candidates, power_play=pp)
-        for f in fielders:
-            f.game_position = ""
-        for slot, pid in plan:
-            by_id[pid].game_position = slot
-        return [by_id[pid] for _, pid in plan]
-
     thin = len(fielders) < 8
-    starting_fielders = list(fielders) if thin else select()
-    bench_fielders = [f for f in fielders if f not in starting_fielders]
     if thin:
+        starting_fielders = list(fielders)
+        bench_fielders = []
         spare_arms = [p for p in pitchers if p not in todays_sp]
-        _topup_to_eight(starting_fielders, bench_fielders, jokers, dhs, spare_arms)
-
-    # Rest-day pass: rotate UT bench bats in for regulars based on the
-    # manager's bench_usage tendency, age, position (catchers rest more),
-    # and consecutive starts (compounds after 5 days). Cap at 2 or 3
-    # depending on bench depth. RNG is seeded from
-    # game_date + team_id so the decision is reproducible game-to-game
-    # and doesn't depend on the sim-time clock.
-    if game_date and bench_fielders and position_workload is not None:
-        import random as _r
-        seed_key = f"{game_date}:{team_row.get('id', team_role)}"
-        rest_rng = _r.Random(seed_key)
-        bench_usage = float(team_row.get("mgr_bench_usage") or 0.5)
-
-        # Score each starter's rest probability and roll independently.
-        rest_rolls: list[tuple] = []
-        for sf in starting_fielders:
-            db_id = engine_to_db_id.get(sf.player_id)
-            wl = position_workload.get(db_id, {}) if db_id is not None else {}
-            consecutive = int(wl.get("consecutive_starts", 0))
-            # Pull the underlying DB row to read age + position. We have
-            # them indirectly via the original players list.
-            db_row = next((p for p in players if int(p["id"]) == db_id), None) if db_id else None
-            age = int((db_row or {}).get("age") or 27)
-            pos = sf.game_position
-
-            # Base rate doubled (0.06 → 0.12) so bench players see meaningful
-            # rotation (~1 planned rest per game at default bench_usage).
-            rest_p = 0.12 * (0.20 + 1.40 * bench_usage)
-            if age >= 30:
-                rest_p += (age - 30) * 0.005
-            if pos == "C":
-                rest_p += 0.04
-                if consecutive >= 4:
-                    rest_p += 0.10
-            if consecutive >= 5:
-                rest_p += min(0.15, (consecutive - 4) * 0.04)
-            # 8+ consecutive starts → near-mandatory day off so no starter
-            # crowds out every bench player indefinitely.
-            if consecutive >= 8:
-                rest_p = max(rest_p, 0.90)
-            rest_p = max(0.0, min(1.0, rest_p))
-
-            rest_rolls.append((sf, rest_p))
-
-        # Roll — cap rises to 3 when the bench is deep enough (4+ players)
-        # so extra depth actually reaches the field.
-        _rest_cap = 3 if len(bench_fielders) >= 4 else 2
-        will_rest: list = []
-        for sf, p in sorted(rest_rolls, key=lambda x: -x[1]):
-            if len(will_rest) >= min(_rest_cap, len(bench_fielders)):
-                break
-            if rest_rng.random() < p:
-                will_rest.append(sf)
-
-        if will_rest:
-            starting_fielders = select({int(f.player_id) for f in will_rest})
+        _topup_to_eight(starting_fielders, bench_fielders, jokers, spare_arms)
+    else:
+        plan = _field_plan(team_row, available, pp, game_date, position_workload)
+        starting_fielders, jokers, bench_fielders = positions.deploy(available, fielders, plan)
 
     # Stamp a per-game rest-pressure scalar on each starting fielder so the
     # engine manager can give a worn or cold regular the back third off in a
@@ -789,23 +779,11 @@ def _db_team_to_engine(
                 1.0, 0.6 * min(1.0, consec / 10.0) + 0.4 * (1.0 - cup)))
 
     if thin:
-        _assign_game_positions(starting_fielders, todays_sp, jokers or dhs)
+        _assign_game_positions(starting_fielders, todays_sp, jokers)
     # Hard guarantee: all nine positions manned (eight fielders + pitcher).
     # Normally a no-op; force-corrects any residual hole so no game is ever
     # played with an empty position.
     _verify_field_complete(starting_fielders, todays_sp)
-
-    # Joker pool: prefer the explicitly-drafted jokers (roster_slot tag).
-    # If a legacy DB row leaves jokers empty, fall back to picking the
-    # 3 best bats from the DH/bench pool — same behavior as before.
-    if not jokers:
-        legacy_bench_pool = list(dhs) + [
-            f for f in fielders if f not in starting_fielders
-            and not (pp and "N" in _defense.eligible_positions(f))
-        ]
-        jokers = _pick_jokers(legacy_bench_pool, n=3)
-    for j in jokers:
-        j.game_position = "J"
 
     # Build the 9-batter base lineup: 8 fielders + SP. Jokers stay in
     # jokers_available for batter_override insertions — they're NOT
@@ -1512,12 +1490,12 @@ def _promote_pitcher_role(players: list[dict]) -> list[dict]:
     """Task #65: roles are derived live (no `pitcher_role` is read), so
     this helper only needs to guarantee at least one `is_pitcher` arm
     exists. If the active staff is somehow empty (legacy/edge case),
-    promote the highest-pitcher_skill non-joker as an emergency starter.
+    promote the highest-pitcher_skill player as an emergency starter.
     """
     has_pitcher = any(p.get("is_pitcher") for p in players)
     if has_pitcher:
         return players
-    pool = [p for p in players if not p.get("is_joker")]
+    pool = list(players)
     if not pool:
         return players
     best = max(pool, key=lambda p: float(p.get("pitcher_skill", 0.0)))

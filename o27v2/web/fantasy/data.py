@@ -31,11 +31,7 @@ from __future__ import annotations
 from o27v2 import currency
 from . import fdb as db  # CapSpace's own DB (separate file); reads sim via ATTACH
 
-# CapSpace roster slot for each engine field position. O27 also has a 10th
-# fielder — the Nickelfielder (NF) — which has no dedicated CapSpace slot, so
-# it collapses into OF (keeps the player draftable + STAY-eligible). Jokers
-# (J) are tactical plate appearances, not a lineup slot; they're filtered out
-# of the DFS pool below (a future "Joker Draft" format scores them directly).
+# Tactical jobs leave the underlying field position available for fantasy.
 _POS_MAP = {
     "C": "C", "1B": "1B", "2B": "2B", "3B": "3B", "SS": "SS",
     "LF": "OF", "CF": "OF", "RF": "OF", "OF": "OF", "DH": "OF",
@@ -368,7 +364,7 @@ def _build_slate_data_uncached(slate_date: str) -> dict | None:
             JOIN teams t ON p.team_id = t.id
             WHERE p.team_id IN ({placeholders})
               AND p.is_active = 1
-              AND p.is_joker = 0
+
             ORDER BY p.is_pitcher, p.position""",
         tuple(team_ids),
     )

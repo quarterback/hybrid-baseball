@@ -40,7 +40,6 @@ from datetime import date, timedelta
 
 from o27v2 import db
 from o27v2 import college as _cg
-from o27v2 import auction as _au
 
 
 # ---------------------------------------------------------------------------
@@ -807,6 +806,17 @@ def _roster_for_program(program_id: int) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def _college_tool_grade(p: dict) -> int:
+    if p.get("is_pitcher"):
+        return (int(p.get("pitcher_skill", 50))
+                + int(p.get("command", 50))
+                + int(p.get("movement", 50))) // 3
+    return (int(p.get("skill", 50))
+            + int(p.get("contact", 50))
+            + int(p.get("power", 50))
+            + int(p.get("eye", 50))) // 4
+
+
 def _fast_sim_game(home_roster: list[dict], away_roster: list[dict],
                    rng: random.Random) -> tuple[int, int, dict, dict]:
     """Engine-less college game sim — generates statistically-coherent
@@ -829,15 +839,7 @@ def _fast_sim_game(home_roster: list[dict], away_roster: list[dict],
         "pitchers": [{player_id, ip_outs, h, r, er, bb, k, hr, bf}, ...],
       }
     """
-    def _ovr(p: dict) -> int:
-        if p.get("is_pitcher"):
-            return (int(p.get("pitcher_skill", 50))
-                    + int(p.get("command", 50))
-                    + int(p.get("movement", 50))) // 3
-        return (int(p.get("skill", 50))
-                + int(p.get("contact", 50))
-                + int(p.get("power", 50))
-                + int(p.get("eye", 50))) // 4
+    _ovr = _college_tool_grade
 
     def _pick_lineup_and_staff(roster: list[dict]):
         hitters = [p for p in roster if not p.get("is_pitcher")]
@@ -1168,15 +1170,15 @@ def run_abstract_season(season: int, *, rng_seed: int = 0,
             continue
         hitters = sorted(
             (p for p in roster if not p.get("is_pitcher")),
-            key=_au._player_overall, reverse=True)
+            key=_college_tool_grade, reverse=True)
         pitchers = sorted(
             (p for p in roster if p.get("is_pitcher")),
-            key=_au._player_overall, reverse=True)
+            key=_college_tool_grade, reverse=True)
         # Top-9 hitter OVR avg + top-4 pitcher OVR avg = team strength
         top9 = hitters[:9] or hitters
         top4 = pitchers[:4] or pitchers
-        h_ovr = (sum(_au._player_overall(p) for p in top9) / max(1, len(top9)))
-        p_ovr = (sum(_au._player_overall(p) for p in top4) / max(1, len(top4)))
+        h_ovr = (sum(_college_tool_grade(p) for p in top9) / max(1, len(top9)))
+        p_ovr = (sum(_college_tool_grade(p) for p in top4) / max(1, len(top4)))
         # Lineup OVR weighted 60 / pitching OVR weighted 40 — typical
         # offense vs pitching contribution to win expectancy in college.
         team_strength = h_ovr * 0.60 + p_ovr * 0.40
@@ -1185,10 +1187,10 @@ def run_abstract_season(season: int, *, rng_seed: int = 0,
             "team_strength": team_strength,
         }
         for h in hitters:
-            league_hitter_sum += _au._player_overall(h)
+            league_hitter_sum += _college_tool_grade(h)
             league_hitter_n   += 1
         for p in pitchers:
-            league_pitcher_sum += _au._player_overall(p)
+            league_pitcher_sum += _college_tool_grade(p)
             league_pitcher_n   += 1
 
     if not prog_meta:
@@ -2164,6 +2166,11 @@ def sign_graduate_to_pro(college_player_id: int) -> int:
     # but fall back to "RF" if blank (jokers / DH-only types).
     if not pro_player.get("position"):
         pro_player["position"] = "P" if pro_player.get("is_pitcher") else "RF"
+    from o27v2 import archetypes
+    pro_player["is_joker"] = 0
+    pro_player["roster_slot"] = archetypes.classify_roster_slot(pro_player)
+    if not pro_player.get("is_pitcher"):
+        pro_player["archetype"] = archetypes.classify_position_player(pro_player)
     pro_cols = ("name", "position", "country", "hometown", "bats", "throws",
                 "is_pitcher", "is_joker", "roster_slot", "is_active",
                 "skill", "contact", "power", "eye", "speed",

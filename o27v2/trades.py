@@ -33,6 +33,8 @@ PUBLIC API (preserved for back-compat — see valuation.py, sim.py):
 """
 from __future__ import annotations
 
+from o27v2 import talent
+
 import datetime
 import random
 import statistics
@@ -44,10 +46,7 @@ from o27v2 import db
 # ---------------------------------------------------------------------------
 # Trade value model
 #
-# PRESERVED BYTE-FOR-BYTE from the prior implementation. valuation.py:_BANDS
-# is calibrated to its exact 0..1 output range; any drift here re-tiers
-# every salary in the league.
-# ---------------------------------------------------------------------------
+# Keep the salary model’s 0–1 units. Age affects price only.
 
 _AGE_PEAK_LO = 26
 _AGE_PEAK_HI = 31
@@ -56,28 +55,8 @@ _AGE_PEAK_HI = 31
 def trade_value(player: dict) -> float:
     """Score a player's trade value in [0, 1]. Higher = more valuable."""
     age  = int(player.get("age", 27))
-    role = player.get("pitcher_role", "")
-    arch = player.get("archetype", "")
-
-    from o27v2 import scout as _scout
-    from o27v2 import rotation as _rotation
-    batting  = _scout.to_unit(player.get("skill", 50))
-    pitching = _scout.to_unit(player.get("pitcher_skill", 50))
-    speed    = _scout.to_unit(player.get("speed", 50))
-
-    # A steering arm (the Helms tier — or the legacy "workhorse") is valued
-    # as a front-line pitcher; the rest of the crew (or a legacy "committee"
-    # arm) as a swing/relief pitcher; everyone else as a bat. Weights are
-    # unchanged from the pre-crew model so valuation._BANDS stays calibrated.
-    if role == "workhorse" or _rotation.is_steer_role(role):
-        skill_score = pitching * 0.65 + batting * 0.20 + speed * 0.15
-    elif role == "committee" or (role and role in _rotation.RELIEF_ROLES):
-        skill_score = pitching * 0.50 + batting * 0.30 + speed * 0.20
-    else:
-        skill_score = batting * 0.60 + speed * 0.25 + pitching * 0.15
-
-    arch_bonus = {"power": 0.06, "speed": 0.04, "contact": 0.05}.get(arch, 0.0)
-
+    from o27v2 import scout
+    skill_score = scout.to_unit(talent.evaluate(player)[0])
     if _AGE_PEAK_LO <= age <= _AGE_PEAK_HI:
         age_factor = 0.0
     elif age < _AGE_PEAK_LO:
@@ -85,7 +64,7 @@ def trade_value(player: dict) -> float:
     else:
         age_factor = -0.014 * (age - _AGE_PEAK_HI)
 
-    value = skill_score + arch_bonus + age_factor
+    value = skill_score + age_factor
     return max(0.0, min(1.0, value))
 
 
@@ -283,10 +262,9 @@ def _losing_streak(team_id: int) -> int:
 # ---------------------------------------------------------------------------
 
 def _get_tradeable_players(team_id: int, game_date: str) -> list[dict]:
-    """Healthy, non-joker players on this team, sorted by trade_value desc."""
+    """Healthy players on this team, sorted by trade_value desc."""
     players = db.fetchall(
         "SELECT * FROM players WHERE team_id = ? "
-        "AND COALESCE(is_joker, 0) = 0 "
         "AND (injured_until IS NULL OR injured_until <= ?)",
         (team_id, game_date),
     )
@@ -297,7 +275,6 @@ def _healthy_active_at_position(team_id: int, position: str, game_date: str) -> 
     return db.fetchall(
         "SELECT * FROM players WHERE team_id = ? AND position = ? "
         "AND COALESCE(is_active, 1) = 1 "
-        "AND COALESCE(is_joker, 0) = 0 "
         "AND (injured_until IS NULL OR injured_until <= ?)",
         (team_id, position, game_date),
     )
@@ -307,7 +284,6 @@ def _healthy_reserves_at_position(team_id: int, position: str, game_date: str) -
     return db.fetchall(
         "SELECT * FROM players WHERE team_id = ? AND position = ? "
         "AND COALESCE(is_active, 1) = 0 "
-        "AND COALESCE(is_joker, 0) = 0 "
         "AND (injured_until IS NULL OR injured_until <= ?)",
         (team_id, position, game_date),
     )
@@ -345,7 +321,7 @@ def _score_playing_time_buried(
 
     pos_players = [
         p for p in roster
-        if not p.get("is_pitcher") and not p.get("is_joker")
+        if not p.get("is_pitcher")
     ]
 
     best_score = 0.0
@@ -401,8 +377,7 @@ def _score_injury_backfill(team: dict, roster: list[dict], game_date: str) -> tu
     rows = db.fetchall(
         "SELECT * FROM players WHERE team_id = ? "
         "AND il_tier IN ('short', 'long') "
-        "AND injured_until > ? "
-        "AND COALESCE(is_joker, 0) = 0",
+        "AND injured_until > ?",
         (team["id"], game_date),
     )
     critical = {"C", "SS", "CF", "P"}
@@ -846,7 +821,7 @@ def _roster_floor_ok_after(
     hitter position must have ≥1 healthy player and the team must have
     ≥_MIN_HEALTHY_PITCHERS healthy pitchers."""
     healthy = db.fetchall(
-        "SELECT id, position, is_pitcher, COALESCE(is_joker,0) AS is_joker "
+        "SELECT id, position, is_pitcher "
         "FROM players WHERE team_id = ? "
         "AND (injured_until IS NULL OR injured_until <= ?)",
         (team_id, game_date),
@@ -860,14 +835,13 @@ def _roster_floor_ok_after(
             "id": a["id"],
             "position": a["position"],
             "is_pitcher": a.get("is_pitcher", 0),
-            "is_joker":   a.get("is_joker", 0),
         })
 
-    pitcher_count = sum(1 for p in after if p["is_pitcher"] and not p["is_joker"])
+    pitcher_count = sum(1 for p in after if p["is_pitcher"])
     if pitcher_count < _MIN_HEALTHY_PITCHERS:
         return False
     for pos in _CANONICAL_HITTER_POSITIONS:
-        if not any(p["position"] == pos and not p["is_joker"] for p in after):
+        if not any(p["position"] == pos for p in after):
             return False
     return True
 
@@ -1035,6 +1009,7 @@ def _run_team_iteration(
     return []
 
 
+@talent.decision
 def run_motivation_pass(
     game_date: str,
     games_played: int,

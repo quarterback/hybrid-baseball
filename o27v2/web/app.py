@@ -1085,8 +1085,14 @@ def _position_defense_for_row(row: dict) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Scouting grades are independent of the AI's draft, auction and waiver logic.
-# ---------------------------------------------------------------------------
+def _lineup_role(player):
+    from o27v2.sim import projected_roles
+    tid = player.get("team_id")
+    if not tid or player.get("is_pitcher"):
+        return None
+    roles = _req_cache(f"roles:{db._resolve_path()}:{tid}", lambda: projected_roles(tid))
+    return roles.get(player["id"])
+
 
 def _scouting_card(player):
     curves = _req_cache(f"scouting:{db._resolve_path()}", ratings.active_curves)
@@ -3995,16 +4001,9 @@ def game_detail(game_id: int):
     away_batting_rows = db.fetchall(
         """SELECT bs.*, p.name as player_name, p.country as player_country,
                   p.bats as player_bats, p.throws as player_throws,
-                  CASE WHEN p.is_joker = 1 THEN 'J' ELSE p.position END as position,
+                  COALESCE(NULLIF(bs.game_position, ''), p.position) as position,
                   COALESCE(NULLIF(bs.game_position, ''),
-                           CASE WHEN p.is_joker = 1 THEN 'J' ELSE p.position END) AS box_position,
-                  -- Joker-identity fallback: legacy rows from before the
-                  -- renderer key-mismatch fix have entry_type='starter' on
-                  -- joker insertions. Recover the joker tag from
-                  -- players.is_joker so the box score still groups them
-                  -- correctly (trailing, not mixed in lineup order).
-                  CASE WHEN p.is_joker = 1 THEN 'joker'
-                       ELSE COALESCE(bs.entry_type, 'starter') END AS entry_type,
+                           CASE WHEN bs.entry_type='joker' THEN 'J' ELSE p.position END) AS box_position,
                   bs.replaced_player_id AS replaced_player_id,
                   COALESCE(bs.entered_inning, 0) AS entered_inning
            FROM game_batter_stats bs JOIN players p ON bs.player_id = p.id
@@ -4013,11 +4012,9 @@ def game_detail(game_id: int):
     home_batting_rows = db.fetchall(
         """SELECT bs.*, p.name as player_name, p.country as player_country,
                   p.bats as player_bats, p.throws as player_throws,
-                  CASE WHEN p.is_joker = 1 THEN 'J' ELSE p.position END as position,
+                  COALESCE(NULLIF(bs.game_position, ''), p.position) as position,
                   COALESCE(NULLIF(bs.game_position, ''),
-                           CASE WHEN p.is_joker = 1 THEN 'J' ELSE p.position END) AS box_position,
-                  CASE WHEN p.is_joker = 1 THEN 'joker'
-                       ELSE COALESCE(bs.entry_type, 'starter') END AS entry_type,
+                           CASE WHEN bs.entry_type='joker' THEN 'J' ELSE p.position END) AS box_position,
                   bs.replaced_player_id AS replaced_player_id,
                   COALESCE(bs.entered_inning, 0) AS entered_inning
            FROM game_batter_stats bs JOIN players p ON bs.player_id = p.id
@@ -4675,17 +4672,14 @@ def game_scorecard(game_id: int):
     if pbp_text:
         # The 12-row lineup column is the base batting order — jokers render
         # as in-cell glyphs (J), not lineup rows — in first-appearance order.
-        # Jokers are tagged by roster_slot='joker' (is_joker is legacy/unset
-        # in the modern schema), so exclude both. Names must be the full
-        # engine name so they match the PBP's "Now batting: <name>" lines the
-        # records are keyed on.
+        # Use roles from the game, even after a trade or position change.
         def _lineup(team_id: int) -> list[dict]:
             lr = db.fetchall(
-                """SELECT p.name AS name, p.position AS pos, MIN(bs.id) AS ord
+                """SELECT p.name AS name, COALESCE(NULLIF(bs.game_position,''),p.position) AS pos, MIN(bs.id) AS ord
                    FROM game_batter_stats bs JOIN players p ON bs.player_id = p.id
                    WHERE bs.game_id = ? AND bs.team_id = ?
-                     AND COALESCE(p.is_joker, 0) = 0
-                     AND COALESCE(p.roster_slot, '') <> 'joker'
+                     AND COALESCE(bs.entry_type, '') <> 'joker'
+                     AND COALESCE(bs.game_position, '') <> 'J'
                    GROUP BY bs.player_id
                    ORDER BY ord
                    LIMIT 12""",
@@ -4779,14 +4773,14 @@ def game_detail_export(game_id: int):
     away_b = db.fetchall(
         """SELECT bs.*, p.name as player_name,
                   COALESCE(NULLIF(bs.game_position, ''),
-                           CASE WHEN p.is_joker = 1 THEN 'J' ELSE p.position END) as position
+                           CASE WHEN bs.entry_type='joker' THEN 'J' ELSE p.position END) as position
            FROM game_batter_stats bs JOIN players p ON bs.player_id = p.id
            WHERE bs.game_id = ? AND bs.team_id = ? ORDER BY bs.phase, bs.id""",
         (game_id, game["away_team_id"]))
     home_b = db.fetchall(
         """SELECT bs.*, p.name as player_name,
                   COALESCE(NULLIF(bs.game_position, ''),
-                           CASE WHEN p.is_joker = 1 THEN 'J' ELSE p.position END) as position
+                           CASE WHEN bs.entry_type='joker' THEN 'J' ELSE p.position END) as position
            FROM game_batter_stats bs JOIN players p ON bs.player_id = p.id
            WHERE bs.game_id = ? AND bs.team_id = ? ORDER BY bs.phase, bs.id""",
         (game_id, game["home_team_id"]))
@@ -4998,6 +4992,7 @@ def player_detail_export(player_id: int):
         "fld_pct": ((po_v + a_v) / (po_v + a_v + e_v)) if (po_v + a_v + e_v) > 0 else None,
     }
 
+    player["lineup_role"] = _lineup_role(player)
     batting_log = db.fetchall(
         """SELECT bs.*, g.game_date, g.id as game_id, g.home_team_id, g.away_team_id,
                   ht.abbrev as home_abbrev, at.abbrev as away_abbrev
@@ -5202,7 +5197,7 @@ def players():
     offset = (page - 1) * per_page
 
     base = db.fetchall(
-        f"""SELECT p.id, p.name, p.country, p.team_id, p.position, p.age, p.is_pitcher, p.is_joker, p.pitcher_role,
+        f"""SELECT p.id, p.name, p.country, p.team_id, p.position, p.age, p.is_pitcher, p.pitcher_role,
                    p.skill, p.power, p.contact, p.eye, p.speed, p.baserunning,
                    p.game_calling, p.role_field_pos, p.roster_slot, p.pitcher_skill, p.command, p.movement, p.stamina,
                    p.defense, p.arm, p.defense_infield, p.defense_outfield, p.defense_catcher,
@@ -5215,6 +5210,8 @@ def players():
             LIMIT ? OFFSET ?""",
         tuple(params) + (per_page, offset),
     )
+    for p in base:
+        p["lineup_role"] = _lineup_role(p)
     page_ids = [p["id"] for p in base]
 
     # If this is the ratings view, no further per-game-stat aggregation
@@ -6745,6 +6742,7 @@ def player_detail(player_id: int):
     if not player:
         abort(404)
 
+    player["lineup_role"] = _lineup_role(player)
     batting_log = db.fetchall(
         """SELECT bs.*, g.game_date, g.id as game_id, g.home_team_id, g.away_team_id,
                   ht.abbrev as home_abbrev, at.abbrev as away_abbrev
@@ -8784,24 +8782,6 @@ def team_detail(team_id: int):
 
     wl = _pitcher_wl_map()
     baselines = _league_baselines()
-    # Power Play (nickel) eligibility tag. Active for this team when the rule is
-    # on per-league OR globally; eligibility mirrors the engine — a strong arm
-    # AND glove (best of general/infield/outfield), graded on the unit scale.
-    from o27v2 import scout as _scout
-    _eff = engine_config.effective()
-    _pp_active = bool(team["power_play_enabled"]) or bool(_eff.get("POWER_PLAY_ENABLED"))
-    _arm_min = float(_eff.get("POWER_PLAY_NICKEL_ARM_MIN", 0.62))
-    _field_min = float(_eff.get("POWER_PLAY_NICKEL_FIELD_MIN", 0.58))
-
-    def _nickel_ok(p) -> bool:
-        if not _pp_active:
-            return False
-        arm = _scout.to_unit(p.get("arm") or 50)
-        glove = max(_scout.to_unit(p.get("defense") or 50),
-                    _scout.to_unit(p.get("defense_infield") or 50),
-                    _scout.to_unit(p.get("defense_outfield") or 50))
-        return arm >= _arm_min and glove >= _field_min
-
     from o27v2 import rotation as _rotation
     batters: list[dict] = []
     pitchers: list[dict] = []
@@ -8821,7 +8801,7 @@ def team_detail(team_id: int):
             row = dict(p)
             row.update(bstats.get(p["id"], {}))
             _aggregate_batter_rows([row], baselines=baselines)
-            row["nickel_eligible"] = _nickel_ok(p)
+            row["lineup_role"] = _lineup_role(p)
             batters.append(row)
 
     recent = db.fetchall(
@@ -11634,6 +11614,15 @@ def youth_graduates_view():
     return _serve("youth_graduates.html", graduates=grads)
 
 
+def _mark_tactical_bats(rows):
+    from o27v2.positions import assign
+    card = assign([p for p in rows if p.get("is_active", 1)])
+    ids = {pid for slot, pid in card if slot.startswith("J_")}
+    for row in rows:
+        row["projected_joker"] = row["id"] in ids
+    return ids
+
+
 @app.route("/youth/team/<int:team_id>")
 def youth_team_view(team_id: int):
     from o27v2 import youth as _youth
@@ -11643,6 +11632,7 @@ def youth_team_view(team_id: int):
     if not team:
         abort(404)
     roster = _youth.youth_roster(team_id)
+    _mark_tactical_bats(roster)
     # Attach observed tournament stats per player so the page can show
     # stats without revealing ratings.
     enriched: list[dict] = []
@@ -11669,6 +11659,7 @@ def youth_player_view(player_id: int):
     if not player:
         abort(404)
 
+    player["projected_joker"] = player_id in _mark_tactical_bats(_youth.youth_roster(player["team_id"]))
     obs = _youth.player_observed_stats(player_id)
 
     bat_log = db.fetchall(
@@ -12080,6 +12071,7 @@ def college_program_view(program_id: int):
         "SELECT * FROM college_players WHERE program_id = ? AND is_active = 1 "
         "ORDER BY is_pitcher, college_year DESC, name", (program_id,)
     )
+    _mark_tactical_bats(roster)
     sched = db.fetchall(
         """SELECT g.*,
                   ph.name AS home_name, ph.short_name AS home_short,
@@ -12182,6 +12174,10 @@ def college_player_view(player_id: int):
     program = db.fetchone(
         "SELECT * FROM college_programs WHERE id = ?", (player["program_id"],)
     )
+    if player["is_active"]:
+        rows = db.fetchall("SELECT * FROM college_players WHERE program_id=? AND is_active=1",
+                           (player["program_id"],))
+        player["projected_joker"] = player_id in _mark_tactical_bats(rows)
     # Fog-of-war scouting: ONLY render Service + the team the user has
     # picked from the perspective dropdown. Default = Service alone.
     perspective = _get_perspective()

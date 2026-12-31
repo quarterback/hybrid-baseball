@@ -69,7 +69,7 @@
       {% set best = scouting['values'].best_position %}
       {% set different = not player.is_pitcher and best != player.position %}
       <thead><tr><th></th>
-        <th scope="col">Overall{% if different %} <small>{{ 'as Joker' if best == 'J' else 'at ' ~ best }}</small>{% endif %}</th>
+        <th scope="col">Overall{% if different %} <small>at {{ best }}</small>{% endif %}</th>
         <th scope="col">{{ scouting.role }}</th>
         <th scope="col">Fielding{% if different %} <small>at {{ player.position }}</small>{% endif %}</th>
       </tr></thead>
@@ -86,6 +86,7 @@
     <div class="si-fs">
       {% call si.field('Team') %}{% if player.team_id %}{{ si.club(player.team_id, player.team_abbrev, player.team_name) }}{% else %}Free agent{% endif %}{% endcall %}
       {% call si.field('Position') %}{{ player.position }}{% if player.is_pitcher %}, pitcher{% endif %}{% endcall %}
+      {% if player.lineup_role %}{% call si.field('Projected role') %}{{ player.lineup_role }}{% endcall %}{% endif %}
       {% call si.field('Age') %}{{ player.age }}{% if player.birthday %}, born {{ player.birthday }}{% endif %}{% endcall %}
       {% if player.hometown %}{% call si.field('From') %}{{ player.hometown }}{% if player.country %}, {{ player.country }}{% endif %}{% endcall %}{% endif %}
       {% call si.field('Bats') %}{{ {'L': 'Left', 'R': 'Right', 'S': 'Switch'}.get(player.bats, player.bats or '') }}{% endcall %}

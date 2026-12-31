@@ -24,7 +24,7 @@
       {% if player.secondary_country %}<span class="text-muted-foreground text-xs" title="Also eligible for {{ player.secondary_country }} — dual-national heritage call-up">+ {{ player.secondary_country }}</span>{% endif %}
     </h1>
     <div class="text-muted-foreground text-xs mt-1">
-      {{ player.position }}{% if player.is_joker %} · Joker ({{ player.joker_archetype or '—' }}){% endif %}
+      {{ player.position }}{% if player.projected_joker %} · Joker{% endif %}
       &nbsp;·&nbsp; Age {% if player.age >= 19 %}<span class="si-win" title="Graduates to the pro FA pool at next season rollover.">{{ player.age }}</span>{% else %}{{ player.age }}{% endif %}{% if player.birthday %} <span title="Birthday (cosmetic)">({{ player.birthday }})</span>{% endif %}
       &nbsp;·&nbsp; B/T {{ player.bats }}/{{ player.throws }}
       &nbsp;·&nbsp; {{ stars(player.recruit_stars or 1) }}

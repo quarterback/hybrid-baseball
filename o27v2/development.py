@@ -310,9 +310,8 @@ def _develop_player(p: dict, org_strength: int, rng: _random.Random,
     updated["habit_cup"] = 0.5
 
     # Re-derive position-player archetype against post-development grades.
-    # Pitchers and jokers carry their own archetype dimension elsewhere
-    # and the classifier already short-circuits on them.
-    if not is_pitcher and not p.get("is_joker"):
+    if not is_pitcher:
+        updated["is_joker"] = 0
         merged = {**p, **updated}
         updated["archetype"] = classify_position_player(merged)
         # Re-derive substitution-economy role tags off the same merged
@@ -492,15 +491,17 @@ def run_offseason(season: int, rng_seed: Optional[int] = None, *, realign: bool 
         "SELECT id, abbrev, org_strength, COALESCE(style_profile,'') AS style_profile FROM teams")
     team_summary: dict[str, int] = {}
     _bias_cache: dict[str, dict[str, float]] = {}
-    for t in teams:
-        sp = t.get("style_profile") or ""
-        if sp not in _bias_cache:
-            _bias_cache[sp] = _style_dev_bias(sp)
-        # org_strength=None → develop_players_for_team derives the live
-        # roster+bench grade itself, the same figure the team page shows.
-        n = develop_players_for_team(
-            t["id"], None, rng, style_dev=_bias_cache[sp])
-        team_summary[t["abbrev"]] = n
+    from o27v2 import talent
+    with talent.market():
+        for t in teams:
+            sp = t.get("style_profile") or ""
+            if sp not in _bias_cache:
+                _bias_cache[sp] = _style_dev_bias(sp)
+            # org_strength=None → develop_players_for_team derives the live
+            # roster+bench grade itself, the same figure the team page shows.
+            n = develop_players_for_team(
+                t["id"], None, rng, style_dev=_bias_cache[sp])
+            team_summary[t["abbrev"]] = n
 
     fa_count = develop_free_agents(rng)
     # The persisted teams.org_strength column no longer drives development

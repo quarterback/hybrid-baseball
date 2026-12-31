@@ -140,7 +140,14 @@ def _deception(p: Any) -> float:
 
 
 def _overall(p: Any) -> float:
-    return _stuff(p) * 0.5 + _stamina(p) * 0.3 + _deception(p) * 0.2
+    # Equal-role comparisons only need projected runs, before percentile rounding.
+    from o27v2 import ratings
+    row = {}
+    for key in ("pitcher_skill", "stamina", "command", "movement", "defense", "arm"):
+        g = _attr(p, key, 50) or 50
+        row[key] = _scout.to_grade(g) if g <= 1 else g
+    t = ratings.tools(dict(row, is_pitcher=True))
+    return ratings.offensive_value(t, pitcher=True) + ratings.defensive_value(t, "P")
 
 
 # Per-role fit function: how well an arm suits a crew role. Higher = better.
@@ -269,7 +276,7 @@ def assign_roles_for_team(team_id: int) -> int:
     from o27v2 import db
 
     rows = db.fetchall(
-        "SELECT id, pitcher_skill, stamina, movement, command, is_pitcher "
+        "SELECT id, pitcher_skill, stamina, movement, command, defense, arm, is_pitcher "
         "FROM players WHERE team_id = ? AND is_pitcher = 1 AND is_active = 1 "
         "ORDER BY id",
         (team_id,),
@@ -376,7 +383,7 @@ def review_staff_for_team(team_id: int, game_date: str,
         return []
 
     arms = db.fetchall(
-        "SELECT id, name, pitcher_skill, stamina, movement, command, "
+        "SELECT id, name, pitcher_skill, stamina, movement, command, defense, arm, "
         "pitcher_role, rotation_slot "
         "FROM players WHERE team_id = ? AND is_pitcher = 1 AND is_active = 1 "
         "ORDER BY id",

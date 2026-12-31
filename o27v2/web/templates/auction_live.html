@@ -294,8 +294,9 @@
          + String.fromCodePoint(BASE + s.charCodeAt(1) - A);
   }
   function renderStars(n) {
+    if (n == null) return "";
     let h = '<span class="youth-stars">';
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       h += i < n ? '<span class="star-on">★</span>' : '<span class="star-off">★</span>';
     }
     return h + '</span>';

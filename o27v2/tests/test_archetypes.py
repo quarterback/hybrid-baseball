@@ -60,8 +60,8 @@ def test_pitcher_returns_empty():
     assert classify_position_player(_base_player(is_pitcher=1, position="P")) == ""
 
 
-def test_joker_returns_empty():
-    assert classify_position_player(_base_player(is_joker=1)) == ""
+def test_legacy_joker_has_an_ordinary_hitter_archetype():
+    assert classify_position_player(_base_player(is_joker=1)) == classify_position_player(_base_player())
 
 
 # ---------------------------------------------------------------------------

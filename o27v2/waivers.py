@@ -39,6 +39,8 @@ Performance shape:
 """
 from __future__ import annotations
 
+from o27v2 import talent
+
 import datetime as _dt
 
 from o27v2 import db
@@ -51,20 +53,6 @@ from o27v2 import db
 _HITTER_BUCKETS = ("CF", "SS", "2B", "3B", "RF", "LF", "1B", "C", "DH")
 _PITCHER_BUCKET = "P"
 
-# How many players per team are "active" in each bucket. Anything beyond
-# is reserve. Mirrors `_DRAFT_SLOTS` in league.py.
-_BUCKET_ACTIVE_SLOTS: dict[str, int] = {
-    # High-rotation positions: 1 starter + 1 active backup = 2 active,
-    # plus 1 reserve. So a team carries 3 of each.
-    "CF": 2, "SS": 2, "2B": 2, "C": 2,
-    # Less-rotated positions: 1 starter active, 1 reserve. 2 each.
-    "3B": 1, "1B": 1, "LF": 1, "RF": 1,
-    # DH: 3 active, no reserves.
-    "DH": 3,
-    # Pitching staff: 19 active + 5 reserve.
-    "P":  19,
-}
-
 _MAX_ROUNDS = 5
 
 _SWEEP_DATE_KEY = "last_match_day"
@@ -74,17 +62,7 @@ _SWEEP_DATE_KEY = "last_match_day"
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _player_overall(p: dict) -> int:
-    """Composite rating used to rank players. Mirrors the snake-draft
-    helper in league.py."""
-    if p.get("is_pitcher"):
-        return (int(p.get("pitcher_skill", 50))
-              + int(p.get("command", 50))
-              + int(p.get("movement", 50))) // 3
-    return (int(p.get("skill", 50))
-          + int(p.get("contact", 50))
-          + int(p.get("power", 50))
-          + int(p.get("eye", 50))) // 4
+_player_overall = talent.overall
 
 
 def _is_sunday(date_str: str) -> bool:
@@ -127,6 +105,7 @@ def _team_order_worst_first() -> list[int]:
 # The sweep
 # ---------------------------------------------------------------------------
 
+@talent.decision
 def run_match_day(
     season: int,
     game_date: str,
@@ -167,6 +146,10 @@ def run_match_day(
         # post-Phase-1, but defensive) are skipped — they won't bias the
         # claim math and won't get reassigned.
 
+    # A swap must preserve each club's actual active/reserve split.
+    capacity = {(tid, bucket): sum(bool(p["is_active"]) for p in roster)
+                for tid, buckets in team_buckets.items() for bucket, roster in buckets.items()}
+    grades = {p["id"]: talent.evaluate(p)[0] for p in all_players}
     fa_before = len(fa_pool)
 
     # ---- Round loop (pure in-memory) ---------------------------------------
@@ -186,14 +169,14 @@ def run_match_day(
         for tid in team_ids:
             while picks_available[tid] > 0:
                 # In-memory scan for the best positive-delta upgrade.
-                best: tuple[dict, dict, int] | None = None
+                best: tuple[dict, dict, float] | None = None
                 for fa in fa_pool:
                     bucket = _bucket_for_player(fa)
                     bucket_roster = team_buckets[tid].get(bucket)
                     if not bucket_roster:
                         continue
-                    worst = min(bucket_roster, key=_player_overall)
-                    delta = _player_overall(fa) - _player_overall(worst)
+                    worst = min(bucket_roster, key=lambda p: grades[p["id"]])
+                    delta = grades[fa["id"]] - grades[worst["id"]]
                     if delta <= 0:
                         continue
                     if best is None or delta > best[2]:
@@ -250,14 +233,12 @@ def run_match_day(
                 fa_demote,
             )
 
-    # Reflag is_active for every bucket that saw a swap. Top-N (per
-    # `_BUCKET_ACTIVE_SLOTS`) stay active; the rest become reserve.
     if dirty_buckets:
         active_updates: list[tuple[int, int]] = []
         for tid, bucket in dirty_buckets:
-            active_n = _BUCKET_ACTIVE_SLOTS.get(bucket, 1)
+            active_n = capacity[tid, bucket]
             roster = sorted(team_buckets[tid].get(bucket, []),
-                            key=_player_overall, reverse=True)
+                            key=lambda p: grades[p["id"]], reverse=True)
             for idx, p in enumerate(roster):
                 active_updates.append((1 if idx < active_n else 0, p["id"]))
         if active_updates:

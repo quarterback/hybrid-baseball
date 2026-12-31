@@ -20,6 +20,8 @@ Usage:
 CONFIG_ID defaults to '30teams'.  Valid values: 8teams 12teams 16teams 24teams 30teams 36teams
 """
 from __future__ import annotations
+
+from o27v2 import talent
 import sys
 import os
 
@@ -233,6 +235,7 @@ def cmd_smoke():
     sys.exit(0 if ok else 1)
 
 
+@talent.decision
 def cmd_backfill_salaries():
     """Recompute every player's `salary` field from current attributes
     via valuation.estimate_player_value. Idempotent — safe to re-run.
