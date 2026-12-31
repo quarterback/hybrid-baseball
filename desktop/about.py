@@ -3,7 +3,9 @@
 `about.json` at the repo root is the ONE place the credits live. The in-game
 credits page reads it, and the build turns it into the Mac About panel's
 credits and the Windows file details. To change who is credited, edit
-`about.json`; nothing here needs to change.
+`about.json`; nothing here needs to change. Its shape: `by` (the lead credit,
+a label and a name), `credits` (sections, each a title and rows of
+[what, who]), and `company` / `copyright` for the operating system's fields.
 
 The version is the date the copy was built (2026.12.31) plus the build
 number, so it is always current without anyone bumping a number. A Mac app
@@ -56,8 +58,13 @@ def credits_rtf(about: dict) -> str:
     """The Mac About panel shows Credits.rtf from the app's Resources. No
     colour is set on purpose: text with no colour follows light and dark."""
     parts = [r"{\rtf1\ansi\deff0{\fonttbl{\f0\fnil Helvetica;}}\f0\fs22\qc "]
+    by = about.get("by") or {}
+    if by.get("name"):
+        parts.append(_rtf(by.get("label", "")) + r"\par {\b\fs30 " + _rtf(by["name"]) + r"}\par \par ")
     for block in about.get("credits", []):
         parts.append(r"{\b " + _rtf(block.get("title", "")) + r"}\par ")
+        for label, value in block.get("rows", []):
+            parts.append(_rtf(f"{label}: {value}") + r"\par ")
         for line in block.get("lines", []):
             parts.append(_rtf(line) + r"\par ")
         parts.append(r"\par ")

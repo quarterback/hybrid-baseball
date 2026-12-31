@@ -19,9 +19,17 @@ PyInstaller's default for a Mac app is 0.0.0.
   the bundle and the Credits panel shows it. The page footer keeps its commit.
 - The build's smoke test fails if the Credits panel shows no version.
 
+## The owner's credit and the colophon
+
+The owner gave the credit, "A Game by Ron Bronson", and asked for the colophon
+on a better credits screen. `about.json` now carries `by` (the lead credit)
+and sections of [what, who] rows: art, typefaces, built with. Only things
+found in the repo are listed, and a foundry is named only where it is certain.
+The Credits panel and the Help block share one set of styles in `si.css`
+(`.cr-by`, `.cr-row`): the name large in the brand face, then
+"what ..... who" rows.
+
 ## Not done
 
-- **The owner's own credit is not in yet.** No wording existed in the repo and
-  it is theirs to write. It goes in `about.json`.
 - Not seen on real hardware: the Mac About panel and the Windows details tab.
   The files they read are produced and checked by the build.
