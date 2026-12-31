@@ -174,7 +174,7 @@
   <table class="table si-dense sortable mb-0">
     <thead><tr>
       <th>Name</th><th>Tm</th><th>Pos</th><th class="si-num">Age</th>
-      <th title="Whole-player overall on a 6-diamond scale. Baby bottles show projected upside for prospects (age ≤ 26).">Overall</th>
+      <th title="Current tools ranked among active hitters or pitchers in this save.">Overall</th>
       <th class="si-num">Power</th>
       <th class="si-num">Contact</th>
       <th class="si-num">Eye</th>
@@ -192,14 +192,14 @@
     </tr></thead>
     <tbody>
     {% for p in ratings_rows %}
-    {% set p_ovr = player_overall(p) %}
+    {% set p_ovr = p.scouting.overall.percentile %}
     {% set d_ovr = defense_overall(p) %}
     <tr>
       <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.is_joker %} <span class="si-badge">JKR</span>{% endif %}</td>
       <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="si-b">{{ p.team_abbrev }}</a></td>
       <td class="text-muted-foreground">{{ p.position }}</td>
       <td class="si-num text-muted-foreground">{{ p.age }}</td>
-      <td data-sort-value="{{ p_ovr }}">{{ overall_chip(p) }}</td>
+      <td data-sort-value="{{ p_ovr if p_ovr is not none else -1 }}">{{ star_chip(p.scouting.overall) }}</td>
       <td class="si-num{% if p.power and p.power >= 70 %} font-semibold{% endif %}">{{ p.power if p.power is not none else '—' }}</td>
       <td class="si-num{% if p.contact and p.contact >= 70 %} font-semibold{% endif %}">{{ p.contact if p.contact is not none else '—' }}</td>
       <td class="si-num{% if p.eye and p.eye >= 70 %} font-semibold{% endif %}">{{ p.eye if p.eye is not none else '—' }}</td>

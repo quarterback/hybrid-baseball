@@ -367,3 +367,22 @@ body.st .btn[data-variant=outline]:hover,body.st .btn[data-variant=ghost]:hover{
 .si-stage-text u{display:block;height:100%;width:0;background:var(--si-mauve);transition:width .4s ease}
 @media (prefers-reduced-motion:reduce){.si-stage-pic,.si-stage-text u{transition:none}}
 @media (max-width:860px){.si-stage-text{left:20px;right:20px;bottom:28px}.si-stage-text b{font-size:30px;line-height:36px}}
+
+.si-player-heading{gap:12px 32px;align-items:center}
+.si-player-heading>.si-fs{flex-basis:100%}
+.si-scout{font:500 14px/20px var(--si-font);border-collapse:collapse}
+.si-scout th{font:500 12px/16px var(--si-font);text-align:left;color:var(--si-muted)}
+.si-scout th,.si-scout td{padding:2px 16px 2px 0}
+.si-scout :is(th,td):last-child{padding-right:0}
+.si-scout .ovr-chip{color:var(--si-ink);vertical-align:middle}
+@media(max-width:435px){
+  .si-top .si-wm{font-size:14px;gap:4px}
+}
+@media(max-width:365px){
+  .si-top .si-wm{font-size:0;gap:0}
+}
+@media(max-width:480px){
+  .si-scout{font-size:clamp(10px,3.2vw,14px);width:100%}
+  .si-scout th,.si-scout td{padding-right:4px}
+  .si-scout .ovr-chip{gap:0}
+}

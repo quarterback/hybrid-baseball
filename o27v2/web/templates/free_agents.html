@@ -87,7 +87,7 @@
         <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a></td>
         <td><span class="badge" data-variant="secondary">{{ p.position }}</span></td>
         <td class="text-muted-foreground text-xs">{{ p.archetype or '—' }}</td>
-        <td class="text-right" data-sort-value="{{ p.overall }}">{{ overall_chip(p) }}</td>
+        <td class="text-right" data-sort-value="{{ p.overall }}">{{ star_chip(p.scouting.overall) }}</td>
         {% if p.is_pitcher %}
         <td class="text-right si-num">{{ p.pitcher_skill }}</td>
         <td class="text-right si-num">{{ p.command }}</td>

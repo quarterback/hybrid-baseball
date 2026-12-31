@@ -44,10 +44,13 @@ from o27v2.archetypes import (
 
 # Age curves (μ_age). Sport's pitchers last longer than MLB's, so
 # decline shifts later — meaningful drop only kicks in past 33.
+PEAK_AGE = 30  # Last age with positive expected growth.
+
+
 def _mu_age(age: int) -> float:
     if age < 21:  return  2.5   # prospect breakout band
     if age < 26:  return  1.5   # prime growth
-    if age < 31:  return  0.5   # late-prime, modest improvement
+    if age <= PEAK_AGE: return 0.5   # late-prime, modest improvement
     if age < 34:  return  0.0   # plateau
     if age < 37:  return -0.7   # gentle decline
     return -1.8                  # sharp decline (37+)

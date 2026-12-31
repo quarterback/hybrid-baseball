@@ -11,12 +11,10 @@
 .sortable thead th:hover { color: var(--link); }
 .sortable thead th .sort-arrow { color: var(--accent); margin-left: 3px; font-size: .7rem; }
 
-/* Overall-rating chip: Bootstrap Icons stars — filled for current
-   tier, outline for projected upside (prospects only, age <= 26).
-   Replaces the old Unicode diamonds + baby-bottle emoji. */
+/* Scouting stars. The card shows current and potential in separate rows. */
 .ovr-chip { display: inline-flex; align-items: center; gap: 1px; line-height: 1; }
 .ovr-star { color: var(--gold); font-size: .95em; line-height: 1; }
-.ovr-star-upside { color: var(--gold); opacity: .42; font-size: .95em; line-height: 1; }
+.ovr-empty { color: var(--si-muted); opacity: .55; font-size: .95em; line-height: 1; }
 
 /* ---- Specialty visuals ---- */
 .winner-badge {
