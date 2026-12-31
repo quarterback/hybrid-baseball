@@ -269,12 +269,28 @@ body.st.st-open .st-shade{background:linear-gradient(90deg,rgba(12,16,11,.90) 0,
 .st-item[disabled]{opacity:.45;cursor:default;background:none}
 .st-credit{margin-top:0;font:400 13px/18px var(--si-menu-font);color:rgba(255,255,255,.62);background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .st-credit:hover{color:#fff}
-.st-credits{padding:4px 24px 24px;font-size:14px;line-height:22px;color:rgba(255,255,255,.86)}
-.st-credits p{margin:0 0 10px}
+/* Credits, in the manner of a game's credits screen: the lead credit, then
+   sections of "what ..... who". The words come from about.json. Shared by the
+   start screen's Credits panel (dark glass) and the Credits block on Help. */
+.st-credits,.si-credits{font-size:16px;line-height:24px}
+.st-credits{padding:8px 28px 28px;color:rgba(255,255,255,.9)}
+.cr-by{margin:0 0 22px}
+.cr-by span{display:block;font:400 18px/24px var(--si-menu-font)}
+.cr-by b{display:block;font:400 54px/1 var(--si-brand-font)}
+.st-credits h2,.si-credits h2{font:400 22px/28px var(--si-menu-font);letter-spacing:.04em;margin:22px 0 6px;color:var(--si-mauve)}
+.st-credits h2{color:#f0a9a6}
+.st-credits dl,.si-credits dl{margin:0}
+.cr-row{display:flex;align-items:baseline;gap:10px;padding:2px 0}
+.cr-row dt{flex:none;opacity:.8}
+.cr-row i{flex:1 1 24px;min-width:24px;border-bottom:2px dotted currentColor;opacity:.35;transform:translateY(-5px)}
+.cr-row dd{margin:0;text-align:right;max-width:62%;font-weight:600}
+.cr-ver{margin:22px 0 0;font-size:14px;opacity:.75}
+.si-credits{max-width:720px}
+@media (max-width:640px){.cr-row{flex-wrap:wrap;margin-bottom:6px}.cr-row i{display:none}.cr-row dt{flex:1 0 100%}.cr-row dd{max-width:none;text-align:left}.cr-by b{font-size:40px}}
 .st-flash{background:rgba(255,255,255,.12);border-left:4px solid #fff;padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;margin-top:20px}
 .st-flash.err{border-left-color:#ff8f8a}
 .st-panel{flex:1 1 auto;min-width:0;background:rgba(13,17,12,.74);color:#fff;-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.st-panel.narrow{flex:0 1 520px;align-self:center}
+.st-panel.narrow{flex:0 1 620px;align-self:center;max-height:100%;overflow:auto}
 .st-panel[hidden]{display:none}
 .st-two{display:flex;flex:1 1 auto;min-height:0;margin:0}
 .st-col{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;min-height:0}

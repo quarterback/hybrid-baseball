@@ -190,11 +190,15 @@
     {# The credits live in about.json at the repo root. The desktop About
        panel is built from the same file. #}
     <div class="st-credits">
+      {% if about.by %}<p class="cr-by"><span>{{ about.by.label }}</span><b>{{ about.by.name }}</b></p>{% endif %}
       {% for block in about.credits %}
-      <p><strong>{{ block.title }}.</strong> {% for line in block.lines %}{{ line }}{% if not loop.last %} {% endif %}{% endfor %}</p>
+      <h2>{{ block.title }}</h2>
+      <dl>
+        {% for row in block.rows %}<div class="cr-row"><dt>{{ row[0] }}</dt><i aria-hidden="true"></i><dd>{{ row[1] }}</dd></div>
+        {% endfor %}
+      </dl>
       {% endfor %}
-      {% if about.copyright %}<p>{{ about.copyright }}</p>{% endif %}
-      {% if about.build_info %}<p>Version {{ about.build_info.version }}{% if about.build_info.build %} (build {{ about.build_info.build }}){% endif %}</p>{% endif %}
+      {% if about.build_info %}<p class="cr-ver">Version {{ about.build_info.version }}{% if about.build_info.build %} (build {{ about.build_info.build }}){% endif %}</p>{% endif %}
     </div>
   </section>
 </main>

@@ -1,11 +1,66 @@
 {
   "name": "Superinnings",
-  "company": "",
-  "copyright": "",
+  "by": {
+    "label": "A Game by",
+    "name": "Ron Bronson"
+  },
+  "company": "Ron Bronson",
+  "copyright": "A Game by Ron Bronson",
   "credits": [
     {
-      "title": "Logo",
-      "lines": ["The fastball is “Fastball” by Nur Achmadi Yusuf, from Noun Project."]
+      "title": "Art",
+      "rows": [
+        [
+          "Pictures",
+          "Ron Bronson"
+        ],
+        [
+          "Fastball in the logo",
+          "“Fastball” by Nur Achmadi Yusuf, Noun Project"
+        ],
+        [
+          "Icons",
+          "Bootstrap Icons"
+        ]
+      ]
+    },
+    {
+      "title": "Typefaces",
+      "rows": [
+        [
+          "Wordmark",
+          "PP Valve, Pangram Pangram"
+        ],
+        [
+          "Menus",
+          "Raizent"
+        ],
+        [
+          "Text",
+          "PP Neue Montreal, Pangram Pangram"
+        ],
+        [
+          "Headings",
+          "PP Formula Extended, Pangram Pangram"
+        ]
+      ]
+    },
+    {
+      "title": "Built with",
+      "rows": [
+        [
+          "Game",
+          "Python and Flask"
+        ],
+        [
+          "Interface",
+          "Basecoat and Tailwind CSS"
+        ],
+        [
+          "Desktop app",
+          "pywebview and PyInstaller"
+        ]
+      ]
     }
   ]
 }
