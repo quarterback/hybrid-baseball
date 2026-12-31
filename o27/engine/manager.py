@@ -62,6 +62,14 @@ def _has_platoon_edge(bats: str, p_throws: str) -> bool:
     return bats != p_throws
 
 
+def _field_slot(player):
+    return getattr(player, "game_position", "") or getattr(player, "position", "")
+
+
+def _field_grade(player):
+    return _defense.position_defense_rating(player, _field_slot(player))
+
+
 def score_substitution(
     state: GameState,
     candidate: Player,
@@ -106,7 +114,8 @@ def score_substitution(
     elif kind == "pinch_run":
         delta = float(getattr(candidate, "speed", 0.5)) - float(getattr(out_player, "speed", 0.5))
     elif kind == "pinch_field":
-        delta = float(getattr(candidate, "defense", 0.5)) - float(getattr(out_player, "defense", 0.5))
+        slot = _field_slot(out_player)
+        delta = _defense.position_defense_rating(candidate, slot) - _field_grade(out_player)
     else:
         delta = 0.0
     # Map delta from [-1, 1] to [0, 1], clipped.
@@ -1625,11 +1634,10 @@ def defensive_sub(
                or getattr(player_out, "position", "") or "")
 
     # Move team defense by the real marginal value of this glove swap at the
-    # vacated position — talent and fit decide, so it can help or hurt. Keyed
-    # on the player's canonical position to match the game-start computation.
+    # actual slot, matching the position used at first pitch.
     _defense.apply_sub_to_team_defense(
         fielding, player_out, player_in,
-        getattr(player_out, "position", "") or out_pos,
+        out_pos,
     )
 
     if injury:
@@ -1835,7 +1843,7 @@ def joker_to_field(state: GameState, joker: Player, player_out: Player) -> list[
     # Move team defense by the marginal value of the joker's glove at the spot.
     _defense.apply_sub_to_team_defense(
         fielding, player_out, joker,
-        getattr(player_out, "position", "") or out_pos,
+        out_pos,
     )
 
     fielding.jokers_available = [
@@ -1990,14 +1998,14 @@ def should_defensive_sub(state: GameState, rng=None) -> Optional[dict]:
     candidates_out = [
         pl for pl in lineup
         if not pl.is_pitcher
-        and (getattr(pl, "position", "") not in ("C", "DH"))
+        and (_field_slot(pl) not in ("C", "DH"))
         and pl.player_id not in fielding.field_replacements
     ]
     if not candidates_out:
         return None
     worst = min(
         candidates_out,
-        key=lambda pl: float(getattr(pl, "defense", 0.5) or 0.5),
+        key=_field_grade,
     )
     worst_pos = (getattr(worst, "game_position", "")
                  or getattr(worst, "position", "") or "")
@@ -2059,13 +2067,17 @@ def should_swap_catcher(state: GameState, rng=None) -> Optional[dict]:
     if outs_caught <= getattr(cfg, "CATCHER_FATIGUE_THRESHOLD", 18):
         return None
 
-    # Current catcher = lineup's best defense_catcher non-pitcher.
+    # Rotate the assigned catcher. Legacy lineups may lack game positions.
     lineup = list(fielding.lineup)
     in_lineup_catchers = [pl for pl in lineup if not pl.is_pitcher]
     if not in_lineup_catchers:
         return None
-    current = max(in_lineup_catchers,
-                  key=lambda pl: float(getattr(pl, "defense_catcher", 0.5) or 0.5))
+    current = max(in_lineup_catchers, key=lambda pl: (
+        getattr(pl, "game_position", "") == "C",
+        float(getattr(pl, "defense_catcher", 0.5) or 0.5)))
+    if current.player_id in fielding.field_replacements:
+        return None
+    covered = {p.player_id for p in fielding.field_replacements.values()}
 
     # Reserve catcher = best defense_catcher among available bench (roster not
     # in lineup, non-pitcher, non-joker). Must be a credible catcher.
@@ -2073,7 +2085,7 @@ def should_swap_catcher(state: GameState, rng=None) -> Optional[dict]:
     bench = [
         pl for pl in fielding.roster
         if not pl.is_pitcher
-        and pl.player_id not in lineup_ids
+        and pl.player_id not in lineup_ids and pl.player_id not in covered
         and fielding.is_available(pl.player_id)
         and not _is_joker(pl)
     ]
@@ -2133,13 +2145,13 @@ def should_swap_offensive_for_defense(state: GameState, rng=None) -> Optional[di
     candidates_out = [
         pl for pl in team.lineup
         if not pl.is_pitcher
-        and (getattr(pl, "position", "") not in ("C", "DH"))
+        and (_field_slot(pl) not in ("C", "DH"))
         and pl.player_id not in team.field_replacements
     ]
     if not candidates_out:
         return None
     worst = min(candidates_out,
-                key=lambda pl: float(getattr(pl, "defense", 0.5) or 0.5))
+                key=_field_grade)
     worst_pos = (getattr(worst, "game_position", "")
                  or getattr(worst, "position", "") or "")
 
@@ -2184,7 +2196,7 @@ def offensive_to_defensive_swap(state: GameState,
                or getattr(player_out, "position", "") or "")
     _defense.apply_sub_to_team_defense(
         team, player_out, player_in,
-        getattr(player_out, "position", "") or out_pos,
+        out_pos,
     )
     if out_pos:
         player_in.game_position = out_pos
@@ -2256,6 +2268,7 @@ def should_phase_transition_swap(state: GameState, rng=None) -> Optional[list[di
     # Bench: roster non-pitchers not in the lineup, still available, not jokers.
     lineup = list(team.lineup)
     lineup_ids = {pl.player_id for pl in lineup}
+    lineup_ids.update(pl.player_id for pl in team.field_replacements.values())
     bench = [
         pl for pl in team.roster
         if not pl.is_pitcher
@@ -2271,8 +2284,9 @@ def should_phase_transition_swap(state: GameState, rng=None) -> Optional[list[di
     candidates_out = sorted(
         [pl for pl in lineup
          if not pl.is_pitcher
-         and (getattr(pl, "position", "") not in ("C", "DH"))],
-        key=lambda pl: float(getattr(pl, "defense", 0.5) or 0.5),
+         and pl.player_id not in team.field_replacements
+         and (_field_slot(pl) not in ("C", "DH"))],
+        key=_field_grade,
     )
 
     threshold = substitution_threshold(team)
@@ -2331,7 +2345,7 @@ def phase_transition_swap(state: GameState, swaps: list[dict]) -> list[str]:
         # Move team defense by the marginal value of this glove at the spot.
         _defense.apply_sub_to_team_defense(
             team, player_out, player_in,
-            getattr(player_out, "position", "") or out_pos,
+            out_pos,
         )
         if out_pos:
             player_in.game_position = out_pos

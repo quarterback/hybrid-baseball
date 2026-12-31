@@ -572,19 +572,19 @@ def pitch_outcome(
 # ---------------------------------------------------------------------------
 
 def _fielding_catcher(state):
-    """The player currently behind the plate for the fielding team: the
-    lineup's non-pitcher with the best defense_catcher rating. Resolving from
-    the live lineup means a catcher substitution automatically changes who is
-    "the catcher" — no separate bookkeeping needed. Returns None if none."""
+    """Use the actual assignment. Legacy lineups may have no field slots."""
     team = getattr(state, "fielding_team", None)
     if team is None:
         return None
     lineup = getattr(team, "lineup", None) or getattr(team, "roster", []) or []
     best = None
     best_dc = -1.0
+    replacements = getattr(team, "field_replacements", {})
     for p in lineup:
         if getattr(p, "is_pitcher", False):
             continue
+        if getattr(p, "game_position", "") == "C":
+            return replacements.get(p.player_id, p)
         dc = float(getattr(p, "defense_catcher", 0.5) or 0.5)
         if dc > best_dc:
             best_dc = dc
@@ -617,7 +617,10 @@ def _catcher_arm_eff(state) -> float:
     catcher's throws to the bases weaken (RFC: fatigue degrades game_calling
     AND arm). Mirrors the game-calling decay; identity when no fatigue."""
     fld = getattr(state, "fielding_team", None)
+    catcher = _fielding_catcher(state)
     arm = float(getattr(fld, "catcher_arm", 0.5) or 0.5)
+    if getattr(catcher, "game_position", "") == "C":
+        arm = float(getattr(catcher, "arm", arm) or arm)
     outs = int(getattr(fld, "catcher_outs_caught", 0) or 0)
     thr = getattr(cfg, "CATCHER_FATIGUE_THRESHOLD", 10 ** 9)
     if outs > thr:

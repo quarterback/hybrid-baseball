@@ -482,7 +482,7 @@ def update_org_strengths(rng: _random.Random) -> dict[int, tuple[int, int]]:
 # Top-level entry point
 # ---------------------------------------------------------------------------
 
-def run_offseason(season: int, rng_seed: Optional[int] = None) -> dict:
+def run_offseason(season: int, rng_seed: Optional[int] = None, *, realign: bool = True) -> dict:
     """Apply the full off-season pass: every team develops its players,
     free agents develop with no org bonus, then org_strengths roll
     forward via the stock-market formula. Returns a summary dict."""
@@ -511,9 +511,11 @@ def run_offseason(season: int, rng_seed: Optional[int] = None) -> dict:
 
     from o27v2.front_office import drift_fo_strategies
     fo_moves = drift_fo_strategies(rng)
+    from o27v2.positions import realign_rosters
 
     return {
         "season":         season,
+        "position_moves": realign_rosters() if realign else [],
         "teams_developed":  len(team_summary),
         "players_developed_by_team": team_summary,
         "free_agents_developed":      fa_count,

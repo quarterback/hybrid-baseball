@@ -98,13 +98,13 @@ def test_pinch_run_logs_substitution_and_marks_oneway():
     assert not state.visitors.is_available(runner_id)
 
 
-def test_defensive_sub_logs_substitution_and_marks_oneway():
+def test_injury_sub_logs_substitution_and_marks_oneway():
     state = _mk_state()
     state.half = "top"   # Visitors are batting → home is fielding.
     state.outs = 12
     player_out = state.home.lineup[3]
     player_in  = state.home.bench[0]
-    defensive_sub(state, player_out, player_in)
+    defensive_sub(state, player_out, player_in, injury=True)
 
     assert len(state.substitution_log) == 1
     rec = state.substitution_log[0]

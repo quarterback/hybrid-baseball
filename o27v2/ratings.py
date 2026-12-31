@@ -19,7 +19,8 @@ BANDS = (15, 45, 75, 90, 98)
 _TOOLS = ("skill", "contact", "power", "eye", "speed", "baserunning",
           "defense", "arm", "defense_infield", "defense_outfield", "defense_catcher",
           "game_calling", "pitcher_skill", "command", "movement", "stamina")
-_COLUMNS = ("id", "team_id", "position", "role_field_pos", "is_pitcher", "age", *_TOOLS)
+_COLUMNS = ("id", "team_id", "position", "role_field_pos", "is_pitcher", "is_joker",
+            "roster_slot", "age", *_TOOLS)
 
 
 def stars(percentile):
@@ -40,7 +41,15 @@ def percentile(ordered, score):
     return 100 * (left + right - 1) / (2 * (len(ordered) - 1))
 
 
-def _tools(player, growth=0):
+OFFENSE_ONLY = {"J", "JKR", "DH", "PH"}
+
+
+def is_joker(player):
+    return bool(player.get("is_joker") or player.get("roster_slot") == "joker"
+                or player.get("position") in ("J", "JKR"))
+
+
+def tools(player, growth=0):
     # Potential uses expected development only. Neither the sim RNG nor usage
     # history belongs in the projection.
     attrs = development._PITCHER_DEV_ATTRS if player.get("is_pitcher") else development._HITTER_DEV_ATTRS
@@ -51,7 +60,7 @@ def _tools(player, growth=0):
         if growth and attr in attrs:
             value = min(95., value + development._mu_for_attr(attr, growth))
         values[attr] = value
-    return SimpleNamespace(**values, position=player.get("position") or "UT",
+    return SimpleNamespace(**values, joker=is_joker(player), position=player.get("position") or "UT",
                            role_field_pos=player.get("role_field_pos") or "")
 
 
@@ -79,16 +88,46 @@ def _glove(t, pos):
 
 
 def hitting_grade(player):
-    return round(_primary(_tools(player), False))
+    return round(_primary(tools(player), False))
 
 
 def pitching_grade(player):
-    return round(_primary(_tools(player), True))
+    return round(_primary(tools(player), True))
 
 
 def fielding_grade(player):
-    tools = _tools(player)
-    return round(_glove(tools, "P" if player.get("is_pitcher") else tools.position))
+    t = tools(player)
+    return round(_glove(t, "P" if player.get("is_pitcher") else t.position))
+
+
+def offensive_value(t, pitcher=False, primary_mean=50., running_mean=50.):
+    value = 1.4 * (_primary(t, pitcher) - primary_mean)
+    if not pitcher:
+        value += .20 * (_running(t) - running_mean)
+    return value
+
+
+def defensive_value(t, pos, glove_mean=50.):
+    """Projected contribution at a particular deployment, including position value."""
+    if pos in OFFENSE_ONLY:
+        return 0.
+    glove = _glove(t, pos) - glove_mean
+    adjustment = 0 if pos == "P" else 4 * defense.POSITIONAL_VALUE.get(pos, 0)
+    return glove * DRS_RANGE.get(pos, 4.) / 45 + adjustment
+
+
+@lru_cache(maxsize=8192)
+def _field_values(grades):
+    # At a fixed position, subtracting the league mean changes every
+    # candidate by the same amount. Only the raw tool vector is needed.
+    t = tools(dict(zip(_TOOLS, grades)))
+    off = offensive_value(t)
+    return {pos: off + defensive_value(t, pos) for pos in defense.CANONICAL_FIELDING_8}
+
+
+def field_values(player):
+    """Cached OFF + DEF at each starting spot, independent of game and save."""
+    return _field_values(tuple(player.get(k) for k in _TOOLS))
 
 
 class Pool:
@@ -96,12 +135,12 @@ class Pool:
 
     def __init__(self, players, pitcher):
         self.pitcher = pitcher
-        tools = [_tools(p) for p in players]
-        self.primary_mean = fmean(_primary(t, pitcher) for t in tools) if tools else 50.
-        self.running_mean = fmean(map(_running, tools)) if tools else 50.
-        gloves = [_glove(t, "P" if pitcher else t.position) for t in tools]
+        group = [tools(p) for p in players]
+        self.primary_mean = fmean(_primary(t, pitcher) for t in group) if group else 50.
+        self.running_mean = fmean(map(_running, group)) if group else 50.
+        gloves = [_glove(t, "P" if pitcher else t.position) for t in group]
         self.glove_mean = fmean(gloves) if gloves else 50.
-        current = [self.values(t) for t in tools]
+        current = [self.values(t) for t in group]
         self.curves = {key: sorted(v[key] for v in current)
                        for key in ("overall", "primary", "fielding")}
         self.cards = {p["id"]: self.grade(p, v) for p, v in zip(players, current)}
@@ -110,26 +149,24 @@ class Pool:
         # Scouting estimates in full-season run units, at equal playing time.
         # Ten tool points buy 14 runs at bat/on the mound and two on the bases.
         primary = _primary(t, self.pitcher)
-        offense = 1.4 * (primary - self.primary_mean)
-        if not self.pitcher:
-            offense += .20 * (_running(t) - self.running_mean)
-        positions = {"P"} if self.pitcher else defense.eligible_positions(t) - {"P"}
-
-        def field_value(pos):
-            glove = _glove(t, pos) - self.glove_mean
-            adjustment = 0 if self.pitcher else 4 * defense.POSITIONAL_VALUE.get(pos, 0)
-            return glove * DRS_RANGE.get(pos, 4.) / 45 + adjustment
-
-        field, _, best = max((field_value(pos), pos == t.position, pos)
+        offense = offensive_value(t, self.pitcher, self.primary_mean, self.running_mean)
+        if self.pitcher:
+            positions = {"P"}
+        elif t.joker or t.position in OFFENSE_ONLY:
+            positions = {"J" if t.joker else t.position}
+        else:
+            # N designates a Power Play reserve, never a full-time field position.
+            positions = defense.eligible_positions(t) - {"P", "N", "NF"}
+        field, _, best = max((defensive_value(t, pos, self.glove_mean), pos == t.position, pos)
                              for pos in positions or {t.position})
         return dict(primary=primary, fielding=_glove(t, "P" if self.pitcher else t.position),
                     off=offense, defense=field, best_position=best, overall=offense + field)
 
     def grade(self, player, current=None):
-        current = current or self.values(_tools(player))
+        current = current or self.values(tools(player))
         age = player.get("age") or 27
         growth = sum(development._mu_age(year) for year in range(age + 1, development.PEAK_AGE + 1))
-        peak = self.values(_tools(player, growth)) if growth else current
+        peak = self.values(tools(player, growth)) if growth else current
         result = {"role": "Pitching" if self.pitcher else "Batting", "values": current}
         for key, curve in self.curves.items():
             rank = percentile(curve, current[key])

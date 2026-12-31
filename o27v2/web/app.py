@@ -5176,7 +5176,7 @@ def players():
     base = db.fetchall(
         f"""SELECT p.id, p.name, p.country, p.team_id, p.position, p.age, p.is_pitcher, p.is_joker, p.pitcher_role,
                    p.skill, p.power, p.contact, p.eye, p.speed, p.baserunning,
-                   p.game_calling, p.role_field_pos, p.pitcher_skill, p.command, p.movement, p.stamina,
+                   p.game_calling, p.role_field_pos, p.roster_slot, p.pitcher_skill, p.command, p.movement, p.stamina,
                    p.defense, p.arm, p.defense_infield, p.defense_outfield, p.defense_catcher,
                    p.work_ethic,
                    p.archetype,
@@ -11170,7 +11170,7 @@ def api_season_advance():
         pass
 
     # Run the off-season development + org-strength roll.
-    summary = run_offseason(season=season_no, rng_seed=rng_seed or season_no * 17)
+    summary = run_offseason(season=season_no, rng_seed=rng_seed or season_no * 17, realign=False)
 
     # Youth league: run the season's tournament (group stage + knockout)
     # FIRST so the prospects play their tournament with this year's
@@ -11235,6 +11235,10 @@ def api_season_advance():
                 )
             except Exception:
                 auction_report = None
+
+    # Solve once, with the final rosters after graduation and the auction.
+    from o27v2.positions import realign_rosters
+    summary["position_moves"] = realign_rosters()
 
     # Reset W-L and wipe per-game tables; the league + roster stay.
     db.execute("UPDATE teams SET wins = 0, losses = 0")
