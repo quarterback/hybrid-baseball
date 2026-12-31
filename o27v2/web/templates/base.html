@@ -106,6 +106,19 @@
   paint();
 })();
 </script>
+{# Shown while a long sim runs: one of the ballpark pictures, the date the
+   sim has reached, and a bar. The picture changes as the sim moves on. #}
+<div class="si-stage" id="sim-stage" hidden role="status" aria-live="polite">
+  <div class="si-stage-pic" id="sim-stage-a"></div>
+  <div class="si-stage-pic" id="sim-stage-b"></div>
+  <div class="si-stage-shade"></div>
+  <div class="si-stage-text">
+    <b id="sim-stage-title">Simulating</b>
+    <span id="sim-stage-sub"></span>
+    <i><u id="sim-stage-bar"></u></i>
+  </div>
+</div>
+<script>window.SI_ART = {{ sim_art | tojson }}; window.SI_ART_BASE = {{ url_for('static', filename='si/start/') | tojson }};</script>
 <script>window.O27_RATES = {{ currency_rates | tojson }};</script>
 <script>
 /* -- Money toggle — per-value currency display. Click the small pill
@@ -200,6 +213,7 @@
     badge.classList.add('simming');
     badge.style.setProperty('--pct', pct + '%');
     badge.textContent = `Simulating → ${target} · ${pct}%`;
+    stageUpdate(current, target, pct);
   }
 
   function clearProgress() {
@@ -207,9 +221,66 @@
     badge.style.removeProperty('--pct');
   }
 
+  // The sim stage. A sim that is still running after a moment gets the whole
+  // window: a ballpark picture, where the sim has got to, and a bar. Each
+  // chunk of work that comes back moves to the next picture, so a long sim
+  // walks through them instead of sitting on one screen. Sim day is usually
+  // over before the stage would show.
+  const stage = document.getElementById('sim-stage');
+  const layers = [document.getElementById('sim-stage-a'), document.getElementById('sim-stage-b')];
+  const stageTitle = document.getElementById('sim-stage-title');
+  const stageSub = document.getElementById('sim-stage-sub');
+  const stageBar = document.getElementById('sim-stage-bar');
+  const art = (window.SI_ART || []).slice().sort(() => Math.random() - 0.5);
+  const LABELS = {today: 'Simulating the day', week: 'Simulating the week',
+    month: 'Simulating to the end of the month', 'all-star': 'Simulating to the All-Star break',
+    season: 'Simulating the season'};
+  let stageTimer = null, artAt = 0, front = 0, lastSwap = 0;
+  function artUrl(i) { return window.SI_ART_BASE + art[i % art.length] + '.webp'; }
+  function longDate(iso) {
+    const d = new Date(iso + 'T12:00:00');
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, {month: 'long', day: 'numeric'});
+  }
+  function nextPicture() {
+    if (!art.length) return;
+    const url = artUrl(artAt++);
+    const img = new Image();
+    img.onload = function () {
+      front = 1 - front;
+      layers[front].style.backgroundImage = 'url("' + url + '")';
+      layers[front].classList.add('on');
+      layers[1 - front].classList.remove('on');
+      new Image().src = artUrl(artAt);   // warm the one after
+    };
+    img.src = url;
+    lastSwap = Date.now();
+  }
+  function stageStart(kind) {
+    if (!stage || !art.length) return;
+    new Image().src = artUrl(artAt);
+    stageTimer = setTimeout(function () {
+      stageTitle.textContent = LABELS[kind] || 'Simulating';
+      stageSub.textContent = '';
+      stageBar.style.width = '0%';
+      stage.hidden = false;
+      nextPicture();
+    }, 1200);
+  }
+  function stageUpdate(current, target, pct) {
+    if (!stage || stage.hidden) return;
+    stageSub.textContent = (current ? longDate(current) : '') + (target ? ' of ' + longDate(target) : '');
+    stageBar.style.width = pct + '%';
+    if (Date.now() - lastSwap > 6000) nextPicture();
+  }
+  function stageStop() {
+    clearTimeout(stageTimer);
+    if (stage) stage.hidden = true;
+  }
+
   async function runSim(kind) {
     const orig = badge.textContent;
     setBusy(true, `Simulating ${currentDate}…`);
+    stageStart(kind);
     let lastData = null;
     // Latched on the first chunk: where we started and the goal we're
     // simming toward. `target` only ever moves forward (the season target
@@ -264,6 +335,7 @@
           // Sim ran but some games crashed — surface the cause and don't
           // reload (the schedule's "Err" buttons would hide the real reason).
           clearProgress();
+          stageStop();
           badge.textContent = orig;
           setBusy(false);
           alert(
@@ -295,6 +367,7 @@
     } catch (err) {
       console.error(err);
       clearProgress();
+      stageStop();
       badge.textContent = orig;
       setBusy(false);
       alert('Simulation failed: ' + err.message);

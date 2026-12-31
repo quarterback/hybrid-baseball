@@ -100,3 +100,20 @@ left alone.
 - Custom leagues still use the `/new-league` form, linked from New game.
 - The manifest's theme and background colours are still the old navy and
   cream.
+
+## Addendum: pictures during a sim
+
+The owner asked for the pictures to be used while the game sims, so more of
+them are seen and a long sim is not a stare at a small progress label. A sim
+still running after 1.2 seconds now takes the whole window (`#sim-stage` in
+`base.html`, styles at the end of `si.css`): a ballpark picture, what is
+being simmed, the date reached against the target, and a bar. A new picture
+fades in when a chunk of work returns and six seconds have passed. Sim day
+usually finishes before the stage would show. The start screen now shows one
+of the eight ballpark pictures at random.
+
+Checked in a real browser with a month sim on a 30 team league: the stage
+appeared, the date and bar moved with each chunk, and the page reloaded at
+the end. Not checked: an error mid-sim with the stage up, beyond reading the
+code path that hides it.
+
