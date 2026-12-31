@@ -6,17 +6,14 @@
 @font-face{font-family:"PP Neue Montreal";src:url("../vendor/fonts/pp/PPNeueMontreal-Semibold.woff2") format("woff2");font-weight:600 700;font-display:swap}
 @font-face{font-family:"PP Neue Montreal";src:url("../vendor/fonts/pp/PPNeueMontreal-Extrabold.woff2") format("woff2");font-weight:800 900;font-display:swap}
 @font-face{font-family:"PP Valve";src:url("../vendor/fonts/brand/PPValve-PlainExtraboldItalic.woff2") format("woff2");font-weight:400 900;font-display:swap}
-@font-face{font-family:"PP Object Slanted";src:url("../vendor/fonts/brand/PPObjectSans-HeavySlanted.woff2") format("woff2");font-weight:400 900;font-display:swap}
-@font-face{font-family:"Heilo Champion";src:url("../vendor/fonts/brand/heilo-champion.woff2") format("woff2");font-weight:400 900;font-display:swap}
-@font-face{font-family:"Meloki";src:url("../vendor/fonts/brand/meloki-bold.woff2") format("woff2"),url("../vendor/fonts/brand/meloki-bold.woff") format("woff");font-weight:400 900;font-display:swap}
 @font-face{font-family:"Raizent";src:url("../vendor/fonts/brand/raizent-regular.woff2") format("woff2"),url("../vendor/fonts/brand/raizent-regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Raizent";src:url("../vendor/fonts/brand/raizent-italic.woff2") format("woff2"),url("../vendor/fonts/brand/raizent-italic.woff") format("woff");font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:"PP Formula Extended";src:url("../vendor/fonts/pp/PPFormula-ExtendedBold.woff") format("woff");font-weight:700;font-display:swap}
 
 :root{
   --si-font:"PP Neue Montreal",-apple-system,"Helvetica Neue",Arial,sans-serif;
-  /* The game's own faces: Meloki for its name and the start screen's headings,
-     Raizent for the lines under them. Tables and pages stay in --si-font. */
+  /* The game's own faces: PP Valve Extrabold Italic for its name and the start
+     screen's headings, Raizent for the lines under them. Tables and pages stay
+     in --si-font. */
   --si-brand-font:"PP Valve","PP Formula Extended",var(--si-font);
   --si-menu-font:"Raizent",var(--si-font);
   --si-ground:#ffffff; --si-raised:#f3f6f0; --si-stripe:#f7f9f5; --si-line:#e3e9de; --si-control:#cfd8c8;
@@ -122,8 +119,9 @@ a{color:var(--si-ink)} a:hover{color:var(--si-ink);text-decoration:underline;tex
 /* ---- shell ---- */
 .si-top{height:48px;display:flex;align-items:center;gap:8px;padding:0 var(--si-margin);background:var(--si-ground)}
 .si-top{height:48px;display:flex;align-items:center;gap:8px;padding:0 var(--si-margin);background:var(--si-ground)}
-.si-wm{font:400 19px/1 var(--si-brand-font);margin-right:12px;white-space:nowrap;color:var(--si-ink)}
+.si-wm{display:inline-flex;align-items:center;gap:8px;font:400 19px/1 var(--si-brand-font);margin-right:12px;white-space:nowrap;color:var(--si-ink)}
 .si-wm:hover{text-decoration:none}
+.si-wm img{width:24px;height:24px;border-radius:6px;display:block}
 .si-save{font:500 13px/1 var(--si-font);color:var(--si-muted);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px;padding:6px 8px;border:1px solid var(--si-line);border-radius:6px}
 .si-save:hover{color:var(--si-ink);border-color:var(--si-control);text-decoration:none}
 @media (max-width:1180px){.si-save{display:none}}
@@ -269,6 +267,10 @@ body.st.st-open .st-shade{background:linear-gradient(90deg,rgba(12,16,11,.90) 0,
 .st-item.first{border-left-color:var(--si-mauve)}
 .st-item.first b{font-size:40px;line-height:46px}
 .st-item[disabled]{opacity:.45;cursor:default;background:none}
+.st-credit{margin-top:0;font:400 13px/18px var(--si-menu-font);color:rgba(255,255,255,.62);background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.st-credit:hover{color:#fff}
+.st-credits{padding:4px 24px 24px;font-size:14px;line-height:22px;color:rgba(255,255,255,.86)}
+.st-credits p{margin:0 0 10px}
 .st-flash{background:rgba(255,255,255,.12);border-left:4px solid #fff;padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;margin-top:20px}
 .st-flash.err{border-left-color:#ff8f8a}
 .st-panel{flex:1 1 auto;min-width:0;background:rgba(13,17,12,.74);color:#fff;-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;min-height:0;overflow:hidden}

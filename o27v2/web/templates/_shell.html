@@ -55,7 +55,7 @@
 {% endmacro %}
 
 <header class="si-top">
-  <a class="si-wm" href="{{ url_for('index') }}">Super Innings</a>
+  <a class="si-wm" href="{{ url_for('index') }}"><img src="{{ url_for('app_icon') }}" alt="">Super Innings</a>
   {# The loaded game's name, and the way back to the start screen (continue,
      new game, load, delete). #}
   <a class="si-save" href="{{ url_for('start_screen') }}" title="Main menu: start, load, save or delete a game">{{ sim.save_name or 'Main menu' }}</a>

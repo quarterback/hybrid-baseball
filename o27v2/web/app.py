@@ -3289,19 +3289,21 @@ def _aggregate_pitcher_rows(
 # and a caching SW would serve stale standings/box scores. Installability +
 # standalone display is the win; offline caching would be a footgun here.
 
-# The Superinnings mark: a white S between two seams on the red tile. The S is
-# the wordmark typeface (PP Formula Extended Bold) drawn as an outline, because
-# a browser will not load a web font for a tab icon. The desktop app icons in
-# desktop/ are made from the same drawing.
+# The Super Innings mark: a fastball in white on the red tile. The drawing is
+# "Fastball" by Nur Achmadi Yusuf, from Noun Project, credited on the start
+# screen's Credits and on the Help page rather than on the mark itself. The
+# desktop app icons in desktop/ are made from the same drawing.
 _APP_ICON_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
     '<rect width="512" height="512" rx="102" fill="#b0413e"/>'
-    '<path d="M84 110a260 260 0 0 0 0 292" stroke="#f3f6f0" stroke-width="12" '
-    'fill="none" stroke-linecap="round" stroke-dasharray="2 24"/>'
-    '<path d="M428 110a260 260 0 0 1 0 292" stroke="#f3f6f0" stroke-width="12" '
-    'fill="none" stroke-linecap="round" stroke-dasharray="2 24"/>'
-    '<path d="M158.2 288V285.5H194.5V288Q194.5 311.5 210.4 322.1Q226.2 332.8 261.5 332.8Q290.5 332.8 304.1 325.4Q317.8 318 317.8 302Q317.8 291.8 313 285.9Q308.2 280 298.5 276.6Q288.8 273.2 270.5 270.2L224.2 262.5Q196.8 258 181.2 244.8Q165.8 231.5 165.8 207.5Q165.8 178.5 188.5 163.5Q211.2 148.5 254.8 148.5Q300.5 148.5 324 165.4Q347.5 182.2 347.5 214.2V216.8H311.5V214.2Q311.5 196.2 298.2 187.8Q285 179.2 255.2 179.2Q202 179.2 202 206.2Q202 218.2 213 224.9Q224 231.5 245 234.8L292 242.2Q322.8 246.8 338.2 260Q353.8 273.2 353.8 299.5Q353.8 322.2 344.1 336.2Q334.5 350.2 314 356.9Q293.5 363.5 260.5 363.5Q208.5 363.5 183.4 344.4Q158.2 325.2 158.2 288Z" fill="#ffffff"/>'
-    '</svg>'
+    '<g fill="#ffffff">'
+    '<path d="m68.449 51.492c15.801-0.83203 23.387-20.746 11.996-31.938-7.3125-7.3086-19.203-7.3086-26.516 0-12.219 12.188-2.5195 33.234 14.52 31.938zm14.348-18.836c-8.2617 0.12891-15.582-7.1797-15.477-15.453 8.0703-0.26562 15.73 7.3828 15.477 15.453zm-26.66-10.895c2.2852-2.2852 5.1094-3.7109 8.0664-4.2812 0.085937 3.9688 1.4219 7.8125 3.8633 10.996 3.4922 4.5469 8.793 7.1875 14.453 7.3086-0.97266 5.9688-6.3945 11.391-12.367 12.363-0.12109-5.6602-2.7578-10.965-7.3047-14.453-3.1836-2.4414-7.0234-3.7773-10.996-3.8633 0.57031-2.957 2-5.7812 4.2852-8.0664zm-4.5586 11.184c8.2695-0.10156 15.582 7.2109 15.453 15.48-8.0742 0.25391-15.719-7.4102-15.453-15.48z" '
+    'transform="translate(40 35.5) scale(4.5)"/>'
+    '<path d="m67.188 6.25c-7.0938 0-13.766 2.7617-18.781 7.7812l-40.234 40.23c-4.1328 3.9336-1.0781 11.348 4.6406 11.203 1.75 0 3.3984-0.68359 4.6406-1.9219l9.5-9.5c3.2617-3.1406 8 1.625 4.8633 4.8633l-12.547 12.547c-1.4258 1.4336 0.74609 3.6602 2.2109 2.2109l12.547-12.547c1.2422-1.2383 1.9219-2.8867 1.9219-4.6406 0.12109-5.7227-7.2344-8.7734-11.203-4.6406l-9.5 9.5c-2.0312 2.1094-5.9844 0.54297-5.8672-2.4297 0-0.91797 0.35547-1.7812 1.0078-2.4297l40.234-40.234c4.4258-4.4258 10.312-6.8633 16.574-6.8633 12.598-0.25781 23.699 10.84 23.438 23.438 0 6.2617-2.4375 12.145-6.8633 16.574-0.60938 0.60938-0.60938 1.5977 0 2.2109 0.60938 0.60938 1.5977 0.60938 2.2109 0 5.0156-5.0156 7.7812-11.688 7.7812-18.781 0.29297-14.277-12.285-26.859-26.562-26.562z" '
+    'transform="translate(40 35.5) scale(4.5)"/>'
+    '<path d="m15.953 79.184c1.4453-1.4492-0.76562-3.6484-2.2109-2.2109-1.6094 1.4141-2.8711 3.3086-2.8047 5.5234-0.13672 5.7109 7.2578 8.7812 11.203 4.6406l13.434-13.43c3.3047-3.0508 7.9844 1.5469 4.8633 4.8633 0 0-3.9766 3.9766-3.9766 3.9766-1.2422 1.2383-1.9219 2.8867-1.9219 4.6406-0.14453 5.7109 7.2656 8.7812 11.203 4.6406l34.711-34.707c0.60938-0.60938 0.60938-1.5977 0-2.2109-0.60938-0.60938-1.5977-0.60938-2.2109 0l-34.711 34.707c-1.2969 1.2969-3.5586 1.3008-4.8633 0-1.3359-1.2812-1.332-3.582 0-4.8633l3.9766-3.9766c5.9375-6.3281-2.9688-15.227-9.2812-9.2812l-13.434 13.43c-3.2969 3.0508-7.9922-1.5508-4.8633-4.8633l0.88281-0.88281z" '
+    'transform="translate(40 35.5) scale(4.5)"/>'
+    '</g></svg>'
 )
 
 
@@ -11048,15 +11050,13 @@ def start_screen():
     if art not in _START_ART:
         art = _START_ART[0]
     panel = request.args.get("panel")
-    if panel not in ("new", "load", "file"):
+    if panel not in ("new", "load", "file", "credits"):
         panel = ""
     return render_template(
         "start.html", saves=rows, current=current, setups=_setup_rows(),
         art=art, panel=panel, next_name=f"Save {len(rows) + 1}",
         saves_folder=_saves.saves_dir(),
         busy_art=_BUSY_ART,
-        face={"meloki": "Meloki", "valve": "PP Valve", "object": "PP Object Slanted",
-              "heilo": "Heilo Champion"}.get(request.args.get("face") or ""),
         legacy_league=(current is None and not _no_active_save()),
     )
 

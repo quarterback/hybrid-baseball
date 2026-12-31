@@ -58,9 +58,16 @@ destructive action set apart and confirmed.
 - **Desktop launcher**: no league is built at launch. The window opens on
   `/start`. The CI smoke test now starts a game through `/start/new` and then
   fetches league pages, which is the path a new player takes.
-- **Brand faces**: `--si-brand-font` (the name, start screen headings) and
-  `--si-menu-font` (the lines under them). Tables and pages keep
-  `--si-font`.
+- **Brand faces**: `--si-brand-font` is PP Valve Extrabold Italic (the name,
+  in the top bar too, and the start screen's headings); `--si-menu-font` is
+  Raizent (the lines under them). Tables and pages keep `--si-font`. The
+  owner chose the face from a sheet of seventeen candidates drawn from the
+  three game repos and two uploads.
+- **The mark is a fastball.** The owner supplied "Fastball" by Nur Achmadi
+  Yusuf (Noun Project) to replace the S. It is `_APP_ICON_SVG` (tab icon,
+  start screen, top bar) and the source of `desktop/icon.ico` and
+  `icon.icns`. The artist is credited in a Credits panel on the start screen
+  and on the Help page, not on the mark. Its lines are thin at 16 pixels.
 
 ## Decisions the owner made along the way
 

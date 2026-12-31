@@ -13,7 +13,7 @@
    that works with no game loaded. See docs/information-architecture.md
    (Start screen). The left list never moves; New game, Load game and Load
    from a file open one panel beside it. #}
-<body class="st" style="{% if face %}--si-brand-font:'{{ face }}',sans-serif;{% endif %}background-image:url('{{ url_for('static', filename='si/start/' ~ art ~ '.webp') }}')">
+<body class="st" style="background-image:url('{{ url_for('static', filename='si/start/' ~ art ~ '.webp') }}')">
 <div class="st-shade"></div>
 
 <main class="st-wrap">
@@ -55,6 +55,7 @@
         <b>Load from a file</b><span>Bring in a save from another computer</span>
       </button>
     </nav>
+    <button type="button" class="st-credit" data-panel="credits" aria-controls="st-credits">Credits</button>
   </section>
 
   <section class="st-panel" id="st-new"{% if panel != 'new' %} hidden{% endif %} aria-label="New game">
@@ -180,6 +181,15 @@
       </div>
       <button type="submit" class="btn" data-variant="primary">Add to saved games</button>
     </form>
+  </section>
+  <section class="st-panel narrow" id="st-credits"{% if panel != 'credits' %} hidden{% endif %} aria-label="Credits">
+    <header class="st-head">
+      <h1>Credits</h1>
+      <button type="button" class="btn" data-variant="ghost" data-size="sm" data-close>Close</button>
+    </header>
+    <div class="st-credits">
+      <p>The fastball in the logo is “Fastball” by Nur Achmadi Yusuf, from Noun Project.</p>
+    </div>
   </section>
 </main>
 

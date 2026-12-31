@@ -95,3 +95,5 @@ navy and cream. The owner offered a different typeface for the S; the mark is
 one outline, so swapping it is a redraw of `_APP_ICON_SVG` and the source
 picture.
 
+**Later:** the S was replaced by a fastball mark and the name set in its own
+face; see `docs/aar-start-screen.md`.
