@@ -33,3 +33,6 @@ The Credits panel and the Help block share one set of styles in `si.css`
 
 - Not seen on real hardware: the Mac About panel and the Windows details tab.
   The files they read are produced and checked by the build.
+
+The owner then said the pictures may be noted as made with Midjourney, and the
+Art section says so.
