@@ -76,11 +76,27 @@ hiddenimports = []
 for pkg in ("o27", "o27v2", "o27audio"):
     hiddenimports += collect_submodules(pkg)
 
+
+# Version, credits and copyright come from about.json (see desktop/about.py).
+# The same file feeds the in-game credits page, so the About panel on a Mac
+# and the file details on Windows cannot drift from it. Without this a Mac
+# app reads "0.0.0" in its About panel.
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location("about_tool", os.path.join(SPECPATH, "about.py"))
+_about_tool = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(_about_tool)
+_made = _about_tool.write(os.path.join(ROOT, "build"))
+ABOUT, BUILD_INFO, ABOUT_PATHS = _made["about"], _made["info"], _made["paths"]
+ABOUT_PLIST = _about_tool.plist_values(ABOUT, BUILD_INFO)
+ABOUT_DATAS = [(os.path.join(ROOT, "about.json"), "."), (ABOUT_PATHS["info"], ".")]
+if sys.platform == "darwin":
+    ABOUT_DATAS.append((ABOUT_PATHS["credits"], "."))   # the About panel shows Credits.rtf
+
 a = Analysis(
     [os.path.join(SPECPATH, "launcher.py")],
     pathex=[ROOT],
     binaries=[],
-    datas=datas,
+    datas=datas + ABOUT_DATAS,
     hiddenimports=hiddenimports,
     hookspath=[],
     runtime_hooks=[],
@@ -101,6 +117,7 @@ exe = EXE(
     upx=False,
     console=False,
     icon=ICON,
+    version=ABOUT_PATHS["winver"] if sys.platform == "win32" else None,
 )
 
 coll = COLLECT(
@@ -118,8 +135,10 @@ if sys.platform == "darwin":
         name="Superinnings.app",
         icon=ICON,
         bundle_identifier="com.superinnings.game",
+        version=BUILD_INFO["version"],
         info_plist={
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "12.0",
+            **{k: v for k, v in ABOUT_PLIST.items() if k != "CFBundleShortVersionString"},
         },
     )

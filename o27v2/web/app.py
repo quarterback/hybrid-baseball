@@ -456,6 +456,34 @@ def inject_app_version():
     }}
 
 
+def _about() -> dict:
+    """Credits and version. `about.json` at the repo root is the one place the
+    credits live; the desktop build reads the same file for the Mac About panel
+    and the Windows file details. A built copy also carries build-info.json.
+    A copy run from source has no version to show."""
+    import json as _json
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    try:
+        with open(os.path.join(root, "about.json"), encoding="utf-8") as fp:
+            out = _json.load(fp)
+    except (OSError, ValueError):
+        out = {"name": "Superinnings", "credits": []}
+    try:
+        with open(os.path.join(root, "build-info.json"), encoding="utf-8") as fp:
+            out["build_info"] = _json.load(fp)
+    except (OSError, ValueError):
+        out["build_info"] = None
+    return out
+
+
+_ABOUT = _about()
+
+
+@app.context_processor
+def inject_about():
+    return {"about": _ABOUT}
+
+
 @app.context_processor
 def inject_nav_leagues():
     """Feed the global league chooser in the top nav. Empty list for

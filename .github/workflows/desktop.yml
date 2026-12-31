@@ -65,6 +65,8 @@ jobs:
           OK=0
           if [ "${UP:-0}" = "1" ]; then
             OK=1
+            # A built copy must know its own version (the About panel read 0.0.0).
+            curl -fsS "$B/start?panel=credits" | grep -q "Version 20" || { echo "No version on the credits panel."; OK=0; }
             # Start a game the way a player does. Building a league on the
             # Windows runner has taken from one to over three minutes.
             curl -fsS -m 900 -o /dev/null -X POST \

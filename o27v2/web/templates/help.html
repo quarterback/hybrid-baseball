@@ -174,7 +174,14 @@
 
 <div class="si-block" id="credits">
   <div class="si-title">Credits</div>
-  <p class="text-xs text-muted-foreground mb-0">The fastball in the logo is “Fastball” by Nur Achmadi Yusuf, from Noun Project.</p>
+  {# The credits live in about.json at the repo root. #}
+  <div class="text-sm">
+      {% for block in about.credits %}
+      <p><strong>{{ block.title }}.</strong> {% for line in block.lines %}{{ line }}{% if not loop.last %} {% endif %}{% endfor %}</p>
+      {% endfor %}
+      {% if about.copyright %}<p>{{ about.copyright }}</p>{% endif %}
+      {% if about.build_info %}<p>Version {{ about.build_info.version }}{% if about.build_info.build %} (build {{ about.build_info.build }}){% endif %}</p>{% endif %}
+  </div>
 </div>
 
 {% endblock %}
