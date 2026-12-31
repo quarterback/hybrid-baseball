@@ -63,12 +63,23 @@
 
 {# ======================== HEADER ======================== #}
 <div class="si-block">
-  <div class="si-head" style="gap:8px 32px;align-items:flex-end">
+  <div class="si-head si-player-heading">
     <h1>{% if player.country %}<span class="player-flag" title="{{ player.country }}">{{ player.country | flag }}</span> {% endif %}{{ player.name }}</h1>
+    <table class="si-scout" aria-label="Scouting ratings">
+      <thead><tr><th></th><th scope="col">Overall</th><th scope="col">{{ scouting.role }}</th><th scope="col">Fielding</th></tr></thead>
+      <tbody>
+      {% for column in ('current', 'potential') %}
+        <tr><th scope="row">{{ column|capitalize }}</th>
+        {% for key, label in [('overall','Overall'), ('primary',scouting.role), ('fielding','Fielding')] %}
+          <td>{{ star_chip(scouting[key], label, column, full=true) }}</td>
+        {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
     <div class="si-fs">
       {% call si.field('Team') %}{% if player.team_id %}{{ si.club(player.team_id, player.team_abbrev, player.team_name) }}{% else %}Free agent{% endif %}{% endcall %}
       {% call si.field('Position') %}{{ player.position }}{% if player.is_pitcher %}, pitcher{% endif %}{% endcall %}
-      {% call si.field('Overall') %}{{ overall_chip(player) }}{% endcall %}
       {% call si.field('Age') %}{{ player.age }}{% if player.birthday %}, born {{ player.birthday }}{% endif %}{% endcall %}
       {% if player.hometown %}{% call si.field('From') %}{{ player.hometown }}{% if player.country %}, {{ player.country }}{% endif %}{% endcall %}{% endif %}
       {% call si.field('Bats') %}{{ {'L': 'Left', 'R': 'Right', 'S': 'Switch'}.get(player.bats, player.bats or '') }}{% endcall %}
@@ -782,7 +793,7 @@
     <div class="si-title">Defensive Profile (rated)</div>
     <table class="table si-dense mb-0">
       <tbody>
-        {{ rating_row("Defense (overall)", defense_overall(player), "Position-aware blend of general defense, arm, and position-specific glove") }}
+        {{ rating_row("Defense (overall)", defense_overall(player), "Fielding tools at the listed position") }}
         {{ rating_row("General defense", player.defense, "Glove / surehandedness — applied at any position") }}
         {{ rating_row("Arm",             player.arm,     "Throwing strength — matters most at C / OF / SS") }}
         {{ rating_row("Infield (1B/2B/3B/SS)", player.defense_infield, "Position-group sub-rating") }}
@@ -1052,23 +1063,14 @@
 {# ======================== RATINGS TAB ======================== #}
 <div role="tabpanel" id="tab-ratings" aria-labelledby="tab-ratings-tab" tabindex="0" hidden>
   <div class="si-block mb-4">
-    <div class="si-title">Overall</div>
-    <table class="table si-dense mb-0">
-      <tbody>
-        <tr title="Position-weighted blend of hitting, defense, and speed (or pitching attributes for pitchers). Baby bottles show projected upside for prospects (age ≤ 26).">
-          <td class="text-muted-foreground">Player overall</td>
-          <td>{{ overall_chip(player) }}</td>
-          <td class="text-muted-foreground text-xs">
-            {% set _ovr = player_overall(player) %}
-            {% if (player.age or 30) <= 26 and project_peak_overall(player) > _ovr %}
-              Now {{ _ovr }} · projected peak {{ project_peak_overall(player) }}
-            {% else %}
-              {{ _ovr }}
-            {% endif %}
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="si-title">Projected value</div>
+    {% set v = scouting['values'] %}
+    <div class="si-fs">
+      {% call si.field('Pitching' if player.is_pitcher else 'Batting and running') %}{{ '%+.1f'|format(v.off) }} runs{% endcall %}
+      {% call si.field('Defense at ' ~ v.best_position) %}{{ '%+.1f'|format(v.defense) }} runs{% endcall %}
+      {% call si.field('Overall') %}{{ '%+.1f'|format(v.overall) }} runs{% endcall %}
+    </div>
+    <p class="si-m">Full-season estimates from tools. Overall uses the best eligible position. Stars compare active {{ 'pitchers' if player.is_pitcher else 'hitters' }} in this save.</p>
   </div>
   <div class="grid grid-cols-12 gap-4">
     <div class="col-span-12 md:col-span-6">
@@ -1076,11 +1078,12 @@
         <div class="si-title">Hitting</div>
         <table class="table si-dense mb-0">
           <tbody>
-            {{ rating_row("Hitting (overall)", hitting_overall(player), "Mean of contact, power, eye, and at-bat skill") }}
+            {{ rating_row("Hitting (overall)", hitting_overall(player), "Contact and power each count 30%, eye 25% and at-bat skill 15%") }}
             {{ rating_row("Power",           player.power, "Bias contact toward hard / boost HR weight") }}
             {{ rating_row("Contact",         player.contact, "Lower whiff rate; more fouls / in-play") }}
             {{ rating_row("Eye",             player.eye, "Discipline — more balls taken, fewer called Ks") }}
-            {{ rating_row("Speed",           player.speed, "Base-running and stolen-base ability") }}
+            {{ rating_row("Speed",           player.speed, "Foot speed") }}
+            {{ rating_row("Baserunning",     player.baserunning, "Reads, routes and slides") }}
           </tbody>
         </table>
       </div>
@@ -1104,7 +1107,7 @@
         <div class="si-title">Defense</div>
         <table class="table si-dense mb-0">
           <tbody>
-            {{ rating_row("Defense (overall)", defense_overall(player), "Position-aware blend of general defense, arm, and position-specific glove") }}
+            {{ rating_row("Defense (overall)", defense_overall(player), "Fielding tools at the listed position") }}
             {{ rating_row("General defense", player.defense, "Range / glove") }}
             {{ rating_row("Arm",             player.arm) }}
             {{ rating_row("Infield",         player.defense_infield) }}

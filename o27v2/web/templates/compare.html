@@ -343,11 +343,11 @@
         {% endfor %}
       </tr>
       {% endmacro %}
-      <tr title="Position-weighted whole-player overall on a 6-diamond scale. Baby bottles show projected upside for prospects (age ≤ 26).">
+      <tr title="Current tools ranked among active hitters or pitchers in this save.">
         <td class="text-muted-foreground">Player overall</td>
         {% for o in players %}<td>{{ overall_chip(o.player) }}</td>{% endfor %}
       </tr>
-      {{ computed_row('Hitting (overall)', hitting_overall, 'Mean of contact, power, eye, and at-bat skill') }}
+      {{ computed_row('Hitting (overall)', hitting_overall, 'Contact and power each count 30%, eye 25% and at-bat skill 15%') }}
       {{ rating_row('Power',   'power') }}
       {{ rating_row('Contact', 'contact') }}
       {{ rating_row('Eye',     'eye') }}
@@ -357,7 +357,7 @@
       {{ rating_row('Command',  'command') }}
       {{ rating_row('Movement', 'movement') }}
       {{ rating_row('Stamina',  'stamina') }}
-      {{ computed_row('Defense (overall)', defense_overall, 'Position-aware blend of general defense, arm, and position-specific glove') }}
+      {{ computed_row('Defense (overall)', defense_overall, 'Fielding tools at the listed position') }}
       {{ rating_row('Defense (general)', 'defense') }}
       {{ rating_row('Arm', 'arm') }}
       {{ rating_row('Defense — Infield',  'defense_infield') }}

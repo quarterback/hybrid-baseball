@@ -28,7 +28,7 @@ if _workspace not in sys.path:
 
 from flask import Flask, render_template, request, redirect, url_for, jsonify, abort, Response, flash, session
 
-from o27v2 import db, currency, valuation, hof, engine_config
+from o27v2 import db, currency, valuation, hof, engine_config, ratings
 from o27v2.web import text_export
 from o27v2.sim import (
     simulate_game,
@@ -1012,19 +1012,7 @@ _SP_OUTS_THRESHOLD = _BOX_SP_OUTS
 # Defensive position-value factors (approx. runs / 162 games range).
 # A player with elite defense at SS saves ~12 runs vs neutral over a full
 # season; at 1B that's ~4. Pure position value, used for DRS / dWAR.
-_POSITION_DRS_RANGE: dict[str, float] = {
-    "C":  15.0,
-    "SS": 12.0,
-    "2B":  8.0,
-    "CF":  8.0,
-    "3B":  7.0,
-    "LF":  5.0,
-    "RF":  5.0,
-    "1B":  4.0,
-    "DH":  0.0,
-    "UT":  6.0,    # utility — gets average-of-positions bump
-    "P":   2.0,    # pitchers field comebackers / cover bases — small effect
-}
+_POSITION_DRS_RANGE = ratings.DRS_RANGE
 
 # Minimum fielding chances before WAR anchors its defensive term to event-based
 # Field Run Value. Below this, OAA hasn't stabilised and WAR falls back to the
@@ -1069,185 +1057,40 @@ def _position_defense_for_row(row: dict) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Display-overall ratings
-#
-# These power the "Overall" rows in the Ratings UI (player detail, players
-# list ratings view, compare, free-agents). Kept separate from the engine's
-# `_player_overall` (used for draft/auction/waiver ranking) — that function
-# stays a simple symmetric average to preserve existing ranking behavior;
-# changing it would shift sim outcomes. These display functions, on the
-# other hand, can be tuned freely without engine impact.
-#
-# All inputs come from a player row (dict-like). Outputs are on the same
-# 20-95 grade scale as the sub-ratings, so the existing tier-label chips
-# ("Average", "Good", "Elite", ...) work without changes.
+# Scouting grades are independent of the AI's draft, auction and waiver logic.
 # ---------------------------------------------------------------------------
 
-# Position weights for the whole-player hitter overall: (hit, def, spd).
-# Up-the-middle positions weight defense more; corner / DH lean offensive.
-_HITTER_POS_OVR_WEIGHTS: dict[str, tuple[float, float, float]] = {
-    "C":  (0.40, 0.55, 0.05),
-    "SS": (0.45, 0.45, 0.10),
-    "2B": (0.50, 0.40, 0.10),
-    "CF": (0.50, 0.40, 0.10),
-    "3B": (0.55, 0.35, 0.10),
-    "RF": (0.60, 0.30, 0.10),
-    "LF": (0.65, 0.25, 0.10),
-    "1B": (0.75, 0.20, 0.05),
-    "DH": (0.90, 0.00, 0.10),
-    "UT": (0.50, 0.40, 0.10),
-}
-_DEFAULT_HITTER_OVR_WEIGHTS = (0.55, 0.35, 0.10)
+def _scouting_card(player):
+    curves = _req_cache(f"scouting:{db._resolve_path()}", ratings.active_curves)
+    pool = curves[bool(player.get("is_pitcher"))]
+    # Free agents and reserves compare against the pool without shifting it.
+    return pool.cards.get(player.get("id")) or pool.grade(player)
 
 
-def _as_grade(v, default: int = 50) -> float:
-    """Coerce a sub-rating to a float on the 20-95 grade scale."""
-    if v is None:
-        return float(default)
-    try:
-        return float(v)
-    except (TypeError, ValueError):
-        return float(default)
-
-
-def _hitting_overall_display(row) -> int:
-    """Hitting-only aggregate: simple mean of skill + contact + power + eye.
-    Matches the engine's `_player_overall` shape so this number lines up
-    with draft/auction/waiver ranking."""
-    skill   = _as_grade(row.get("skill"))
-    contact = _as_grade(row.get("contact"))
-    power   = _as_grade(row.get("power"))
-    eye     = _as_grade(row.get("eye"))
-    return int(round((skill + contact + power + eye) / 4.0))
-
-
-def _defense_overall_display(row) -> int:
-    """Position-aware defense aggregate: blends general defense, arm, and
-    the position-relevant sub-rating. Weights mirror the engine's
-    intuition (catchers lean on the position sub; OFs care about arm)."""
-    pos     = str(row.get("position") or "")
-    general = _as_grade(row.get("defense"))
-    arm     = _as_grade(row.get("arm"))
-    inf     = _as_grade(row.get("defense_infield"))
-    of      = _as_grade(row.get("defense_outfield"))
-    cat     = _as_grade(row.get("defense_catcher"))
-
-    if pos == "C":
-        return int(round(0.30 * general + 0.25 * arm + 0.45 * cat))
-    if pos in _INFIELD_POS_SET:
-        return int(round(0.45 * general + 0.20 * arm + 0.35 * inf))
-    if pos in _OUTFIELD_POS_SET:
-        return int(round(0.40 * general + 0.30 * arm + 0.30 * of))
-    if pos == "UT":
-        sub_max = max(inf, of, cat)
-        return int(round(0.45 * general + 0.25 * arm + 0.30 * sub_max))
-    # DH / P / unknown — defense barely matters; report general only.
-    return int(round(general))
-
-
-def _pitching_overall_display(row) -> int:
-    """Pitcher aggregate: stuff > command/movement > stamina."""
-    pskill   = _as_grade(row.get("pitcher_skill"))
-    command  = _as_grade(row.get("command"))
-    movement = _as_grade(row.get("movement"))
-    stamina  = _as_grade(row.get("stamina"))
-    return int(round(0.40 * pskill + 0.25 * command + 0.25 * movement + 0.10 * stamina))
-
-
-def _player_overall_display(row) -> int:
-    """Whole-player overall. For hitters, position-weighted blend of the
-    hitting / defense / speed components. For pitchers, the pitching
-    aggregate (defense and bat skills are negligible for pitchers in
-    this engine)."""
-    if row.get("is_pitcher"):
-        return _pitching_overall_display(row)
-    pos = str(row.get("position") or "")
-    hit_w, def_w, spd_w = _HITTER_POS_OVR_WEIGHTS.get(pos, _DEFAULT_HITTER_OVR_WEIGHTS)
-    hit = _hitting_overall_display(row)
-    dfn = _defense_overall_display(row)
-    spd = _as_grade(row.get("speed"))
-    return int(round(hit_w * hit + def_w * dfn + spd_w * spd))
-
-
-app.jinja_env.globals["player_overall"]   = _player_overall_display
-app.jinja_env.globals["hitting_overall"]  = _hitting_overall_display
-app.jinja_env.globals["defense_overall"]  = _defense_overall_display
-app.jinja_env.globals["pitching_overall"] = _pitching_overall_display
-
-
-# ---------------------------------------------------------------------------
-# Diamond + baby-bottle chip for the headline overall.
-#
-# Visual: 1-6 diamonds for current overall, plus baby bottles for the gap
-# between current and projected peak (only computed for age <= 26 — older
-# players plateau or decline). Inspired by OOTP's star scale.
-# ---------------------------------------------------------------------------
-
-def _overall_to_diamonds(overall: int) -> int:
-    """Map overall to the 1-6 diamond bands.
-
-    6 ◆ is reserved for 90+ (truly transcendent — Trout-tier), 5 ◆ is
-    for legit stars (80-89). Floor is 1 ◆ which covers everything
-    below 50; there's no "0 diamond" — even sub-replacement players
-    show one filled diamond so the scale is always visually anchored."""
-    if overall >= 90: return 6
-    if overall >= 80: return 5
-    if overall >= 70: return 4
-    if overall >= 60: return 3
-    if overall >= 50: return 2
-    return 1
-
-
-def _project_peak_overall(p) -> int:
-    """Project a player's peak overall, used to surface upside on the
-    chip. Per the user's spec: only computed for age <= 26 — older
-    players plateau or decline, so peak == current.
-
-    Basis is the engine's `_mu_age` curve (development.py), but with a
-    higher per-year coefficient (3.0/yr) than the engine median (~1.5)
-    because this is a scout *ceiling* projection rather than expected
-    median. Modulated linearly by work_ethic (50 = neutral)."""
-    age = int(p.get("age") or 30)
-    current = _player_overall_display(p)
-    if age > 26:
-        return current
-    we = float(p.get("work_ethic") or 50)
-    years_left = max(0, 28 - age)
-    per_year = 3.0
-    work_mod = 1.0 + (we - 50.0) / 100.0
-    bump = years_left * per_year * work_mod
-    return min(95, int(round(current + bump)))
-
-
-def _overall_chip(p) -> "Markup":
-    """Render the player's overall as 1-6 filled stars (current tier) plus
-    outline stars for any projected upside above current. Uses Bootstrap
-    Icons (bi-star-fill / bi-star). The number is exposed via the title
-    attribute so power users still see the underlying rating on hover."""
+def _star_chip(grade, label="Overall", column="current", full=False):
     from markupsafe import Markup, escape
-    overall = _player_overall_display(p)
-    current_d = _overall_to_diamonds(overall)
-    age = int(p.get("age") or 30)
-    if age <= 26:
-        peak = _project_peak_overall(p)
-        peak_d = _overall_to_diamonds(peak)
-        upside = max(0, peak_d - current_d)
-    else:
-        peak = overall
-        upside = 0
-    title = f"Overall: {overall}"
-    if upside > 0:
-        title += f" · projected peak: {peak}"
-    filled = '<i class="bi bi-star-fill ovr-star"></i>' * current_d
-    upside_html = '<i class="bi bi-star ovr-star-upside"></i>' * upside
-    return Markup(
-        f'<span class="ovr-chip" title="{escape(title)}">{filled}{upside_html}</span>'
-    )
+    n = grade[column]
+    if n is None:
+        return Markup('<span title="No active players in this group">—</span>')
+    title = f"{label} · {column.capitalize()} · {n} of 6 stars"
+    if column == "current":
+        title += f' · percentile {grade["percentile"]:.1f}'
+    icons = '<i class="bi bi-star-fill ovr-star"></i>' * n
+    if full:
+        icons += '<i class="bi bi-star ovr-empty"></i>' * (6 - n)
+    return Markup(f'<span class="ovr-chip" role="img" title="{escape(title)}" '
+                  f'aria-label="{escape(title)}">{icons}</span>')
 
 
-app.jinja_env.globals["overall_chip"] = _overall_chip
-app.jinja_env.globals["overall_to_diamonds"] = _overall_to_diamonds
-app.jinja_env.globals["project_peak_overall"] = _project_peak_overall
+def _overall_chip(player):
+    return _star_chip(_scouting_card(player)["overall"])
+
+
+app.jinja_env.globals.update(
+    hitting_overall=ratings.hitting_grade, defense_overall=ratings.fielding_grade,
+    pitching_overall=ratings.pitching_grade, overall_chip=_overall_chip,
+    star_chip=_star_chip,
+)
 
 
 def _has_glossary(key) -> bool:
@@ -5150,6 +4993,7 @@ def player_detail_export(player_id: int):
         dict(player), bt_totals, pt_totals, fld_totals,
         batting_log=[dict(r) for r in batting_log],
         pitching_log=[dict(r) for r in pitching_log],
+        scouting=_scouting_card(player),
     ))
 
 
@@ -5331,8 +5175,8 @@ def players():
 
     base = db.fetchall(
         f"""SELECT p.id, p.name, p.country, p.team_id, p.position, p.age, p.is_pitcher, p.is_joker, p.pitcher_role,
-                   p.skill, p.power, p.contact, p.eye, p.speed,
-                   p.pitcher_skill, p.command, p.movement, p.stamina,
+                   p.skill, p.power, p.contact, p.eye, p.speed, p.baserunning,
+                   p.game_calling, p.role_field_pos, p.pitcher_skill, p.command, p.movement, p.stamina,
                    p.defense, p.arm, p.defense_infield, p.defense_outfield, p.defense_catcher,
                    p.work_ethic,
                    p.archetype,
@@ -5348,6 +5192,8 @@ def players():
     # If this is the ratings view, no further per-game-stat aggregation
     # is needed — just hand the base rows to the template.
     if kind == "ratings":
+        for player in base:
+            player["scouting"] = _scouting_card(player)
         return _serve(
             "players.html",
             kind=kind,
@@ -7250,6 +7096,7 @@ def player_detail(player_id: int):
     return _serve(
         "player.html",
         player=player,
+        scouting=_scouting_card(player),
         batting_log=batting_log,
         pitching_log=pitching_log,
         bt_totals=bt_totals,
@@ -9976,7 +9823,9 @@ def free_agents():
         tuple(params),
     )
     for r in rows:
-        r["overall"] = _player_overall_display(r)
+        r["scouting"] = _scouting_card(r)
+        rank = r["scouting"]["overall"]["percentile"]
+        r["overall"] = rank if rank is not None else -1
 
     if sort == "name":
         rows.sort(key=lambda r: r["name"])

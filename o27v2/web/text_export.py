@@ -115,7 +115,8 @@ def export_player_card(player: dict,
                        pt_totals: dict | None,
                        fld_totals: dict | None,
                        batting_log: list[dict] | None = None,
-                       pitching_log: list[dict] | None = None) -> str:
+                       pitching_log: list[dict] | None = None,
+                       scouting: dict | None = None) -> str:
     """Markdown season card for a single player.
 
     Includes header, batting/pitching season totals (whichever exist),
@@ -135,6 +136,15 @@ def export_player_card(player: dict,
     out.append(f"_{pos} · {team} · Age {age} · Bats {bats} · Throws {throws}_"
                f"{'  ·  Pitcher' if is_p else ''}")
     out.append("")
+
+    if scouting:
+        out.append(_md_table(
+            ["Stars (out of 6)", "Current", "Potential"],
+            [[label, str(scouting[key]["current"] or "—"), str(scouting[key]["potential"] or "—")]
+             for key, label in (("overall", "Overall"), ("primary", scouting["role"]),
+                                ("fielding", "Fielding"))],
+            ["l", "r", "r"]))
+        out.append("")
 
     # ---- Batting ----
     if bt_totals:
