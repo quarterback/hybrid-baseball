@@ -251,23 +251,18 @@
 <div class="si-block mb-4">
   <div class="si-title">
     <span>Linear weights · empirical run values driving wOBA + Game Score</span>
-    <span class="ms-auto si-m">{{ lin_w.n_events }} BIP events ·
-      league RE/half = <span class="si-num">{{ '%.2f' | format(lin_w.league_re_start) }}</span> ·
+    <span class="ms-auto si-m">{{ lin_w.n_events }} balls in play excluding stays ·
+      Expected runs with empty bases and 0 outs = <span class="si-num">{{ '%.2f' | format(lin_w.league_re_start) }}</span> ·
       league wOBA = league OBP = <span class="si-num">{{ '%.3f' | format(lin_w.league_obp) }}</span>
       <span class="text-muted-foreground">(by construction)</span>
     </span>
   </div>
   <div>
     <div class="text-muted-foreground text-xs mb-2">
-      Each event's run value is derived from the RE matrix above:
-      <code>RV(event) = runs_scored + RE(state_after) − RE(state_before)</code>,
-      averaged across all BIP events. BB / HBP go analytically (forced-runner
-      transitions weighted by empirical state occupation). These values feed
-      both the wOBA weights (OBP-scaled, replacing MLB defaults in
-      <code>expected_woba.py</code> and <code>_aggregate_batter_rows</code>)
-      and the Game Score coefficients (run-prevention values × 2 GSc points
-      per run, replacing the MLB-tuned penalty constants in
-      <code>_pitcher_game_score</code>).
+      For each play, add the runs scored to expected runs after the play
+      and subtract expected runs before it. The model uses the exact number
+      of outs and averages the results by play type. For walks and hit batters,
+      it estimates the effect of forcing runners ahead in each base situation.
     </div>
     <div class="grid grid-cols-12 gap-4">
       <div class="col-span-12 md:col-span-4">
@@ -291,10 +286,9 @@
           </tbody>
         </table>
         <div class="text-muted-foreground text-xs">
-          Out RV is negative (an out costs the offense ~0.4 runs vs
-          prior expectation). 2C is the empirical RV of a credited
-          Second-Chance event — broken out from 1B so the single's value
-          reflects true singles only.
+          Negative values mean the play reduced expected runs.
+          The model excludes stays when fitting hit values. Credited
+          Second-Chance hits then receive the same weight as other hits.
         </div>
       </div>
       <div class="col-span-12 md:col-span-4">
@@ -336,15 +330,8 @@
           </tbody>
         </table>
         <div class="text-muted-foreground text-xs">
-          High-RPG environment: walks and singles gain ground over MLB
-          (bases are full more often, so each free baserunner is worth
-          more). HR's marginal value shrinks because singles + walks
-          already clear the bases. The empirical BB/HBP marginal RV
-          exceeds 1B's here (a HR clears bases and drops RE by ~1 per
-          baserunner, while a walk only adds RE without losing anyone);
-          we cap BB/HBP at the 1B weight so the displayed ordering
-          stays BB ≤ 1B ≤ 2B ≤ 3B ≤ HR. Drives every wOBA / xwOBA
-          value on /leaders and /analytics.
+          The model scales weights to league on-base percentage and
+          limits the weight of a walk or hit by pitch to the weight of a single.
         </div>
       </div>
       <div class="col-span-12 md:col-span-4">

@@ -114,7 +114,7 @@ def _iter_events_full(team_ids=None) -> Iterable[dict]:
           AND bases_after  IS NOT NULL"""
         + _team_in(team_ids, "team_id")
         + """
-        ORDER BY game_id, team_id, ab_seq, swing_idx
+        ORDER BY game_id, team_id, id
         """
     )
 
@@ -126,48 +126,19 @@ def _build_re_full(team_ids=None) -> tuple[dict[tuple[int, int], float], dict[tu
     re_map[(b, o)] = average future runs scored from state (b, o) to
     end of half. n_map gives the sample count per cell.
 
-    This is the same tail-sum walk as `run_expectancy.build_re_table`
+    This is the same sequence of plays as `run_expectancy.build_re_table`
     but without the 3-out bucketing.
     """
     sums:   dict[tuple[int, int], float] = defaultdict(float)
     counts: dict[tuple[int, int], int]   = defaultdict(int)
 
-    rows = db.fetchall(
-        """
-        SELECT game_id, team_id, ab_seq, swing_idx,
-               outs_before, bases_before, runs_scored
-        FROM game_pa_log
-        WHERE phase = 0 AND outs_before IS NOT NULL"""
-        + _team_in(team_ids, "team_id")
-        + """
-        ORDER BY game_id, team_id, ab_seq, swing_idx
-        """
-    )
-    # Walk halves
-    cur_key = None
-    half: list[dict] = []
-    halves: list[list[dict]] = []
-    for r in rows:
-        key = (r["game_id"], r["team_id"])
-        if key != cur_key:
-            if half:
-                halves.append(half)
-            half = []
-            cur_key = key
-        half.append(r)
-    if half:
-        halves.append(half)
+    from .run_expectancy import _iter_halves
 
-    for h in halves:
-        n = len(h)
-        future = [0] * (n + 1)
-        for i in range(n - 1, -1, -1):
-            future[i] = future[i + 1] + (h[i]["runs_scored"] or 0)
-        for i in range(n):
-            b = int(h[i]["bases_before"])
-            o = int(h[i]["outs_before"])
-            sums[(b, o)]   += future[i]
-            counts[(b, o)] += 1
+    for half in _iter_halves(team_ids):
+        for event in half:
+            key = (int(event["bases_before"] or 0), int(event["outs_before"]))
+            sums[key] += event["future_runs"]
+            counts[key] += 1
 
     re_map = {k: sums[k] / counts[k] for k in counts}
     return re_map, counts
@@ -251,7 +222,7 @@ def derive_linear_weights(team_ids=None) -> dict:
     Returns:
         {
             "n_events":        int,        # BIP rows used
-            "league_re_start": float,      # avg runs / half
+            "league_re_start": float,      # bases empty, zero outs
             "league_obp":      float,
             "league_woba":     float,      # under the new weights (calibration)
 

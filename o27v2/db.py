@@ -416,6 +416,7 @@ CREATE TABLE IF NOT EXISTS game_batter_stats (
     -- Bunting (multi-type). sh = successful sacrifice bunts (PA, not AB);
     -- bunt_att = every bunt PA; bunt_hits = bunt singles (subset of hits);
     -- sqz / sqz_rbi = squeeze plays and the runs they drove in from third.
+    ci         INTEGER DEFAULT 0,  -- catcher interference, no AB
     sh         INTEGER DEFAULT 0,
     bunt_att   INTEGER DEFAULT 0,
     bunt_hits  INTEGER DEFAULT 0,
@@ -665,6 +666,7 @@ CREATE TABLE IF NOT EXISTS game_pitcher_stats (
     bf_tto1        INTEGER DEFAULT 0,
     bf_tto2        INTEGER DEFAULT 0,
     bf_tto3        INTEGER DEFAULT 0,
+    bf_unclassified INTEGER DEFAULT 0,  -- restored bunts without a known matchup number
     is_starter     INTEGER DEFAULT 0,   -- 1 if this pitcher started the game
     -- Walk-Back rule (post-HR rule-placed runner). wb_faced = PAs this
     -- pitcher pitched with a Walk-Back runner pending. wb_runs = subset
@@ -1228,6 +1230,57 @@ def _wipe_if_stale() -> None:
         pass  # tables don't exist yet — nothing to wipe
 
 
+def _restore_logged_bunts(conn: sqlite3.Connection) -> int:
+    """Repair only complete, attributable old pitching lines. Never replay games."""
+    # The old scorer skipped every bunt on the pitching side. Require both
+    # independent discrepancies to match the complete log for this team/phase.
+    # Missing logs (lite games), ambiguous rows and already fixed games stay put.
+    rows = conn.execute("""
+        WITH batting AS (
+            SELECT game_id, team_id, phase, SUM(pa) pa, SUM(hits) h,
+                   SUM(bunt_att) attempts, SUM(bunt_hits) singles
+              FROM game_batter_stats GROUP BY game_id, team_id, phase
+            HAVING SUM(bunt_att) > 0
+        ), pitching AS (
+            SELECT game_id, team_id, phase, SUM(batters_faced) bf, SUM(hits_allowed) h
+              FROM game_pitcher_stats GROUP BY game_id, team_id, phase
+        ), logged AS (
+            SELECT b.game_id, b.team_id, b.phase, COUNT(*) attempts,
+                   SUM(b.outcome IN ('hit','squeeze_score_hit')) singles,
+                   COUNT(ps.id) matched, COUNT(DISTINCT b.id) events
+              FROM game_bunt_log b
+              LEFT JOIN game_pitcher_stats ps ON ps.game_id=b.game_id
+               AND ps.phase=b.phase AND ps.player_id=b.pitcher_id AND ps.team_id!=b.team_id
+             GROUP BY b.game_id, b.team_id, b.phase
+            HAVING COUNT(b.outs_before)=COUNT(*) AND COUNT(b.outcome)=COUNT(*)
+        )
+        SELECT ps.id, COUNT(*), SUM(b.outcome IN ('hit','squeeze_score_hit')),
+               SUM(b.outs_before < 9), SUM(b.outs_before BETWEEN 9 AND 17),
+               SUM(b.outs_before >= 18)
+          FROM logged l
+          JOIN batting a USING(game_id, team_id, phase)
+          JOIN pitching p ON p.game_id=l.game_id AND p.phase=l.phase AND p.team_id!=l.team_id
+          JOIN game_bunt_log b ON b.game_id=l.game_id AND b.team_id=l.team_id AND b.phase=l.phase
+          JOIN game_pitcher_stats ps ON ps.game_id=b.game_id AND ps.phase=b.phase
+           AND ps.team_id=p.team_id AND ps.player_id=b.pitcher_id
+         WHERE l.matched=l.events AND l.attempts=l.events
+           AND l.attempts=a.attempts AND l.singles=a.singles
+           AND a.pa-p.bf=l.attempts AND a.h-p.h=l.singles
+         GROUP BY ps.id
+    """).fetchall()
+    # Matchup order was never logged for old bunts. Preserve that uncertainty.
+    conn.executemany("""
+        UPDATE game_pitcher_stats
+           SET batters_faced=batters_faced+?, pitches=pitches+?,
+               hits_allowed=hits_allowed+?, singles_allowed=singles_allowed+?,
+               bf_arc1=bf_arc1+?, bf_arc2=bf_arc2+?, bf_arc3=bf_arc3+?,
+               bf_unclassified=bf_unclassified+?
+         WHERE id=?
+    """, [(n, n, h, h, early, mid, late, n, row)
+          for row, n, h, early, mid, late in rows])
+    return len(rows)
+
+
 def init_db() -> None:
     """
     Create tables and apply column migrations (idempotent).
@@ -1679,7 +1732,7 @@ def init_db() -> None:
         # Counting-stat columns persisted post-realism (Stage 1 of stats expansion).
         # Defaults of 0 leave pre-existing rows neutral; new games populate fully.
         for col in ("hbp", "sb", "cs", "fo", "multi_hit_abs",
-                    "sh", "bunt_att", "bunt_hits", "sqz", "sqz_rbi",
+                    "ci", "sh", "bunt_att", "bunt_hits", "sqz", "sqz_rbi",
                     "stay_rbi", "stay_hits", "c2_strand_out",
                     "c2_op_1b", "c2_adv_1b", "c2_op_2b", "c2_adv_2b", "c2_op_3b", "c2_adv_3b",
                     "adv_op_1b", "adv_adv_1b", "adv_op_2b", "adv_adv_2b",
@@ -1949,7 +2002,7 @@ def init_db() -> None:
             pass
         # Walk-Back rule columns — added when the rule landed. Historical
         # rows get 0 (no Walk-Back PAs existed before the rule).
-        for col in ("wb_faced", "wb_runs", "ir_inherited", "ir_scored",
+        for col in ("bf_unclassified", "wb_faced", "wb_runs", "ir_inherited", "ir_scored",
                     "terminal_outs", "quality_finish", "lead_entries", "lead_held"):
             try:
                 conn.execute(f"ALTER TABLE game_pitcher_stats ADD COLUMN {col} INTEGER DEFAULT 0")
@@ -2042,27 +2095,15 @@ def init_db() -> None:
     with get_conn() as conn:
         conn.executescript(SCHEMA)
 
-    # Step 4: one-shot backfill — recompute batter PA on rows generated
-    # before the renderer's PA semantics were corrected. The old code
-    # counted every contact event (including intermediate stays) as a
-    # separate PA; the corrected definition matches MLB
-    # (PA == AB + BB + HBP). Newly-generated rows already satisfy this
-    # identity, so the UPDATE is a no-op on those. Idempotent.
-    try:
-        with get_conn() as conn:
-            n_bad = conn.execute(
-                "SELECT COUNT(*) FROM game_batter_stats "
-                "WHERE pa != COALESCE(ab,0) + COALESCE(bb,0) + COALESCE(hbp,0)"
-            ).fetchone()[0]
-            if n_bad:
-                conn.execute(
-                    "UPDATE game_batter_stats "
-                    "SET pa = COALESCE(ab,0) + COALESCE(bb,0) + COALESCE(hbp,0) "
-                    "WHERE pa != COALESCE(ab,0) + COALESCE(bb,0) + COALESCE(hbp,0)"
-                )
-                conn.commit()
-    except Exception:
-        pass  # game_batter_stats may not exist on a fresh DB
+    # Undo old per-contact PA counts, preserving sacrifices and interference.
+    with get_conn() as conn:
+        expected = ("COALESCE(ab,0) + COALESCE(bb,0) + COALESCE(hbp,0) "
+                    "+ COALESCE(sh,0) + COALESCE(ci,0)")
+        if conn.execute("INSERT OR IGNORE INTO sim_meta (key, value) "
+                        "VALUES ('bunt_ledger_v1', '1')").rowcount:
+            conn.execute(f"UPDATE game_batter_stats SET pa = {expected} WHERE pa != {expected}")
+            if conn.execute("SELECT 1 FROM game_bunt_log LIMIT 1").fetchone():
+                _restore_logged_bunts(conn)
 
     # Fill any missing team coordinates from the city gazetteer. The root
     # cause behind "GMT" first-pitch labels was teams with no lat/lon;

@@ -990,6 +990,12 @@ class GameState:
         """
         return self.matchup_pa.get((pitcher_id, batter_id), 0)
 
+    def has_pitching_activity(self) -> bool:
+        """A stay can score the winning run before the pitcher finishes a PA."""
+        return bool(self.pitcher_spell_count or self.pitcher_outs_this_spell
+                    or self.pitcher_pitches_this_spell or self.pitcher_runs_this_spell
+                    or self.pitcher_h_this_spell)
+
     def out_cap(self) -> int:
         """Numeric out ceiling for the current phase, ignoring walk-offs.
 

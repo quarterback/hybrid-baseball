@@ -21,6 +21,7 @@ class BatterStats:
     ibb: int = 0     # Intentional walks (subset of bb).
     k: int = 0
     hbp: int = 0
+    ci: int = 0            # Reached on catcher interference (PA only)
     sh: int = 0            # Sacrifice bunts (successful — advances a runner, not an AB)
     # Expanded bunting (multi-type). bunt_att counts every bunt PA; bunt_hits
     # are bunt singles (a subset of hits); sqz / sqz_rbi track squeeze plays

@@ -34,7 +34,7 @@
          title="Crossover (XO): z-anchored to MLB mean and spread. Same player order as Native; only the numbers translate.">XO Crossover</a>
     </div>
     <button class="copy-md btn" data-variant="outline" data-size="sm"
-            data-md-url="{{ url_for('leaders_export') }}"
+            data-md-url="{{ url_for('leaders_export', league=selected_league) }}"
             title="Copy leaders as markdown">Copy as MD</button>
     <a class="btn" data-variant="outline" data-size="sm"
        href="{{ url_for('leaders', format='json') }}">JSON</a>
@@ -382,7 +382,7 @@
             <th>Pitcher</th>
             <th>Tm</th>
             <th>Game</th>
-            <th class="si-num">IP</th>
+            <th class="si-num">Outs</th>
             <th class="si-num">H</th>
             <th class="si-num">BB</th>
             <th class="si-num">K</th>
@@ -401,7 +401,7 @@
                 {{ o.away_abbrev }}@{{ o.home_abbrev }}
               </a>
             </td>
-            <td class="si-num">{{ o.ip_display }}</td>
+            <td class="si-num">{{ o.outs }}</td>
             <td class="si-num">{{ o.h }}</td>
             <td class="si-num">{{ o.bb }}</td>
             <td class="si-num">{{ o.k }}</td>
@@ -418,7 +418,7 @@
 
   <div class="col-span-12 lg:col-span-6">
     <div class="si-block">
-      <div class="si-title" title="Best single-game batter Game Scores (regulation only). bGSc is a 0-100 hitter analogue of the pitcher GSc — singles ×4, doubles ×7, triples ×10, HR ×13, BB/RBI ×2, R ×1.5, minus 1.5 per K and 2 per out in the box. Anchored at 50 ≈ a quiet 1-for-4.">
+      <div class="si-title" title="Best single-game batter Game Scores (regulation only). bGSc has no upper limit. Singles ×4, doubles ×7, triples ×10, HR ×13, BB/RBI ×2, R ×1.5, minus 1.5 per K and 2 per out in the box. Anchored at 50 ≈ a quiet 1-for-4.">
         <span>Batting · Top 10 Games (bGSc)</span>
       </div>
       <table class="table si-dense mb-0">

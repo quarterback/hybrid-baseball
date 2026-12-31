@@ -60,6 +60,14 @@ else:
     ICON = None
 
 datas = []
+# A frozen app has no .git directory. Carry the release commit with it.
+revision = os.environ.get("GITHUB_SHA", "")[:7]
+if revision:
+    version_file = os.path.join(ROOT, "build", "build-revision.txt")
+    os.makedirs(os.path.dirname(version_file), exist_ok=True)
+    with open(version_file, "w", encoding="ascii") as fp:
+        fp.write(revision)
+    datas.append((version_file, "."))
 for pkg in ("o27", "o27v2", "o27audio"):
     datas += _package_assets(pkg)
 hiddenimports = []

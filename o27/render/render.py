@@ -815,7 +815,7 @@ class Renderer:
         elif d["hbp"] > 0:
             outcome, is_out = "HBP", False
         elif d["k"] > 0:
-            outcome, is_out = "K", True
+            outcome, is_out = "K", d["outs_recorded"] > 0
         elif d["outs_recorded"] > 0:
             outcome, is_out = "OUT", True
         else:
@@ -1213,7 +1213,7 @@ class Renderer:
 
         # --- Event-specific overrides ---
 
-        if etype == "ball":
+        if etype in ("ball", "catchers_balk"):
             is_walk = ctx["count_balls"] == 3
             d["is_walk"] = is_walk
             d["ball_number"] = 4 if is_walk else state_after.count.balls
@@ -1391,7 +1391,8 @@ class Renderer:
                     stats_obj.entered_inning = state_after.outs // 3 + 1
                     stats_obj.entered_outs = state_after.outs
 
-        elif etype == "pinch_runner":
+        elif etype == "pinch_runner" or (
+                etype == "injury_sub" and event.get("kind") == "runner"):
             # Pinch runner takes over for the runner on `base_idx`. They
             # don't get a PA/AB unless they later come up to bat (their
             # lineup slot replaces the outgoing player). For box-score
@@ -1402,7 +1403,7 @@ class Renderer:
             # we read it off state_after.bases (the engine already
             # advanced it to runner_in.player_id, so we recover the
             # outgoing id by inspecting the substitution_log).
-            runner_in = event.get("runner_in")
+            runner_in = event.get("runner_in") or event.get("replacement")
             base_idx  = event.get("base_idx")
             d["display_type"] = "PINCH RUNNER"
             base_names = ["1B", "2B", "3B"]
@@ -1560,7 +1561,7 @@ class Renderer:
             if total >= 2:
                 s.multi_hit_abs += 1
 
-        if etype == "ball" and disp["is_walk"]:
+        if etype in ("ball", "catchers_balk") and disp["is_walk"]:
             # Walk: 1 PA, NOT an at-bat. No multi_hit_abs.
             s.pa += 1
             s.bb += 1
@@ -1573,12 +1574,16 @@ class Renderer:
             s.ibb += 1
             s.rbi += runs_scored
 
-        elif etype == "foul_tip_caught":
-            # Foul-tip K: 1 PA, 1 AB, 1 K, 1 out.
+        elif etype == "catcher_interference":
+            s.pa += 1
+            s.ci += 1
+
+        elif etype in ("foul_tip_caught", "dropped_third_strike"):
             s.pa += 1
             s.ab += 1
             s.k += 1
-            s.outs_recorded += 1
+            if etype == "foul_tip_caught" or not event.get("safe"):
+                s.outs_recorded += 1
             if ab_hits_before:
                 s.c2_strand_out += 1
             _check_multi_hit()
@@ -1602,8 +1607,16 @@ class Renderer:
             bases_before = ctx.get("bases_list") or [None, None, None]
             runner_id = bases_before[base_idx] if 0 <= base_idx < 3 else None
             success = bool(event.get("success", False))
-            if runner_id is not None and runner_id in self._batter_stats:
-                rs = self._batter_stats[runner_id]
+            # An injury replacement may have no batting line yet. Ignore
+            # waved-off attempts where the runner never left the base.
+            if runner_id is None or state_after.bases[base_idx] == runner_id:
+                return
+            rs = self._batter_stats.get(runner_id)
+            if rs is None:
+                runner = state_after.batting_team.get_player(runner_id)
+                if runner is not None:
+                    rs = self._get_stats(runner)
+            if rs is not None:
                 if success:
                     rs.sb += 1
                 else:
@@ -1786,7 +1799,7 @@ class Renderer:
                     # if applicable, and runner-movement opportunities.
                     # PA increments ONLY when the AB actually ends (i.e.,
                     # the stay pushes strikes to 3 and terminates the AB),
-                    # so the standard identity PA == AB + BB + HBP holds —
+                    # so an intermediate stay adds no extra PA —
                     # intermediate stays accumulate sty without counting
                     # as a separate plate appearance each.
                     s.sty += 1
@@ -2164,7 +2177,7 @@ class Renderer:
         d.entered_inning     = end_s.entered_inning
         prev_get = (lambda f: getattr(prev_s, f)) if prev_s else (lambda f: 0)
         for f in ("pa", "ab", "runs", "hits", "doubles", "triples", "hr",
-                  "rbi", "bb", "k", "hbp", "sty", "outs_recorded",
+                  "rbi", "bb", "k", "hbp", "ci", "sty", "outs_recorded",
                   "sh", "bunt_att", "bunt_hits", "sqz", "sqz_rbi",
                   "stay_rbi", "stay_hits", "c2_strand_out", "walkback_runs", "multi_hit_abs",
                   "sb", "cs", "fo", "roe",
@@ -2183,5 +2196,6 @@ class Renderer:
     @staticmethod
     def _has_activity(d: BatterStats) -> bool:
         return any(getattr(d, f) for f in (
-            "pa", "ab", "runs", "hits", "bb", "k", "hbp", "sty", "outs_recorded"
+            "pa", "ab", "runs", "hits", "bb", "k", "hbp", "sty", "outs_recorded",
+            "sb", "cs", "po", "a", "e"
         ))

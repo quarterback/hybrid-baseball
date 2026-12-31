@@ -101,11 +101,11 @@
   <div class="si-c12 si-grid" data-pane="box">
     <section class="si-c8">
       <table class="table si-ls">
-        <thead><tr><th scope="col">Outs</th>{% for i in range(9) %}<th class="si-n si-w si-o3" scope="col">{{ i * 3 + 1 }}–{{ i * 3 + 3 }}</th>{% endfor %}{% if groups.extra %}<th class="si-n si-w si-o3" scope="col">Extra</th>{% endif %}<th class="si-n si-w" scope="col">R</th><th class="si-n" scope="col">H</th></tr></thead>
+        <thead><tr><th scope="col">Outs</th>{% for i in range(9) %}<th class="si-n si-w si-o3" scope="col">{{ i * 3 + 1 }}–{{ i * 3 + 3 }}</th>{% endfor %}{% if groups.seconds %}<th class="si-n si-w" title="Declared Seconds">SEC</th>{% endif %}{% if groups.extra %}<th class="si-n si-w si-o3" scope="col">Extra</th>{% endif %}<th class="si-n si-w" scope="col">R</th><th class="si-n" scope="col">H</th></tr></thead>
         <tbody>
         {% for side, tid, abbrev, name, score, hits in (('away', game.away_team_id, game.away_abbrev, game.away_name, game.away_score, away_batting_total.hits), ('home', game.home_team_id, game.home_abbrev, game.home_name, game.home_score, home_batting_total.hits)) %}
           <tr><td style="font-size:16px"{% if game.winner_id == tid %} class="si-b"{% endif %}>{{ si.club(tid, abbrev, name) }}</td>
-            {% for r in groups[side] %}<td class="si-n si-w si-o3">{{ r }}</td>{% endfor %}{% if groups.extra %}<td class="si-n si-w si-o3">{{ groups[side ~ '_extra'] }}</td>{% endif %}
+            {% for r in groups[side] %}<td class="si-n si-w si-o3">{{ r }}</td>{% endfor %}{% if groups.seconds %}<td class="si-n si-w">{{ groups[side ~ '_sec'] }}</td>{% endif %}{% if groups.extra %}<td class="si-n si-w si-o3">{{ groups[side ~ '_extra'] }}</td>{% endif %}
             <td class="si-n si-w"><b class="si-fig">{{ score }}</b></td><td class="si-n">{{ hits }}</td></tr>
         {% endfor %}
         </tbody>
@@ -115,7 +115,7 @@
       {% call si.field('Date') %}{{ game.game_date | longdate }}{% endcall %}
       {% call si.field('Park') %}{{ game.home_park_name or game.home_name }}{% endcall %}
       {% if weather_label %}{% call si.field('Weather') %}{{ weather_label }}{% endcall %}{% endif %}
-      {% if game.super_inning %}{% call si.field('Super innings') %}{{ game.super_inning }} extra {{ 'round' if game.super_inning == 1 else 'rounds' }}{% endcall %}{% endif %}
+      {% if si_rounds %}{% call si.field('Super innings') %}{{ si_rounds }} extra {{ 'round' if si_rounds == 1 else 'rounds' }}{% endcall %}{% endif %}
     </section>
     <section class="si-c6 si-stack">{{ bat(away_batting_consolidated, away_batting_total, game.away_name, game.away_team_id, game.away_abbrev) }}{{ pit(away_pitching_consolidated, game.away_name) }}</section>
     <section class="si-c6 si-stack">{{ bat(home_batting_consolidated, home_batting_total, game.home_name, game.home_team_id, game.home_abbrev) }}{{ pit(home_pitching_consolidated, game.home_name) }}</section>
@@ -124,7 +124,7 @@
   <div class="si-c12" data-pane="scoring" hidden>
 {% if scoring_events %}
 {%- set _BASE_LABEL = {0: '1B', 1: '2B', 2: '3B', 3: 'HR', 4: '—'} %}
-{%- set _HALF_LABEL = {'top': 'T', 'bottom': 'B', 'super_top': 'ST', 'super_bottom': 'SB'} %}
+{%- set _HALF_LABEL = {'top': 'T', 'bottom': 'B', 'super_top': 'ST', 'super_bottom': 'SB', 'seconds_first': 'SEC 1', 'seconds_second': 'SEC 2'} %}
 <div class="si-block mb-4">
   <div class="si-title">Scoring Events</div>
   <div class="table-container">

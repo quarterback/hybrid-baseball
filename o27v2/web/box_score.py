@@ -162,7 +162,7 @@ def _name_pos_with_dots(name: str, pos: str, indent: int = 0,
     last = _last_name(name)
     pos_s = _pos_short(pos)
     fn = f"{footnote}-" if footnote else ""
-    name_cap = max(4, 11 - indent - len(fn))
+    name_cap = min(max(11, len(last)), NAME_POS_WIDTH - 5) - indent - len(fn)
     head = (" " * indent) + fn + f"{last[:name_cap]:<{name_cap}} {pos_s:<2}"
     if len(head) >= NAME_POS_WIDTH - 1:
         head = head[: NAME_POS_WIDTH - 2]
@@ -189,6 +189,32 @@ def _rate(num: int, den: int, places: int = 3) -> str:
 # Section renderers
 # --------------------------------------------------------------------------
 
+def seconds_phases(game: dict, phases: list[int]) -> int:
+    """Each return uses one phase. A walk-off can use zero banked outs."""
+    used = sum(bool(game.get(side + "_seconds_used")) for side in ("away", "home"))
+    # Without a tiebreaker, all recorded post-regulation phases are returns.
+    if game.get("super_inning") == 0:
+        return min(2, max(phases, default=0))
+    return used
+
+
+def played_seconds(game: dict, side: str, line: dict) -> bool:
+    """Identify the batting side when only one team returned."""
+    for team in ("away", "home"):
+        if game.get(team + "_seconds_used"):
+            return side == team
+    # A return with no outs must have been a walk-off. A fielding row
+    # alone can supply a zero in the opponent's phase.
+    if game.get("super_inning") == 0:
+        return bool(line["runs"].get(1))
+    return 1 in line["runs"]
+
+
+def extra_rounds(game: dict) -> int:
+    # The engine offsets its tiebreaker phase index by the preceding returns.
+    return max(0, int(game.get("super_inning") or 0) - seconds_phases(game, []))
+
+
 def render_header(game: dict, away_total_r: int, home_total_r: int) -> str:
     """Title line + venue line — newspaper-style.
 
@@ -209,7 +235,7 @@ def render_header(game: dict, away_total_r: int, home_total_r: int) -> str:
         winner_n, winner_r = away_mascot, away_total_r
         loser_n,  loser_r  = home_mascot, home_total_r
     title = f"{winner_n} {winner_r}, {loser_n} {loser_r}"
-    si = int(game.get("super_inning") or 0)
+    si = extra_rounds(game)
     if si:
         title += f"  ({si} SI)"
     date = str(game.get("game_date") or "")
@@ -230,71 +256,27 @@ def render_line_score(
     away_line: dict,
     home_line: dict,
 ) -> str:
-    """Line score rows. Three possible columns:
+    """Single Seconds column, then one column per genuine tiebreaker."""
+    seconds = seconds_phases(game, phases)
+    columns = [("REG", [0])]
+    if seconds:
+        columns.append(("SEC", list(range(1, seconds + 1))))
+    columns.extend((f"SI{ph - seconds}", [ph]) for ph in phases if ph > seconds)
+    header = " " * 18 + "".join(f"{name:>5}" for name, _ in columns)
+    header += f"{'R':>5}{'H':>5}{'E':>5}"
 
-    - "1"  — regulation (phase 0).
-    - "2"  — seconds round. Each team batted in at most one seconds round
-             per game, so the values across seconds phases collapse into a
-             single per-team cell.
-    - "S"  — super-inning. Both teams bat in every SI round; values
-             collapse across SI phases into a single per-team cell.
+    def row(side, line):
+        label = game.get(side + "_city") or game.get(side + "_name") or side.title()
+        result = f"{label[:18]:<18}"
+        for name, keys in columns:
+            played = any(k in line["runs"] or line.get("outs", {}).get(k) for k in keys)
+            if name == "SEC" and seconds == 1:
+                played = played_seconds(game, side, line)
+            value = sum(line["runs"].get(k, 0) or 0 for k in keys)
+            result += f"{value if played else '-':>5}"
+        return result + f"{line['total_r']:>5}{line['total_h']:>5}{line['total_e']:>5}"
 
-    Non-regulation cells render as `runs(outs)` so the round's out-budget
-    is visible (a team's 5(3) means 5 runs in 3 banked outs). A team that
-    didn't bat in that bucket renders as `-`.
-    """
-    seconds_count = int(bool(game.get("away_seconds_used"))) \
-                  + int(bool(game.get("home_seconds_used")))
-
-    def _bucket(ph: int) -> str:
-        if ph == 0:
-            return "1"
-        if ph <= seconds_count:
-            return "2"
-        return "S"
-
-    def _collapse(line: dict, bucket: str):
-        runs = outs = 0
-        played = False
-        for ph in phases:
-            if _bucket(ph) != bucket:
-                continue
-            r = line["runs"].get(ph)
-            o = line.get("outs", {}).get(ph) or 0
-            if r is None and not o:
-                continue
-            played = True
-            runs += int(r or 0)
-            outs += int(o or 0)
-        return runs, outs, played
-
-    # Decide which columns to show.
-    show_buckets = ["1"]
-    if seconds_count > 0:
-        show_buckets.append("2")
-    if int(game.get("super_inning") or 0) > 0:
-        show_buckets.append("S")
-
-    phase_w = 7
-    final_w = 5
-    header = " " * 18 + "".join(f"{c:>{phase_w}}" for c in show_buckets) \
-                       + "".join(f"{c:>{final_w}}" for c in ("R", "H", "E"))
-
-    def _cell(line: dict, bucket: str) -> str:
-        runs, _outs, played = _collapse(line, bucket)
-        return "-" if not played else f"{runs}"
-
-    def _row(team_name: str, line: dict) -> str:
-        row = f"{team_name:<18}"
-        for b in show_buckets:
-            row += f"{_cell(line, b):>{phase_w}}"
-        row += f"{line['total_r']:>{final_w}}{line['total_h']:>{final_w}}{line['total_e']:>{final_w}}"
-        return row
-
-    away_label = game.get("away_city") or game.get("away_name", "Away")
-    home_label = game.get("home_city") or game.get("home_name", "Home")
-    return header + "\n" + _row(away_label, away_line) \
-                  + "\n" + _row(home_label, home_line)
+    return "\n".join((header, row("away", away_line), row("home", home_line)))
 
 
 def _ordered_rows_with_indent(rows: list[dict]) -> list[tuple[dict, int]]:
@@ -584,6 +566,10 @@ def render_batting_annotations(
             out.append(f"{last} {n} ({season})" if n > 1 else f"{last} ({season})")
         return out
 
+    for field, label in (("bunt_hits", "Bunt hits"), ("ci", "CI")):
+        items = _xbh_items(field, "season_" + field)
+        if items:
+            lines.append(f"  {label}: {', '.join(items)}.")
     d2 = _xbh_items("doubles", "season_doubles")
     if d2:
         lines.append(f"  2B: {', '.join(d2)}.")
@@ -848,7 +834,7 @@ def render_game_notes(game: dict) -> str:
             parts.append(f"  Batting order: {home_name} (home) batted second; "
                          f"{away_name} batted first.")
 
-    si = int(game.get("super_inning") or 0)
+    si = extra_rounds(game)
     if si:
         parts.append(f"  Super-innings: {si}.")
 

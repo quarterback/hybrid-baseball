@@ -571,8 +571,7 @@ def pitching_change(
     old_pitcher = state.fielding_team.get_player(old_pitcher_id) if old_pitcher_id else None
 
     log = []
-    if old_pitcher and (state.pitcher_spell_count > 0
-                        or state.pitcher_outs_this_spell > 0):
+    if old_pitcher and state.has_pitching_activity():
         # Close the current spell when the pitcher faced batters OR recorded
         # any out (a pickoff / caught-stealing out can happen with zero
         # complete PAs; dropping it would lose the out from the pitcher ledger).

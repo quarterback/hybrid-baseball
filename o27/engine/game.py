@@ -415,8 +415,7 @@ def _close_current_spell(state: GameState) -> None:
     # seconds/super half that ended on a runner-out): those outs are charged
     # on the batter side, so dropping the spell loses them from the pitcher
     # ledger and breaks the batter↔pitcher out reconciliation.
-    if pitcher is None or (state.pitcher_spell_count == 0
-                           and state.pitcher_outs_this_spell == 0):
+    if pitcher is None or not state.has_pitching_activity():
         return
     spell = SpellRecord(
         pitcher_id=pitcher.player_id,
