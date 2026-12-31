@@ -76,8 +76,26 @@ Paths with `:id` represent an existing record identifier. Retain these routes an
 | League / Coverage | `/gazette/`, `/audio/roundup` | Optional written and audio coverage. Link to relevant dates and games where available. |
 | History | `/seasons`, `/seasons/:id`, `/almanac/`, `/streaks-and-records`, `/hall-of-fame`, `/hall-of-fame/candidates` | Archived seasons, historical reference, records, honors and candidates. Preserve archive-specific identifiers. |
 | CapSpace | `/fantasy/` | Sportsbook, wallet, activity, fantasy lobby, lineup builder, entries, live contest results, streaks, sluggers, pilots, categories and best ball. |
+| Start screen | `/start` | The first screen, and the only one that works with no game loaded. Continue the last game, start a new one from the list of league setups, load another save, bring one in from a file, rename, export or delete. Stands outside the league menu. See **Start screen** below. |
 | Settings | `/saves`, `/new-league`, `/universe/new`, `/league/edit`, `/team/:id/edit`, `/engine/settings`, `/engine/benchmark`, `/hall-of-fame/settings` | Save management, setup, administrative edits, engine rules, diagnostics and multi-season tools. Retain existing administrative actions and safeguards. |
 | Help | `/help`, `/glossary` | Instructions and definitions accessible from relevant terms. |
+
+### Start screen
+
+A person arrives here to get into a game: the one they were playing, a new one, or another save. It is a transaction screen drawn as a game's title screen, because that is the form players of baseball management games already know (Out of the Park, Baseball Mogul and Championship Manager all open on one picture, the name, and a short list led by Continue).
+
+| State | What shows |
+| --- | --- |
+| First launch, no saves | The picture, the name, New game first, Load game dimmed, Load from a file. Every other address redirects here. |
+| A game is loaded | Continue first, naming the game and its date. |
+| New game open | League setups in a list grouped as Leagues, Regional leagues, Worlds and Other. The picked setup's facts, the name, seasons of history, seed and Start game sit beside the list. |
+| Load game open | Saved games in a list with league and date. The picked save's facts and Play sit beside it, with Rename, Save to a file and Delete under Play. |
+| League being built | A second picture and one line, until the league is ready. |
+| Last save deleted | Back to the first-launch state. |
+
+Movement: the top bar shows the loaded game's name, which leads here, and More has **Main menu**. Play and Continue go to Home. Rename, export, import and delete return here with the list still open. Starting a game with seasons of history goes to Seasons, which shows the build's progress. The Saves page under Settings keeps the same actions for someone already inside a league.
+
+Seasons of history on New game is the route to the history builder. The **Build League History** form on Seasons replaces the loaded league and stays for that purpose.
 
 ### Competitions
 

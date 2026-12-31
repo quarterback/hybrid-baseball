@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Innings</title>
+  <meta name="theme-color" content="#141a12">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('app_icon') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='si/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='si/si.css') }}">
+</head>
+{# The start screen. Stands outside the league shell: it is the one page
+   that works with no game loaded. See docs/information-architecture.md
+   (Start screen). The left list never moves; New game, Load game and Load
+   from a file open one panel beside it. #}
+<body class="st" style="background-image:url('{{ url_for('static', filename='si/start/' ~ art ~ '.webp') }}')">
+<div class="st-shade"></div>
+
+<main class="st-wrap">
+  <section class="st-menu" aria-label="Start">
+    <div class="st-brand">
+      <img src="{{ url_for('app_icon') }}" alt="" width="68" height="68">
+      <div>
+        <div class="st-wm">Super Innings</div>
+        <div class="st-tag">Baseball On Another Level</div>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+    <div class="st-flash{% if category == 'error' %} err{% endif %}" role="status">{{ msg }}</div>
+    {% endfor %}
+    {% endwith %}
+
+    <nav class="st-list">
+      {% if current %}
+      <form method="post" action="{{ url_for('saves_activate', save_id=current.id) }}">
+        <input type="hidden" name="next" value="start">
+        <button type="submit" class="st-item first">
+          <b>Continue</b>
+          <span>{{ current.name }}{% if current.date %}, {{ current.date | longdate }}{% endif %}</span>
+        </button>
+      </form>
+      {% elif legacy_league %}
+      <a class="st-item first" href="{{ url_for('index') }}"><b>Continue</b><span>The league that is open now</span></a>
+      {% endif %}
+      <button type="button" class="st-item{% if not current and not legacy_league %} first{% endif %}" data-panel="new" aria-controls="st-new">
+        <b>New game</b><span>Pick a league and start on opening day</span>
+      </button>
+      <button type="button" class="st-item" data-panel="load" aria-controls="st-load"{% if not saves %} disabled{% endif %}>
+        <b>Load game</b>
+        <span>{% if saves %}{{ saves|length }} saved game{{ '' if saves|length == 1 else 's' }}{% else %}No saved games yet{% endif %}</span>
+      </button>
+      <button type="button" class="st-item" data-panel="file" aria-controls="st-file">
+        <b>Load from a file</b><span>Bring in a save from another computer</span>
+      </button>
+    </nav>
+    <button type="button" class="st-credit" data-panel="credits" aria-controls="st-credits">Credits</button>
+  </section>
+
+  <section class="st-panel" id="st-new"{% if panel != 'new' %} hidden{% endif %} aria-label="New game">
+    <form method="post" action="{{ url_for('start_new_game') }}" class="st-two" id="st-new-form">
+      <div class="st-col">
+        <header class="st-head"><h1>New game</h1></header>
+        <div class="st-setups" role="radiogroup" aria-label="League setup">
+          {% for g in setups %}
+          <div class="st-group">{{ g.title }}</div>
+          {% for r in g.rows %}
+          <label class="st-setup">
+            <input type="radio" name="config_id" value="{{ r.id }}" data-pick="su-{{ r.id }}"{% if r.id == '30teams' %} checked{% endif %}>
+            <span class="st-sname">{{ r.name }}</span>
+            <span class="st-snote">{{ r.facts }}</span>
+          </label>
+          {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+      <aside class="st-side">
+        <button type="button" class="btn st-x" data-variant="ghost" data-size="sm" data-close>Close</button>
+        {% for g in setups %}{% for r in g.rows %}
+        <div class="st-detail" id="su-{{ r.id }}" data-group="setup"{% if r.id != '30teams' %} hidden{% endif %}>
+          <h2>{{ r.name }}</h2>
+          {% if r.note %}<p>{{ r.note }}.</p>{% endif %}
+          <dl>{% for k, v in r.detail %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
+        </div>
+        {% endfor %}{% endfor %}
+        <div class="st-fields">
+          <div class="st-field">
+            <label class="label" for="st-name">Name this game</label>
+            <input class="input" id="st-name" name="name" value="{{ next_name }}" maxlength="60" required>
+          </div>
+          <div class="st-pair">
+            <div class="st-field">
+              <label class="label" for="st-hist">Seasons of history</label>
+              <input class="input" id="st-hist" name="history" type="number" min="0" max="20" value="0">
+            </div>
+            <div class="st-field">
+              <label class="label" for="st-seed">Seed</label>
+              <input class="input" id="st-seed" name="rng_seed" type="number" min="0" value="42">
+            </div>
+          </div>
+          <p class="st-hint">History plays that many seasons first, so the league opens with past champions and records. The same setup and seed always build the same league.</p>
+          <button type="submit" class="btn" data-variant="primary" id="st-go">Start game</button>
+          <a class="st-alt" href="{{ url_for('new_league_get') }}">Build a custom league instead</a>
+        </div>
+      </aside>
+    </form>
+  </section>
+
+  <section class="st-panel" id="st-load"{% if panel != 'load' %} hidden{% endif %} aria-label="Load game">
+    <div class="st-two">
+      <div class="st-col">
+        <header class="st-head"><h1>Load game</h1></header>
+        <div class="st-saves" role="listbox" aria-label="Saved games">
+          {% for sv in saves %}
+          <button type="button" class="st-save{% if loop.first %} on{% endif %}" role="option" data-pick="sv-{{ sv.id }}">
+            <span class="st-sname">{{ sv.name }}{% if sv.active %} <em>last played</em>{% endif %}</span>
+            <span class="st-smeta">{{ sv.setup }}</span>
+            <span class="st-sdate">{% if sv.date %}{{ sv.date | longdate }}, {{ sv.date[:4] }}{% endif %}</span>
+          </button>
+          {% endfor %}
+        </div>
+        <p class="st-where">Each saved game is its own file in <span>{{ saves_folder }}</span></p>
+      </div>
+      <aside class="st-side">
+        <button type="button" class="btn st-x" data-variant="ghost" data-size="sm" data-close>Close</button>
+        {% for sv in saves %}
+        <div class="st-detail" id="sv-{{ sv.id }}" data-group="save"{% if not loop.first %} hidden{% endif %}>
+          <h2>{{ sv.name }}</h2>
+          <dl>
+            <dt>League</dt><dd>{{ sv.setup or 'Unknown' }}</dd>
+            {% if sv.date %}<dt>Date</dt><dd>{{ sv.date | longdate }}, {{ sv.date[:4] }}</dd>{% endif %}
+            {% if sv.games %}<dt>Played</dt><dd>{{ sv.played or 0 }} of {{ sv.games }} games</dd>{% endif %}
+            {% if sv.leader %}<dt>Best record</dt><dd>{{ sv.leader }}</dd>{% endif %}
+            {% if sv.created_at %}<dt>Started</dt><dd>{{ sv.created_at | longdate }}, {{ sv.created_at[:4] }}</dd>{% endif %}
+            {% if sv.last_played_at %}<dt>Last played</dt><dd>{{ sv.last_played_at | longdate }}, {{ sv.last_played_at[:4] }}</dd>{% endif %}
+            {% if sv.size_mb is not none %}<dt>File size</dt><dd>{{ sv.size_mb }} MB</dd>{% endif %}
+          </dl>
+          <div class="st-fields">
+            <form method="post" action="{{ url_for('saves_activate', save_id=sv.id) }}">
+              <input type="hidden" name="next" value="start">
+              <button class="btn" data-variant="primary" type="submit">Play</button>
+            </form>
+            <div class="st-row">
+              <button class="btn" data-variant="outline" data-size="sm" type="button" data-rename="rn-{{ sv.id }}">Rename</button>
+              <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('saves_export', save_id=sv.id) }}">Save to a file</a>
+              <form method="post" action="{{ url_for('saves_delete', save_id=sv.id) }}"
+                    data-confirm="Delete “{{ sv.name }}”? The whole league and its history are removed. This cannot be undone.">
+                <input type="hidden" name="next" value="start">
+                <input type="hidden" name="confirm" value="1">
+                <button class="btn" data-variant="outline" data-size="sm" type="submit">Delete</button>
+              </form>
+            </div>
+            <form method="post" action="{{ url_for('saves_rename', save_id=sv.id) }}" class="st-rename" id="rn-{{ sv.id }}" hidden>
+              <input type="hidden" name="next" value="start">
+              <input class="input" name="name" value="{{ sv.name }}" maxlength="60" aria-label="New name for {{ sv.name }}">
+              <button class="btn" data-variant="outline" data-size="sm" type="submit">Save name</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </aside>
+    </div>
+  </section>
+
+  <section class="st-panel narrow" id="st-file"{% if panel != 'file' %} hidden{% endif %} aria-label="Load from a file">
+    <header class="st-head">
+      <h1>Load from a file</h1>
+      <button type="button" class="btn" data-variant="ghost" data-size="sm" data-close>Close</button>
+    </header>
+    <form method="post" action="{{ url_for('saves_import') }}" enctype="multipart/form-data" class="st-file">
+      <input type="hidden" name="next" value="start">
+      <p>Choose a save file made with “Save to a file”. It is added to your saved games and nothing you have is replaced.</p>
+      <div class="st-field">
+        <label class="label" for="st-up">Save file</label>
+        <input class="input" id="st-up" type="file" name="file" accept=".db,.sqlite,application/x-sqlite3" required>
+      </div>
+      <div class="st-field">
+        <label class="label" for="st-upname">Name (optional)</label>
+        <input class="input" id="st-upname" name="name" maxlength="60" placeholder="Uses the file's name">
+      </div>
+      <button type="submit" class="btn" data-variant="primary">Add to saved games</button>
+    </form>
+  </section>
+  <section class="st-panel narrow" id="st-credits"{% if panel != 'credits' %} hidden{% endif %} aria-label="Credits">
+    <header class="st-head">
+      <h1>Credits</h1>
+      <button type="button" class="btn" data-variant="ghost" data-size="sm" data-close>Close</button>
+    </header>
+    <div class="st-credits">
+      <p>The fastball in the logo is “Fastball” by Nur Achmadi Yusuf, from Noun Project.</p>
+    </div>
+  </section>
+</main>
+
+<div class="st-busy" id="st-busy" hidden role="status" style="background-image:url('{{ url_for('static', filename='si/start/' ~ busy_art ~ '.webp') }}')">
+  <div><b>Building your league</b><span>Teams, players and a full schedule. This can take a minute.</span><i></i></div>
+</div>
+
+<script>
+(function () {
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.st-panel'));
+  var items = Array.prototype.slice.call(document.querySelectorAll('[data-panel]'));
+  function show(name) {
+    panels.forEach(function (p) { p.hidden = (p.id !== 'st-' + name); });
+    items.forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-panel') === name); });
+    document.body.classList.toggle('st-open', !!name);
+    var u = new URL(window.location.href);
+    if (name) u.searchParams.set('panel', name); else u.searchParams.delete('panel');
+    history.replaceState(null, '', u.toString());
+  }
+  items.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var name = b.getAttribute('data-panel');
+      show(b.classList.contains('on') ? '' : name);
+    });
+  });
+  document.querySelectorAll('[data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { show(''); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') show(''); });
+  document.querySelectorAll('[data-rename]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = document.getElementById(b.getAttribute('data-rename'));
+      f.hidden = !f.hidden;
+      if (!f.hidden) f.querySelector('input[name=name]').select();
+    });
+  });
+  document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      if (!window.confirm(f.getAttribute('data-confirm'))) e.preventDefault();
+    });
+  });
+  // Picking a row in a list shows that setup's or that save's details.
+  document.querySelectorAll('[data-pick]').forEach(function (el) {
+    function pick() {
+      var target = document.getElementById(el.getAttribute('data-pick'));
+      if (!target) return;
+      document.querySelectorAll('.st-detail[data-group="' + target.getAttribute('data-group') + '"]')
+        .forEach(function (d) { d.hidden = (d !== target); });
+      if (el.classList.contains('st-save')) {
+        document.querySelectorAll('.st-save').forEach(function (b) {
+          b.classList.toggle('on', b === el); b.setAttribute('aria-selected', b === el ? 'true' : 'false');
+        });
+      }
+    }
+    el.addEventListener(el.tagName === 'INPUT' ? 'change' : 'click', pick);
+    if (el.tagName === 'INPUT' && el.checked) pick();
+  });
+  document.querySelectorAll('.st-save').forEach(function (b) {
+    b.addEventListener('dblclick', function () {
+      var f = document.querySelector('#' + b.getAttribute('data-pick') + ' form[action*="activate"]');
+      if (f) f.submit();
+    });
+  });
+  var nf = document.getElementById('st-new-form');
+  if (nf) nf.addEventListener('submit', function () {
+    document.getElementById('st-busy').hidden = false;
+    document.getElementById('st-go').disabled = true;
+  });
+  var open = panels.filter(function (p) { return !p.hidden; })[0];
+  if (open) show(open.id.replace('st-', ''));
+})();
+</script>
+</body>
+</html>

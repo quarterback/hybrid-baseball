@@ -45,7 +45,7 @@ jobs:
       - name: Build
         run: pyinstaller desktop/superinnings.spec --noconfirm
 
-      - name: Smoke test the build (first boot, seed a league, fetch pages)
+      - name: Smoke test the build (start screen, new game, fetch pages)
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then
@@ -55,24 +55,36 @@ jobs:
           fi
           "$BIN" --no-window --port 8777 &
           SERVER_PID=$!
-          # First boot seeds a whole league before the server answers. On the
-          # Windows runner that has taken 67s, 97s and once more than 180s,
-          # so wait up to ten minutes, and stop early if the game has exited.
-          for i in $(seq 1 300); do
-            if curl -fsS http://127.0.0.1:8777/ -o /dev/null 2>/dev/null; then OK=1; break; fi
+          B=http://127.0.0.1:8777
+          # A first launch has no saves and opens on the start screen.
+          for i in $(seq 1 60); do
+            if curl -fsS $B/start -o /dev/null 2>/dev/null; then UP=1; break; fi
             if ! kill -0 $SERVER_PID 2>/dev/null; then echo "The game exited before it answered."; break; fi
             sleep 2
           done
-          curl -fsS http://127.0.0.1:8777/standings -o /dev/null || OK=0
-          curl -fsS http://127.0.0.1:8777/teams -o /dev/null || OK=0
+          OK=0
+          if [ "${UP:-0}" = "1" ]; then
+            OK=1
+            # Start a game the way a player does. Building a league on the
+            # Windows runner has taken from one to over three minutes.
+            curl -fsS -m 900 -o /dev/null -X POST \
+              -d config_id=12teams -d name=Smoke -d rng_seed=42 -d history=0 \
+              $B/start/new || OK=0
+            curl -fsS $B/ -o /dev/null || OK=0
+            curl -fsS $B/standings -o /dev/null || OK=0
+            curl -fsS $B/teams -o /dev/null || OK=0
+            # A page that needs a league must be reachable now, not redirected.
+            code=$(curl -s -o /dev/null -w "%{http_code}" $B/standings)
+            [ "$code" = "200" ] || OK=0
+          fi
           kill $SERVER_PID || true
-          if [ "${OK:-0}" != "1" ]; then
+          if [ "$OK" != "1" ]; then
             echo "---- the game's own log ----"
             cat "$APPDATA/Superinnings/superinnings.log" 2>/dev/null \
               || cat "$HOME/Library/Application Support/Superinnings/superinnings.log" 2>/dev/null \
               || echo "(no log file found)"
           fi
-          test "${OK:-0}" = "1"
+          test "$OK" = "1"
 
       - name: Zip (Mac)
         if: runner.os == 'macOS'

@@ -18,8 +18,10 @@ It holds two zips, downloadable by anyone, no account needed:
 
 Each zip is self-contained and made for a first-time player: it carries a
 `READ ME FIRST.txt` (including the one-time unsigned-app warning on each
-system), needs no install, no account and no internet, and the first launch
-builds a fresh 30-team league. Pushing a tag like `desktop-v2` also publishes
+system), needs no install, no account and no internet. It opens on the start
+screen (`/start`): continue the last game, start a new one from the list of
+league setups, or load, rename, export and delete saves. Nothing is created
+until the player starts a game. Pushing a tag like `desktop-v2` also publishes
 a frozen, numbered release.
 
 ## Where a player's saves live

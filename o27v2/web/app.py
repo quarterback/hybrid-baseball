@@ -223,6 +223,44 @@ def _first_pitch(g) -> str:
 app.jinja_env.filters["first_pitch"] = _first_pitch
 
 
+def _no_active_save() -> bool:
+    """True when the game runs on save slots and no save is loaded: a first
+    launch of the desktop app, or after the last save was deleted. False for
+    a single fixed database (O27V2_DB_PATH, the test suite) and for a legacy
+    install that still has its one league at the default path."""
+    if db._DB_PATH_OVERRIDDEN or db._DB_PATH != db._DEFAULT_DB_PATH:
+        return False
+    try:
+        from o27v2 import saves as _saves
+        if _saves.get_active_id() is not None:
+            return False
+    except Exception:
+        return False
+    return not os.path.exists(db._DEFAULT_DB_PATH)
+
+
+# Pages that make sense with no game loaded. Everything else reads a league,
+# so it sends the player to the start screen instead of failing on an empty
+# database (or quietly creating one inside the app's own folder).
+_NO_SAVE_ENDPOINTS = {
+    "start_screen", "start_new_game", "saves_import", "saves_index",
+    "new_league_get", "new_league_post", "universe_new_get",
+    "universe_new_post", "app_icon", "webmanifest", "static",
+}
+
+
+@app.before_request
+def _start_screen_when_no_save():
+    if not _no_active_save():
+        return None
+    ep = request.endpoint or ""
+    if ep in _NO_SAVE_ENDPOINTS or ep.endswith(".static"):
+        return None
+    if request.path.startswith("/api/"):
+        return jsonify({"ok": False, "error": "No game is loaded."}), 409
+    return redirect(url_for("start_screen"))
+
+
 @app.context_processor
 def inject_currency_rates():
     return {"currency_rates": currency.rates_for_js()}
@@ -314,6 +352,13 @@ def _team_extras() -> dict[int, dict]:
 
 @app.context_processor
 def inject_sim_state():
+    if _no_active_save():
+        # No game is loaded (first launch, or the last save was deleted).
+        # There is no league to read a date from; the start screen owns
+        # everything the player can do from here.
+        return {"sim": {"current_date": None, "all_star_date": None,
+                        "last_date": None, "season_complete": False,
+                        "save_name": None}}
     try:
         from o27v2 import saves as _saves
         active = _saves.get_active_save()
@@ -407,7 +452,7 @@ def inject_nav_leagues():
     """Feed the global league chooser in the top nav. Empty list for
     single-league universes, which hides the chooser entirely."""
     try:
-        leagues = _all_leagues()
+        leagues = [] if _no_active_save() else _all_leagues()
     except Exception:
         leagues = []
     return {
@@ -3244,19 +3289,21 @@ def _aggregate_pitcher_rows(
 # and a caching SW would serve stale standings/box scores. Installability +
 # standalone display is the win; offline caching would be a footgun here.
 
-# The Superinnings mark: a white S between two seams on the red tile. The S is
-# the wordmark typeface (PP Formula Extended Bold) drawn as an outline, because
-# a browser will not load a web font for a tab icon. The desktop app icons in
-# desktop/ are made from the same drawing.
+# The Super Innings mark: a fastball in white on the red tile. The drawing is
+# "Fastball" by Nur Achmadi Yusuf, from Noun Project, credited on the start
+# screen's Credits and on the Help page rather than on the mark itself. The
+# desktop app icons in desktop/ are made from the same drawing.
 _APP_ICON_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
     '<rect width="512" height="512" rx="102" fill="#b0413e"/>'
-    '<path d="M84 110a260 260 0 0 0 0 292" stroke="#f3f6f0" stroke-width="12" '
-    'fill="none" stroke-linecap="round" stroke-dasharray="2 24"/>'
-    '<path d="M428 110a260 260 0 0 1 0 292" stroke="#f3f6f0" stroke-width="12" '
-    'fill="none" stroke-linecap="round" stroke-dasharray="2 24"/>'
-    '<path d="M158.2 288V285.5H194.5V288Q194.5 311.5 210.4 322.1Q226.2 332.8 261.5 332.8Q290.5 332.8 304.1 325.4Q317.8 318 317.8 302Q317.8 291.8 313 285.9Q308.2 280 298.5 276.6Q288.8 273.2 270.5 270.2L224.2 262.5Q196.8 258 181.2 244.8Q165.8 231.5 165.8 207.5Q165.8 178.5 188.5 163.5Q211.2 148.5 254.8 148.5Q300.5 148.5 324 165.4Q347.5 182.2 347.5 214.2V216.8H311.5V214.2Q311.5 196.2 298.2 187.8Q285 179.2 255.2 179.2Q202 179.2 202 206.2Q202 218.2 213 224.9Q224 231.5 245 234.8L292 242.2Q322.8 246.8 338.2 260Q353.8 273.2 353.8 299.5Q353.8 322.2 344.1 336.2Q334.5 350.2 314 356.9Q293.5 363.5 260.5 363.5Q208.5 363.5 183.4 344.4Q158.2 325.2 158.2 288Z" fill="#ffffff"/>'
-    '</svg>'
+    '<g fill="#ffffff">'
+    '<path d="m68.449 51.492c15.801-0.83203 23.387-20.746 11.996-31.938-7.3125-7.3086-19.203-7.3086-26.516 0-12.219 12.188-2.5195 33.234 14.52 31.938zm14.348-18.836c-8.2617 0.12891-15.582-7.1797-15.477-15.453 8.0703-0.26562 15.73 7.3828 15.477 15.453zm-26.66-10.895c2.2852-2.2852 5.1094-3.7109 8.0664-4.2812 0.085937 3.9688 1.4219 7.8125 3.8633 10.996 3.4922 4.5469 8.793 7.1875 14.453 7.3086-0.97266 5.9688-6.3945 11.391-12.367 12.363-0.12109-5.6602-2.7578-10.965-7.3047-14.453-3.1836-2.4414-7.0234-3.7773-10.996-3.8633 0.57031-2.957 2-5.7812 4.2852-8.0664zm-4.5586 11.184c8.2695-0.10156 15.582 7.2109 15.453 15.48-8.0742 0.25391-15.719-7.4102-15.453-15.48z" '
+    'transform="translate(40 35.5) scale(4.5)"/>'
+    '<path d="m67.188 6.25c-7.0938 0-13.766 2.7617-18.781 7.7812l-40.234 40.23c-4.1328 3.9336-1.0781 11.348 4.6406 11.203 1.75 0 3.3984-0.68359 4.6406-1.9219l9.5-9.5c3.2617-3.1406 8 1.625 4.8633 4.8633l-12.547 12.547c-1.4258 1.4336 0.74609 3.6602 2.2109 2.2109l12.547-12.547c1.2422-1.2383 1.9219-2.8867 1.9219-4.6406 0.12109-5.7227-7.2344-8.7734-11.203-4.6406l-9.5 9.5c-2.0312 2.1094-5.9844 0.54297-5.8672-2.4297 0-0.91797 0.35547-1.7812 1.0078-2.4297l40.234-40.234c4.4258-4.4258 10.312-6.8633 16.574-6.8633 12.598-0.25781 23.699 10.84 23.438 23.438 0 6.2617-2.4375 12.145-6.8633 16.574-0.60938 0.60938-0.60938 1.5977 0 2.2109 0.60938 0.60938 1.5977 0.60938 2.2109 0 5.0156-5.0156 7.7812-11.688 7.7812-18.781 0.29297-14.277-12.285-26.859-26.562-26.562z" '
+    'transform="translate(40 35.5) scale(4.5)"/>'
+    '<path d="m15.953 79.184c1.4453-1.4492-0.76562-3.6484-2.2109-2.2109-1.6094 1.4141-2.8711 3.3086-2.8047 5.5234-0.13672 5.7109 7.2578 8.7812 11.203 4.6406l13.434-13.43c3.3047-3.0508 7.9844 1.5469 4.8633 4.8633 0 0-3.9766 3.9766-3.9766 3.9766-1.2422 1.2383-1.9219 2.8867-1.9219 4.6406-0.14453 5.7109 7.2656 8.7812 11.203 4.6406l34.711-34.707c0.60938-0.60938 0.60938-1.5977 0-2.2109-0.60938-0.60938-1.5977-0.60938-2.2109 0l-34.711 34.707c-1.2969 1.2969-3.5586 1.3008-4.8633 0-1.3359-1.2812-1.332-3.582 0-4.8633l3.9766-3.9766c5.9375-6.3281-2.9688-15.227-9.2812-9.2812l-13.434 13.43c-3.2969 3.0508-7.9922-1.5508-4.8633-4.8633l0.88281-0.88281z" '
+    'transform="translate(40 35.5) scale(4.5)"/>'
+    '</g></svg>'
 )
 
 
@@ -10114,7 +10161,10 @@ def free_agents():
 def new_league_get():
     from o27v2.league import get_name_region_presets, get_name_regions
     configs = get_league_configs()
-    current_team_count = db.fetchone("SELECT COUNT(*) as n FROM teams")
+    if _no_active_save():
+        current_team_count = None
+    else:
+        current_team_count = db.fetchone("SELECT COUNT(*) as n FROM teams")
     current_n = current_team_count["n"] if current_team_count else 0
     return _serve("new_league.html",
                            configs=configs,
@@ -10161,9 +10211,6 @@ def _create_and_seed_save(save_name, meta_cfg_id, rng_seed, *, config_id, config
         try:
             _saves.delete_save(new_id)
         except ValueError:
-            # delete_save() refuses to remove the only save (first-ever
-            # league). Nothing to fall back to — leave the empty save so the
-            # user can retry with a smaller config from the dashboard.
             pass
         # Belt-and-suspenders: if we somehow lost the active pointer, restore it.
         if prev_active and _saves.get_active_id() is None:
@@ -10753,6 +10800,14 @@ def saves_index():
                   league_configs=_config_options())
 
 
+def _saves_back():
+    """Where a save action returns to: the start screen when it was done
+    there (the form carries next=start), otherwise the Saves page."""
+    if request.values.get("next") == "start":
+        return redirect(url_for("start_screen", panel="load"))
+    return redirect(url_for("saves_index"))
+
+
 @app.route("/saves/<save_id>/activate", methods=["POST"])
 def saves_activate(save_id):
     from flask import flash
@@ -10760,17 +10815,19 @@ def saves_activate(save_id):
     busy = _saves_runner_busy()
     if busy:
         flash(busy, "error")
-        return redirect(url_for("saves_index"))
+        return _saves_back()
     try:
         _saves.set_active(save_id)
     except KeyError:
         flash("That save no longer exists.", "error")
-        return redirect(url_for("saves_index"))
+        return _saves_back()
     db.init_db()           # idempotent: ensure schema/WAL on the now-active file
     resync_sim_clock()
     s = _saves.get_active_save()
+    if request.form.get("next") == "start":
+        return redirect(url_for("index"))
     flash(f"Switched to “{s['name']}”." if s else "League switched.", "info")
-    return redirect(url_for("saves_index"))
+    return _saves_back()
 
 
 @app.route("/saves/<save_id>/rename", methods=["POST"])
@@ -10780,13 +10837,13 @@ def saves_rename(save_id):
     new_name = (request.form.get("name") or "").strip()
     if not new_name:
         flash("Name cannot be empty.", "error")
-        return redirect(url_for("saves_index"))
+        return _saves_back()
     try:
         _saves.rename_save(save_id, new_name)
         flash("League renamed.", "info")
     except KeyError:
         flash("That save no longer exists.", "error")
-    return redirect(url_for("saves_index"))
+    return _saves_back()
 
 
 @app.route("/saves/<save_id>/delete", methods=["POST"])
@@ -10795,25 +10852,29 @@ def saves_delete(save_id):
     from o27v2 import saves as _saves
     if not request.form.get("confirm"):
         flash("Delete not confirmed.", "error")
-        return redirect(url_for("saves_index"))
+        return _saves_back()
     busy = _saves_runner_busy()
     if busy:
         flash(busy, "error")
-        return redirect(url_for("saves_index"))
+        return _saves_back()
     was_active = (_saves.get_active_id() == save_id)
     try:
         _saves.delete_save(save_id)
     except KeyError:
         flash("That save no longer exists.", "error")
-        return redirect(url_for("saves_index"))
+        return _saves_back()
     except ValueError as e:
         flash(str(e), "error")
-        return redirect(url_for("saves_index"))
+        return _saves_back()
+    if _saves.get_active_id() is None:
+        # That was the last save. Nothing is loaded now, so the start screen
+        # is the only place left to go.
+        return redirect(url_for("start_screen"))
     if was_active:
         db.init_db()
         resync_sim_clock()
     flash("League deleted.", "info")
-    return redirect(url_for("saves_index"))
+    return _saves_back()
 
 
 @app.route("/saves/<save_id>/export", methods=["GET"])
@@ -10824,7 +10885,7 @@ def saves_export(save_id):
     s = next((x for x in _saves.list_saves() if x["id"] == save_id), None)
     if not s:
         flash("That save no longer exists.", "error")
-        return redirect(url_for("saves_index"))
+        return _saves_back()
     fd, tmp = tempfile.mkstemp(suffix=".db")
     os.close(fd)
     _saves.snapshot_to(save_id, tmp)
@@ -10850,7 +10911,7 @@ def saves_import():
     f = request.files.get("file")
     if not f or not f.filename:
         flash("No file uploaded.", "error")
-        return redirect(url_for("saves_index"))
+        return _saves_back()
     name = (request.form.get("name") or "").strip() \
         or os.path.splitext(os.path.basename(f.filename))[0] or "Imported league"
     fd, tmp = tempfile.mkstemp(suffix=".db")
@@ -10859,15 +10920,206 @@ def saves_import():
         f.save(tmp)
         if not _saves.is_valid_save_db(tmp):
             flash("That file is not a valid O27 league save.", "error")
-            return redirect(url_for("saves_index"))
+            return _saves_back()
         _saves.register_existing_file(tmp, name)
-        flash(f"Imported “{name}”. Activate it from the list to play.", "info")
+        flash(f"Imported “{name}”. " + (
+            "It is in your saved games." if request.form.get("next") == "start"
+            else "Activate it from the list to play."), "info")
     finally:
         try:
             os.remove(tmp)
         except OSError:
             pass
-    return redirect(url_for("saves_index"))
+    return _saves_back()
+
+
+# ---------------------------------------------------------------------------
+# Start screen: continue, new game, load game
+# ---------------------------------------------------------------------------
+
+# Background pictures for the start screen, in o27v2/web/static/si/start/.
+# The first one is the default; ?art=<name> previews another.
+_START_ART = ["dusk-skyline", "grandstand", "night-aerial", "vaughn-street",
+              "green-aerial", "day-aerial", "future-park", "city-street"]
+# The picture shown while a new league is being built.
+_BUSY_ART = "future-park"
+
+# Which group a league setup is listed under on the New game panel.
+_SETUP_WORLDS = {"international", "o27_global", "world_pool", "56teams_tiered"}
+
+
+def _setup_rows() -> list[dict]:
+    """Every league setup as a row for the New game list: a name, one line
+    saying what it is, and its size. Grouped the way a player would look for
+    them, with the plain leagues first."""
+    groups = {"Leagues": [], "Regional leagues": [], "Worlds": [], "Other": []}
+    for cid, cfg in get_league_configs().items():
+        label = (cfg.get("label") or cid).strip()
+        name, note = label, ""
+        if "(" in label and label.endswith(")"):
+            name, note = label[:label.index("(")].strip(), label[label.index("(") + 1:-1].strip()
+        if " — " in name:
+            # "30-Team League — Real MLB Ballparks": the second half is part
+            # of what it is called, or two rows read the same.
+            head, tail = [x.strip() for x in name.split(" — ", 1)]
+            if len(tail) <= 20:
+                name = f"{head}, {tail[0].lower()}{tail[1:]}"
+            else:
+                name, note = head, tail
+        if note and " " not in note:
+            # A one-word tag such as Standard or Expanded says nothing the
+            # team count does not; the size line reads better alone.
+            note = ""
+        if note:
+            note = note[0].upper() + note[1:]
+        teams = cfg.get("team_count")
+        games = cfg.get("games_per_team")
+        lg = cfg.get("leagues")
+        n_leagues = len(lg) if isinstance(lg, (list, tuple, dict)) else lg
+        facts = []
+        if teams:
+            facts.append(f"{teams} teams")
+        if isinstance(n_leagues, int) and n_leagues > 1:
+            facts.append(f"{n_leagues} leagues")
+        if games:
+            facts.append(f"{games} games each")
+        # The labelled facts shown beside the list for the selected setup.
+        detail = []
+        if teams:
+            detail.append(("Teams", str(teams)))
+        if isinstance(n_leagues, int) and n_leagues:
+            detail.append(("Leagues", str(n_leagues)))
+        if cfg.get("divisions_per_league") and cfg.get("teams_per_division"):
+            detail.append(("Divisions", f"{cfg['divisions_per_league']} per league, "
+                                        f"{cfg['teams_per_division']} teams each"))
+        if games:
+            detail.append(("Schedule", f"{games} games per team"))
+        if cfg.get("season_days"):
+            detail.append(("Season length", f"{cfg['season_days']} days"))
+        try:
+            opening = _dt.date(int(cfg.get("season_year") or 2026),
+                               int(cfg.get("season_start_month") or 4),
+                               int(cfg.get("season_start_day") or 1))
+            detail.append(("Opening day", f"{opening.strftime('%B')} {opening.day}, {opening.year}"))
+        except (TypeError, ValueError):
+            pass
+        if cfg.get("schedule_mode") == "tiered":
+            detail.append(("Format", "Tiers with promotion and relegation"))
+        detail.append(("Postseason", "None, the table decides it"
+                       if (cfg.get("postseason") or "") == "none" else "Playoff bracket"))
+        row = {"id": cid, "name": name, "note": note, "facts": ", ".join(facts),
+               "teams": teams or 0, "detail": detail}
+        if cid == "tu" or cid == "custom":
+            groups["Other"].append(row)
+        elif cid.startswith("region_"):
+            groups["Regional leagues"].append(row)
+        elif cid in _SETUP_WORLDS or (isinstance(n_leagues, int) and n_leagues > 2):
+            groups["Worlds"].append(row)
+        else:
+            groups["Leagues"].append(row)
+    out = []
+    for title, rows in groups.items():
+        if rows:
+            rows.sort(key=lambda r: (r["teams"], r["name"]))
+            out.append({"title": title, "rows": rows})
+    return out
+
+
+@app.route("/start")
+def start_screen():
+    """The first thing the game shows: continue the last game, start a new
+    one from a list of setups, or load, rename, export and delete saves.
+    Stands outside the league pages, so it works with no game loaded."""
+    from o27v2 import saves as _saves
+    active_id = _saves.get_active_id()
+    configs = get_league_configs()
+    rows = []
+    for sv in _saves.list_saves():
+        cfg = configs.get(sv.get("config_id") or "")
+        setup = (cfg or {}).get("label") or (
+            "Custom league" if sv.get("config_id") == "custom" else (sv.get("config_id") or ""))
+        if "(" in setup:
+            setup = setup[:setup.index("(")].strip()
+        rows.append({**sv, **_saves.save_summary(sv["id"]), "setup": setup,
+                     "active": sv["id"] == active_id})
+    rows = ([r for r in rows if r["active"]] +
+            sorted([r for r in rows if not r["active"]],
+                   key=lambda r: r.get("last_played_at") or "", reverse=True))
+    current = next((r for r in rows if r["active"]), None)
+    art = request.args.get("art")
+    if art not in _START_ART:
+        art = _START_ART[0]
+    panel = request.args.get("panel")
+    if panel not in ("new", "load", "file", "credits"):
+        panel = ""
+    return render_template(
+        "start.html", saves=rows, current=current, setups=_setup_rows(),
+        art=art, panel=panel, next_name=f"Save {len(rows) + 1}",
+        saves_folder=_saves.saves_dir(),
+        busy_art=_BUSY_ART,
+        legacy_league=(current is None and not _no_active_save()),
+    )
+
+
+@app.route("/start/new", methods=["POST"])
+def start_new_game():
+    """Start a new game from the start screen: one setup from the list, a
+    name, and optionally some seasons of history played first. Always makes a
+    new save; no existing game is touched."""
+    from o27v2 import saves as _saves
+    back = redirect(url_for("start_screen", panel="new"))
+    busy = _saves_runner_busy()
+    if busy:
+        flash(busy, "error")
+        return back
+    config_id = (request.form.get("config_id") or "30teams").strip()
+    if config_id not in get_league_configs():
+        flash("Pick a league setup from the list.", "error")
+        return back
+    try:
+        rng_seed = int(request.form.get("rng_seed") or 42)
+        history = max(0, min(20, int(request.form.get("history") or 0)))
+    except ValueError:
+        flash("The seed and the seasons of history have to be whole numbers.", "error")
+        return back
+    name = (request.form.get("name") or "").strip() \
+        or f"Save {len(_saves.list_saves()) + 1}"
+
+    if history:
+        # Seasons of history are played by the background history builder,
+        # which seeds the league itself, so hand it an empty new save and
+        # show its progress on the Seasons page.
+        from o27v2.season_archive import start_history, history_status
+        if history_status().get("running"):
+            flash("A history build is already running. Wait for it to finish.", "error")
+            return back
+        prev_active = _saves.get_active_id()
+        new_id = _saves.new_save(name, config_id, rng_seed)
+        try:
+            db.init_db()
+            started, msg = start_history(history, base_seed=rng_seed,
+                                         config_id=config_id, detail="lite")
+        except Exception as e:
+            app.logger.exception("history start failed for save %s: %s", new_id, e)
+            started, msg = False, str(e)
+        if not started:
+            _saves.delete_save(new_id)
+            if prev_active and _saves.get_active_id() != prev_active:
+                try:
+                    _saves.set_active(prev_active)
+                except KeyError:
+                    pass
+            flash(f"Could not start the game: {msg}", "error")
+            return back
+        return redirect(url_for("seasons_index"))
+
+    ok, err = _create_and_seed_save(name, config_id, rng_seed,
+                                    config_id=config_id, config=None)
+    if not ok:
+        flash(f"Could not start the game: {err}", "error")
+        return back
+    resync_sim_clock()
+    return redirect(url_for("index"))
 
 
 # ---------------------------------------------------------------------------
