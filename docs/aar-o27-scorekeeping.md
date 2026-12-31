@@ -48,3 +48,56 @@ Lite games without logs and other missing events cannot be reconstructed.
   probabilities, defensive substitution eligibility, archive categories,
   weather calibration and youth roster sizes. Run database invariants
   with O27V2_DB_PATH set to a populated, migrated test database.
+
+## Why the errors escaped review
+
+The engine and the renderer maintain separate records. A bunt advanced
+the lineup directly, so the hitter received credit while the pitcher's
+usual completion code never ran. The old database checks compared outs.
+An out could match perfectly even when a batter faced or a hit was missing.
+On reopening a save, an old PA cleanup still assumed sacrifices did not
+exist. The tests encoded the same assumption. Check PA, hits and the other
+opposing totals independently by team and phase, including on reopen.
+
+A second set of errors came from grouping records at the wrong level.
+The pitcher query kept the longest line per game to defend against old
+duplicates. Once a player could pitch in several phases, that discarded
+real work. The contact log's AB number starts over for each batter.
+Sorting on it mixed early and late plays from different hitters. Likewise,
+the export called every phase after regulation a super inning, including
+returns that used banked outs. Each of these shortcuts looked plausible
+in a game with only one phase or a single batter's history.
+
+The old batting Game Score clamped results to 100. Once the score reached
+that ceiling, the hits tiebreaker effectively determined the winner. The
+wERA and xRA export tables matched because the old internal wERA key had
+become a compatibility alias for xRA when the metric was retired.
+
+## Follow-up after build b94db4b
+
+Tanaka's player card showed Washington and the April 15 transaction
+recorded Cincinnati as the sender. Home still showed CIN. The first
+change fixed Leaders and its Markdown export but missed Home's separate
+query. SQLite could take the ungrouped team from any game when adding
+up a traded player's season. A test that merely rendered a page with
+players who never changed teams couldn't detect this.
+
+Home, Leaders, distributions and new season leader snapshots now use a
+shared set of regular-season player totals. Show the current club on the
+combined line. Keep each game and explicit team filter with the club
+that earned the stats. Existing season archives are left intact.
+
+The August 1 standings represent 1,573 games across 30 teams. Home
+required 312 outs before ranking strikeouts, eliminating most of the
+staffs before sorting. Counting categories now use all players. For
+pitcher rates Home and Leaders use the player tables' one out per team
+game, with a five-out early minimum. The batting rate minimum remains
+3.1 PA per team game with a five-PA floor.
+
+The trade fixture includes two pitchers who qualify for rates and four
+who do not. The strikeout leader is in the latter group. It checks the
+top five, rate exclusions, combined and filtered clubs and the snapshot.
+The focused suite passed 70 tests. Eleven local page and export checks
+also returned successfully. The stale archive test now checks the OPS+
+board that the archive writer and season page use. This follow-up does
+not change game outcomes, trades, roster strength or simulation settings.

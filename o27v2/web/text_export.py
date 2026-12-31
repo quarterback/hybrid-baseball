@@ -387,12 +387,13 @@ def export_standings(leagues_with_divisions: dict, win_pct,
 
 def export_leaders(batting: list[dict], pitching: list[dict],
                    fielding: list[dict], fielding_qual: list[dict], *,
+                   batting_rates: list[dict], pitching_rates: list[dict],
                    min_pa: int, min_outs: int, min_chances: int) -> str:
     """Markdown leader tables — top 10 across the curated stat list."""
     out: list[str] = ["# Leaders", "",
-        f"Minimums are {min_pa} plate appearances for batting, {min_outs} outs for "
+        f"Rate minimums are {min_pa} plate appearances for batting, {min_outs} outs for "
         f"pitching and {min_chances} chances for fielding percentage. "
-        "Teams reflect current rosters. Totals include games before a trade.", ""]
+        "Totals have no minimum. Teams reflect current rosters. Totals include games before a trade.", ""]
 
     def _top(rows: list[dict], key: str, reverse: bool = True, n: int = 10) -> list[dict]:
         good = [r for r in rows if r.get(key) is not None]
@@ -424,10 +425,10 @@ def export_leaders(batting: list[dict], pitching: list[dict],
 
     out.append("## Batting")
     out.append("")
-    _table("PAVG",  batting, "pavg",     "%.3f")
-    _table("OPS",   batting, "ops",      "%.3f")
-    _table("OPS+",  batting, "ops_plus", "%d")
-    _table("wRC+",  batting, "wrc_plus", "%d")
+    _table("PAVG",  batting_rates, "pavg",     "%.3f")
+    _table("OPS",   batting_rates, "ops",      "%.3f")
+    _table("OPS+",  batting_rates, "ops_plus", "%d")
+    _table("wRC+",  batting_rates, "wrc_plus", "%d")
     _table("HR",    batting, "hr",       "%d")
     _table("RBI",   batting, "rbi",      "%d")
     _table("WPA",   batting, "wpa",      "%+.2f")
@@ -442,14 +443,15 @@ def export_leaders(batting: list[dict], pitching: list[dict],
 
     out.append("## Pitching")
     out.append("")
-    _table("xRA (low)",      pitching, "xra",     "%.2f", reverse=False)
-    _table("xRA+",           pitching, "wera_plus", "%d")
-    _table("Decay (low)",     [p for p in pitching if p.get("decay_known")], "decay",    "%+.1f", reverse=False)
-    _table("GSc avg",         pitching, "gsc_avg",  "%.1f")
-    _table("GSc+",            pitching, "gsc_plus", "%d")
-    _table("GSc Idx",         pitching, "gsc_index","%d")
-    _table("OS+",             pitching, "os_plus",  "%d")
+    _table("xRA (low)",      pitching_rates, "xra",     "%.2f", reverse=False)
+    _table("xRA+",           pitching_rates, "wera_plus", "%d")
+    _table("Decay (low)",     [p for p in pitching_rates if p.get("decay_known")], "decay",    "%+.1f", reverse=False)
+    _table("GSc avg",         pitching_rates, "gsc_avg",  "%.1f")
+    _table("GSc+",            pitching_rates, "gsc_plus", "%d")
+    _table("GSc Idx",         pitching_rates, "gsc_index","%d")
+    _table("OS+",             pitching_rates, "os_plus",  "%d")
     _table("WPA",             pitching, "wpa",      "%+.2f")
+    _table("W",               pitching, "w",        "%d")
     _table("K",               pitching, "k",        "%d")
     _table("WAR",             pitching, "war",      "%.2f")
 

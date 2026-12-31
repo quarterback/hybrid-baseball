@@ -12,6 +12,7 @@ def tiny_db_app():
     fd, path = tempfile.mkstemp(suffix=".db")
     os.close(fd)
     os.unlink(path)
+    previous_path = os.environ.get("O27V2_DB_PATH")
     os.environ["O27V2_DB_PATH"] = path
     import importlib
     import o27v2.db as db_mod
@@ -70,7 +71,11 @@ def tiny_db_app():
     yield client
 
     os.unlink(path)
-    os.environ.pop("O27V2_DB_PATH", None)
+    if previous_path is None:
+        os.environ.pop("O27V2_DB_PATH", None)
+    else:
+        os.environ["O27V2_DB_PATH"] = previous_path
+    importlib.reload(db_mod)
 
 
 def test_leaders_page_renders(tiny_db_app):
@@ -185,7 +190,10 @@ def test_season_archive_writer_runs_end_to_end(tiny_db_app):
     # New sort categories are present.
     bat_cats = {r["category"] for r in bat}
     pit_cats = {r["category"] for r in pit}
-    assert "wrc_plus" in bat_cats
+    # New archives use OPS+ for both full and lite sims. Legacy archives
+    # retain wRC+ and the season page falls back to it when OPS+ is absent.
+    assert "ops_plus" in bat_cats
+    assert all(r["ops_plus"] is not None for r in bat if r["category"] == "ops_plus")
     assert "wera_plus" in pit_cats
     assert "gsc_index" in pit_cats
     assert "xra"       in pit_cats   # renamed from "xfip"
