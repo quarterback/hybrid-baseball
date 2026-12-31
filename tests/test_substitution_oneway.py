@@ -292,10 +292,7 @@ def test_make_specialist_ph_lands_on_ph_slot():
     assert p["power"] >= 60
 
 
-def test_generate_players_includes_explicit_specialists_and_jokers():
-    """generate_players (the legacy helper exercised by the validator
-    and smoke tests) must include the 3 drafted jokers + 3 specialists
-    per team."""
+def test_generate_players_with_tactical_depth():
     import random as _r
     from o27v2.league import generate_players
 
@@ -305,30 +302,17 @@ def test_generate_players_includes_explicit_specialists_and_jokers():
     jokers   = [p for p in active if p.get("roster_slot") == "joker"]
     pr_specs = [p for p in active if p.get("roster_slot") == "pr_specialist"]
     ph_specs = [p for p in active if p.get("roster_slot") == "ph_specialist"]
-    # 3 jokers + 1 PR + 2 PH drafted explicitly.
-    assert len(jokers) == 3, f"expected 3 jokers, got {len(jokers)}"
+    assert not jokers
     assert len(pr_specs) >= 1
     assert len(ph_specs) >= 2
 
 
-def test_make_joker_is_pure_bat_no_glove():
-    """Joker generation produces an elite-bat, no-glove player tagged
-    as roster_slot='joker'. They're the DH role and stay in the lineup
-    for the whole game."""
-    import random as _r
+def test_joker_cannot_be_generated_as_a_player_class():
+    import pytest
+    import random
     from o27v2.league import _make_specialist
-
-    rng = _r.Random(2)
-    p = _make_specialist(rng, "joker", name="Big Joker Joe")
-    assert p["roster_slot"] == "joker"
-    assert p["is_joker"] == 1
-    assert p["role_hit"] == 1
-    assert p["role_run"] == 0
-    assert p["role_two_way"] == 0
-    assert p["role_field_pos"] == ""
-    # Joker rolls are elite-tier in the bat dimensions.
-    assert p["power"] >= 65
-    assert p["contact"] >= 65
+    with pytest.raises(ValueError):
+        _make_specialist(random.Random(2), "joker", name="Joe")
 
 
 def test_joker_on_base_cannot_be_pinch_run_for():

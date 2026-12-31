@@ -5,16 +5,12 @@ Supports configurable team counts (8–36) via league config JSON files.
 Player names are drawn from regional pools with weighted sampling:
   USA 50% | Latin 30% | Japan/Korea 10% | Other 10%
 
-Phase 10 roster (per team, 19 players total):
-  - 8 position players (CF, SS, 2B, 3B, RF, LF, 1B, C — all is_pitcher=0)
-  - 4 starting pitchers (rotation; one bats #9 each game, all is_pitcher=1)
-  - 4 relievers (bullpen-only; never bat in regulation; all is_pitcher=1)
-  - 3 jokers (1 per archetype: power, speed, contact)
-
-The "committee" role from Phase 8 is gone: CF/SS/2B no longer pitch.
-Starters cycle through the rotation game-by-game (see sim.py).
+A standard active roster includes 25 position players and 17 pitchers.
+The starting pitcher bats. Three tactical Joker jobs are assigned per game.
 """
 from __future__ import annotations
+
+from o27v2 import talent
 import json
 import os
 import random
@@ -1082,13 +1078,8 @@ def _gen_shift(attr: str | None) -> int:
         return 0
 
 
-# Jokers (the O27 DH role) are drawn as three distinct bats — one power, one
-# speed, one contact — per team. The per-archetype grade centers live in
-# o27v2/config.py and are read at call time so the dashboard can re-tune them.
-_JOKER_ARCH_ORDER = ("power", "speed", "contact")
-# Actual field position a joker is listed at (he's a bat-first usage role, not a
-# real "DH" position). Spread across thin corners by archetype.
-_JOKER_FIELD_POS = {"power": "1B", "speed": "RF", "contact": "3B"}
+# Optional tool profiles for ordinary corner players. No role is reserved.
+_BAT_PROFILES = {"1B": "power", "RF": "speed", "LF": "contact"}
 
 
 def _joker_center(archetype: str, tool: str, default: float) -> float:
@@ -1101,8 +1092,8 @@ def _joker_center(archetype: str, tool: str, default: float) -> float:
         return default
 
 
-def _shape_joker(p: dict, archetype: str, rng: random.Random) -> None:
-    """Reshape a drafted joker in place into a power / speed / contact bat,
+def _shape_bat(p: dict, archetype: str, rng: random.Random) -> None:
+    """Give a fielder a power / speed / contact profile,
     drawing its signature tools around the (tunable) archetype centers.
     Overall `skill` — the draft talent gradient — is left intact."""
     def around(center: float, sig: float = 6.0) -> int:
@@ -1121,15 +1112,9 @@ def _shape_joker(p: dict, archetype: str, rng: random.Random) -> None:
     p["pull_pct"] = round(_clamp(
         rng.gauss(0.5, 0.12) + (p["power"] - 50) / 100.0 * 0.30 + nudge,
         0.05, 0.95), 3)
-    # Jokers carry their own archetype label (the classifier returns "" for
-    # them by design), so stamp it directly.
-    p["archetype"] = archetype
-    # A joker is a usage ROLE (is_joker / roster_slot="joker"), not a position.
-    # Give him his actual field position — where he'd play if pressed — instead
-    # of the placeholder "DH", placed at a thin corner by archetype. He keeps a
-    # weak glove, so he won't be a defensive sub or nickel; the position is just
-    # an honest label of his fielding home.
-    p["position"] = _JOKER_FIELD_POS.get(archetype, "1B")
+    p.update(archetype=classify_position_player(p), roster_slot=classify_roster_slot(p),
+             role_hit=int(is_hit_capable(p)), role_run=int(is_run_capable(p)),
+             role_two_way=int(is_two_way(p)))
 
 
 def _roll_org_grade(rng: random.Random) -> int:
@@ -2053,19 +2038,10 @@ def _park_surname_pool(rng: random.Random, count: int = 60) -> list[str]:
 # can't be subbed out (they're a finite per-game resource), but they don't
 # occupy a lineup slot pre-game.
 #
-#   -  8 fielders (canonical starters, 1 each at C/1B/2B/3B/SS/LF/CF/RF)
-#   - 11 fielder backups (depth at every position for PH/PR/DEF subs)
-#   -  3 jokers (drafted explicitly as elite-bat / no-glove; tactical cut-ins)
-#   -  3 situational specialists (1 PR + 2 PH for bench leverage)
-#   - 17 pitchers (bulk + leverage + emergency)
-# Total active: 42.
-#
-# The bat_first / glove_first / two_way classifier mix falls out of
-# the 19 fielders (8 starters + 11 backups). Jokers and specialists
-# are drafted explicitly so every team is guaranteed dedicated
-# situational weapons.
+# A standard 42-player active roster includes three extra fielders so a
+# full Joker pool leaves the rest of the bench available for substitutions.
 ACTIVE_FIELDERS    = 19   # 8 canonical starters + 11 fielder backups
-ACTIVE_JOKERS      = 3    # the DH role — fixed in lineup, not subbable
+ACTIVE_JOKERS      = 3    # additional bats for game-day coverage
 ACTIVE_SPECIALISTS = 3    # 1 PR + 2 PH, drafted explicitly
 ACTIVE_PITCHERS    = 17
 RESERVE_HITTERS    = 3
@@ -2285,15 +2261,9 @@ def _make_hitter(
     return result
 
 
-# Pseudo-position labels for the explicit specialist draft slots
-# (substitution-economy Item 4 follow-up #6). They appear only in the
-# draft pool keying — the resulting player rows carry canonical
-# positions ("CF" for PR specialists, "DH" for PH specialists, "DH"
-# for jokers) so the engine and box-score renderers don't need new
-# vocabulary.
+# Pool keys only. Every specialist receives a field position.
 SPEC_PR    = "PR_SPEC"
 SPEC_PH    = "PH_SPEC"
-SPEC_JOKER = "JOKER"
 
 
 def _make_specialist(
@@ -2304,20 +2274,10 @@ def _make_specialist(
     country: str = "",
     position: str = "",
 ) -> dict:
-    """Build a single-tool specialist player.
+    """Build a pinch runner or pinch hitter with a regular field position."""
+    if kind not in ("pr_specialist", "ph_specialist"):
+        raise ValueError(f"Unknown specialist: {kind}")
 
-    `kind` is "pr_specialist" (pure-speed pinch runner), "ph_specialist"
-    (loud-bat pinch hitter), or "joker" (best-of-the-best bat with no
-    defensive role, fixed in the lineup for the whole game). The result
-    is shaped so classify_roster_slot lands it on the intended slot —
-    strong in the specialist's dimension, intentionally weak elsewhere
-    so it doesn't leak into bat_first / glove_first / two_way.
-
-    PR specialists carry canonical position "CF"; PH specialists and
-    jokers carry "DH". Neither has a defensive role — the field
-    thresholds in o27v2/archetypes._FIELD_THRESHOLDS are deliberately
-    not cleared.
-    """
     def low_roll() -> int:
         # Replacement to slightly-below-average. Tight band so the
         # specialist's weak dimensions stay weak.
@@ -2326,11 +2286,6 @@ def _make_specialist(
     def high_roll() -> int:
         # Forced high — elite for the specialist's tool.
         return rng.randint(65, 80)
-
-    def elite_roll() -> int:
-        # Joker-tier — best-of-the-best bat. Tighter, higher than the
-        # PH specialist roll because jokers are the team's *best* bats.
-        return rng.randint(70, 85)
 
     if kind == "pr_specialist":
         position   = "CF"
@@ -2346,29 +2301,8 @@ def _make_specialist(
         cat_g      = low_roll()
         skill_g    = max(30, low_roll() + 5)
         ra_g       = high_roll()
-    elif kind == "joker":
-        # Joker = pure bat, no glove. Stronger than ph_specialist on
-        # average because jokers are fixed in the lineup and need to
-        # carry their slot every PA, not just situational appearances.
-        # Position is a real field spot (set definitively by _shape_joker via
-        # archetype); "1B" here is just the default for any unshaped joker.
-        position   = "1B"
-        power_g    = elite_roll()
-        contact_g  = elite_roll()
-        eye_g      = rng.randint(55, 75)
-        speed_g    = low_roll()
-        baserunning_g = low_roll()
-        defense_g  = low_roll()
-        arm_g      = low_roll()
-        if_g       = low_roll()
-        of_g       = low_roll()
-        cat_g      = low_roll()
-        skill_g    = rng.randint(65, 82)
-        ra_g       = rng.randint(40, 60)
     else:  # ph_specialist — a loud BAT who also carries a real glove, so he
         # can pinch-hit AND field, cover an injury, or come in as the nickel.
-        # Teams no longer carry bat-only DH bench filler beyond the 3 jokers;
-        # any bench player can pinch-hit if needed (per the operator).
         def field_roll() -> int:
             # Playable, roughly average glove — a real fielder, not a butcher.
             return rng.randint(45, 62)
@@ -2428,7 +2362,7 @@ def _make_specialist(
         "defense_infield":  if_g,
         "defense_outfield": of_g,
         "defense_catcher":  cat_g,
-        # Specialists (joker/PR/PH) never catch — replacement game-calling.
+        # Specialists (PR/PH) never catch — replacement game-calling.
         "game_calling":     max(20, cat_g // 2 + 10),
         "baserunning":        baserunning_g,
         "run_aggressiveness": ra_g,
@@ -2449,11 +2383,6 @@ def _make_specialist(
         result["roster_slot"] = "pr_specialist"
         result["role_hit"]    = 0
         result["role_run"]    = 1
-    elif kind == "joker":
-        result["roster_slot"] = "joker"
-        result["is_joker"]    = 1   # legacy flag for back-compat
-        result["role_hit"]    = 1
-        result["role_run"]    = 0
     else:
         result["roster_slot"] = "ph_specialist"
         result["role_hit"]    = 1
@@ -2730,18 +2659,8 @@ def generate_players(
 ) -> list[dict]:
     """Generate ~48 players for a single team (legacy helper).
 
-    Composition (substitution-economy 42-baseline, jokers-as-DH):
-      - 19 active fielders (8 canonical starters + 11 backups)
-      -  3 active jokers (drafted explicitly; the DH role in O27 —
-         fixed in lineup, not subbable)
-      -  1 active PR specialist
-      -  2 active PH specialists
-      - 17 active pitchers
-      -  3 reserve position players
-      -  3 reserve pitchers
-
-    The pitcher does NOT bat; jokers fill the DH role (slots #9-11 in
-    the 11-batter lineup).
+    A full roster has 25 active hitters, 17 active pitchers and six reserves.
+    The lineup builder selects the fielders and tactical jobs together.
 
     `org_strength`, `team_idx`, and `home_bonus` are accepted for
     backward compatibility but no longer bias the rolls.
@@ -2788,17 +2707,12 @@ def generate_players(
     for pos in ("RF", "CF", "SS", "C"):
         players.append(_hitter(pos, is_active=1))
 
-    # ---- Active jokers (the DH role; one of each archetype) ----
-    for _i in range(ACTIVE_JOKERS):
-        jk = _spec("joker")
-        _shape_joker(jk, _JOKER_ARCH_ORDER[_i % len(_JOKER_ARCH_ORDER)], rng)
-        players.append(jk)
+    # Three more ordinary bats compete for the tactical jobs.
+    for pos, profile in _BAT_PROFILES.items():
+        player = _hitter(pos, is_active=1)
+        _shape_bat(player, profile, rng)
+        players.append(player)
 
-    # ---- Active situational specialists ----
-    # 1 pinch-runner + 2 loud-bat fielders. The PH bats now carry real
-    # positions + gloves (placed at thin corners) instead of being bat-only
-    # DHs, so the only dedicated DH slots are the 3 jokers — every other bench
-    # bat can also field, cover an injury, or come in as the nickel.
     players.append(_spec("pr_specialist"))
     players.append(_spec_at("ph_specialist", "LF"))
     players.append(_spec_at("ph_specialist", "RF"))
@@ -2889,12 +2803,7 @@ _DRAFT_SLOTS: list[tuple[str, int, int]] = [
     # 8 canonical starters (1 active each).
     ("CF", 1, 0), ("SS", 1, 0), ("2B", 1, 0), ("3B", 1, 0),
     ("RF", 1, 0), ("LF", 1, 0), ("1B", 1, 0), ("C",  1, 0),
-    # 3 jokers — the O27 analog of MLB's DH. Drafted as explicit
-    # bat-only slots with elite contact/power and no defensive role.
-    # They are FIXED in the batting lineup for the whole game (slots
-    # #9-11) and CANNOT be substituted out. They can still be inserted
-    # as batter_override on top of any other slot for extra leverage PAs.
-    (SPEC_JOKER, 3, 0),
+    ("1B", 1, 0), ("LF", 1, 0), ("RF", 1, 0),
     # Active backups at high-rotation positions: catchers rest a lot,
     # middle infield rotates, CF backup is a near-everyday role. The
     # role classifier sorts these into glove-first or two-way based on
@@ -2930,19 +2839,7 @@ _DRAFT_OVERSAMPLE = 1.4   # generate 40% more players than rosters need
                           # → the surplus is the initial free-agent pool
 
 
-def _player_overall(p: dict) -> int:
-    """Composite rating used to sort the draft pool. Hitters: skill +
-    contact + power + eye averaged; pitchers: pitcher_skill + command +
-    movement averaged. Keeps ranking aligned with what the engine
-    actually rewards per-PA."""
-    if p.get("is_pitcher"):
-        return (int(p.get("pitcher_skill", 50))
-              + int(p.get("command", 50))
-              + int(p.get("movement", 50))) // 3
-    return (int(p.get("skill", 50))
-          + int(p.get("contact", 50))
-          + int(p.get("power", 50))
-          + int(p.get("eye", 50))) // 4
+_player_overall = talent.overall
 
 
 def _generate_draft_pool(
@@ -2975,10 +2872,11 @@ def _generate_draft_pool(
                 bucket.append(_make_specialist(rng, "pr_specialist", name=nm, country=country))
             elif pos == SPEC_PH:
                 bucket.append(_make_specialist(rng, "ph_specialist", name=nm, country=country))
-            elif pos == SPEC_JOKER:
-                bucket.append(_make_specialist(rng, "joker", name=nm, country=country))
             else:
                 bucket.append(_make_hitter(rng, pos, is_active=0, name=nm, country=country, style=style))
+        if pos in _BAT_PROFILES:
+            for p in bucket[:n_teams]:
+                _shape_bat(p, _BAT_PROFILES[pos], rng)
         pool[pos] = bucket
     return pool
 
@@ -3017,32 +2915,33 @@ def _run_snake_draft(
     order = list(team_ids)
     rng.shuffle(order)
 
-    global_round = 0
-    for pos, n_active, n_reserve in _DRAFT_SLOTS:
-        # Jittered sort: each player's draft-rank gets ± _DRAFT_SORT_NOISE
-        # grade points of random nudge. The on-roster `skill`/`pitcher_skill`
-        # values are unchanged — this only affects pick order, so the
-        # FA pool ends up overlapping team talent instead of being a
-        # strict bottom-N slice.
-        bucket = sorted(pool.get(pos, []),
-                        key=lambda p: _player_overall(p) + rng.uniform(
-                            -_DRAFT_SORT_NOISE, _DRAFT_SORT_NOISE),
-                        reverse=True)
-        per_team = n_active + n_reserve
-        # Picks 0..n_active-1 → active; picks n_active..per_team-1 → reserve.
-        for slot_idx in range(per_team):
-            is_active = 1 if slot_idx < n_active else 0
-            round_order = order if (global_round % 2 == 0) else list(reversed(order))
-            for tid in round_order:
-                if not bucket:
-                    break
-                pick = bucket.pop(0)
-                pick["is_active"] = is_active
-                assignments[tid].append(pick)
-            global_round += 1
-        # Whatever's left in this position bucket → free agents.
-        # is_active stays 0 (default for FAs).
-        pool[pos] = bucket  # pool now holds only the surplus
+    with talent.market(p for bucket in pool.values() for p in bucket):
+        global_round = 0
+        for pos, n_active, n_reserve in _DRAFT_SLOTS:
+            # Jittered sort: each player's draft-rank gets ± _DRAFT_SORT_NOISE
+            # grade points of random nudge. The on-roster `skill`/`pitcher_skill`
+            # values are unchanged — this only affects pick order, so the
+            # FA pool ends up overlapping team talent instead of being a
+            # strict bottom-N slice.
+            bucket = sorted(pool.get(pos, []),
+                            key=lambda p: _player_overall(p) + rng.uniform(
+                                -_DRAFT_SORT_NOISE, _DRAFT_SORT_NOISE),
+                            reverse=True)
+            per_team = n_active + n_reserve
+            # Picks 0..n_active-1 → active; picks n_active..per_team-1 → reserve.
+            for slot_idx in range(per_team):
+                is_active = 1 if slot_idx < n_active else 0
+                round_order = order if (global_round % 2 == 0) else list(reversed(order))
+                for tid in round_order:
+                    if not bucket:
+                        break
+                    pick = bucket.pop(0)
+                    pick["is_active"] = is_active
+                    assignments[tid].append(pick)
+                global_round += 1
+            # Whatever's left in this position bucket → free agents.
+            # is_active stays 0 (default for FAs).
+            pool[pos] = bucket  # pool now holds only the surplus
 
     free_agents: list[dict] = []
     for leftovers in pool.values():
@@ -3116,6 +3015,7 @@ def apply_archetype_roster_tilt(roster: list[dict], manager_archetype: str) -> i
 _ORG_BENCH_WEIGHT = 0.20
 
 
+@talent.decision
 def compute_org_strength(players: list[dict]) -> int:
     """Live organizational-talent grade (20-95): the mean composite
     rating (`_player_overall`) of the active roster, blended with a
@@ -3508,14 +3408,6 @@ def seed_league(rng_seed: int = 42, config_id: str = "30teams",
         pool = _generate_draft_pool(len(team_ids), rng2, name_picker)
         assignments, free_agents = _run_snake_draft(team_ids, pool, rng2)
 
-    # Each team's three jokers are drawn as one power, one speed, and one
-    # contact bat. Reshape them in place here — before salaries are computed
-    # at insert — so the archetype shows in their tools and valuation.
-    for _roster in assignments.values():
-        _jokers = [p for p in _roster if p.get("roster_slot") == "joker"]
-        for _i, _j in enumerate(_jokers):
-            _shape_joker(_j, _JOKER_ARCH_ORDER[_i % len(_JOKER_ARCH_ORDER)], rng2)
-
     # Per-city-well roster naming for Zaryanovia. The league-wide name
     # picker generates a creole-majority mix that gets snake-drafted
     # randomly across teams, which means a Garrison (BAH-well) club ends
@@ -3612,11 +3504,12 @@ def seed_league(rng_seed: int = 42, config_id: str = "30teams",
         row["id"]: (row["manager_archetype"] or "") for row in team_meta_rows
     }
 
-    for team_id in team_ids:
-        apply_archetype_roster_tilt(
-            assignments.get(team_id, []),
-            team_archetype.get(team_id, ""),
-        )
+    with talent.market(p for roster in assignments.values() for p in roster if p["is_active"]):
+        for team_id in team_ids:
+            apply_archetype_roster_tilt(
+                assignments.get(team_id, []),
+                team_archetype.get(team_id, ""),
+            )
 
     # Canonical crew assignment — run AFTER the archetype tilt has finalized
     # each roster's active/reserve split, so every active arm (including any
@@ -3631,20 +3524,21 @@ def seed_league(rng_seed: int = 42, config_id: str = "30teams",
         ]
         _rotation.assign_staff_roles(_active_pitchers)
 
-    for team_id in team_ids:
-        roster = assignments.get(team_id, [])
-        if roster:
-            league_name = team_league.get(team_id)
-            db.executemany(
-                insert_sql,
-                [_row(team_id, p, league_name) for p in roster],
-            )
-        # `teams.org_strength` was rolled at INSERT time above and is
-        # NOT recomputed from the drafted roster — it represents the
-        # team's development infrastructure, not its current talent.
+    with talent.market(p for roster in assignments.values() for p in roster if p["is_active"]):
+        for team_id in team_ids:
+            roster = assignments.get(team_id, [])
+            if roster:
+                league_name = team_league.get(team_id)
+                db.executemany(
+                    insert_sql,
+                    [_row(team_id, p, league_name) for p in roster],
+                )
+            # `teams.org_strength` was rolled at INSERT time above and is
+            # NOT recomputed from the drafted roster — it represents the
+            # team's development infrastructure, not its current talent.
 
-    if free_agents:
-        db.executemany(insert_sql, [_row(None, p, None) for p in free_agents])
+        if free_agents:
+            db.executemany(insert_sql, [_row(None, p, None) for p in free_agents])
 
     # Auto-attach the O27 Youth League. Default-on; opt out by setting
     # `attach_youth_league: false` on the league config. Failure here is

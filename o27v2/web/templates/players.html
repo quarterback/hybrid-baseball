@@ -91,7 +91,7 @@
     <tbody>
     {% for p in batters %}
     <tr>
-      <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.is_joker %} <span class="si-badge">JKR</span>{% endif %}</td>
+      <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.lineup_role in ('Joker', '10th Def') %} <span class="si-badge" title="Projected role">{{ p.lineup_role }}</span>{% endif %}</td>
       <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="si-b">{{ p.team_abbrev }}</a></td>
       <td class="text-muted-foreground">{{ p.position }}</td>
       <td class="si-num text-muted-foreground">{{ p.age }}</td>
@@ -195,7 +195,7 @@
     {% set p_ovr = p.scouting.overall.percentile %}
     {% set d_ovr = defense_overall(p) %}
     <tr>
-      <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.is_joker %} <span class="si-badge">JKR</span>{% endif %}</td>
+      <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.lineup_role in ('Joker', '10th Def') %} <span class="si-badge" title="Projected role">{{ p.lineup_role }}</span>{% endif %}</td>
       <td><a href="{{ url_for('team_detail', team_id=p.team_id) }}" class="si-b">{{ p.team_abbrev }}</a></td>
       <td class="text-muted-foreground">{{ p.position }}</td>
       <td class="si-num text-muted-foreground">{{ p.age }}</td>

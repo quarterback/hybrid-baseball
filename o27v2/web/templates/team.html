@@ -99,7 +99,7 @@
         <tbody>
         {% for p in batters %}
         <tr>
-          <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.is_joker %} <span class="si-badge">JKR</span>{% endif %}{% if p.nickel_eligible %} <span title="Nickel-eligible — can deploy as the 10th defender (Power Play)" style="cursor:help">🪙</span>{% endif %}</td>
+          <td>{% if p.country %}<span class="player-flag" title="{{ p.country }}">{{ p.country | flag }}</span> {% endif %}<a href="{{ url_for('player_detail', player_id=p.id) }}">{{ p.name }}</a>{% if p.lineup_role in ('Joker', '10th Def') %} <span class="si-badge" title="Projected role">{{ p.lineup_role }}</span>{% endif %}</td>
           <td class="text-muted-foreground">{{ p.position }}</td>
           <td class="text-muted-foreground text-xs">{{ p.bats or '—' }}/{{ p.throws or '—' }}</td>
           <td class="si-num text-muted-foreground">{{ p.age }}</td>

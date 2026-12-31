@@ -17,7 +17,15 @@ def fresh_db(tmp_path):
     db._DB_PATH = str(tmp_path / "pat.db")
     try:
         db.init_db()
-        yield
+        # The handful of trade candidates below are drawn from a wider
+        # population. A six-player save cannot contain two top-2% players.
+        from o27v2 import talent
+        distribution = [(45, 50), (60, 40), (68, 5), (73, 3), (77, 1), (85, 1)]
+        reference = [dict(position="SS", skill=g, contact=g, power=g, eye=g,
+                          speed=g, baserunning=60, defense=60, defense_infield=60,
+                          defense_catcher=60, arm=60) for g, n in distribution for _ in range(n)]
+        with talent.market(reference):
+            yield
     finally:
         db._DB_PATH = original
 

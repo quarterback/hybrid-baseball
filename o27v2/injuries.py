@@ -27,6 +27,8 @@ Depth-chart promotion and position-shortage performance penalties are logged
 as transactions immediately after each injury event.
 """
 from __future__ import annotations
+
+from o27v2 import ratings, talent
 import datetime
 import random
 
@@ -87,6 +89,7 @@ def _tier_duration(tier: str, rng: random.Random) -> int:
 # Depth chart promotion & performance penalty
 # ---------------------------------------------------------------------------
 
+@talent.decision
 def _depth_chart_events(
     injured_player: dict,
     team_id: int,
@@ -129,7 +132,7 @@ def _depth_chart_events(
         backups.sort(
             key=lambda p: (
                 _rotation.is_steer_role(p.get("pitcher_role", "")),
-                float(p.get("pitcher_skill", 0.0)),
+                talent.rank_key(p),
             ),
             reverse=True,
         )
@@ -144,17 +147,15 @@ def _depth_chart_events(
                     f"cover pitching role while {name} is on IL"
                 ),
             })
-            # Performance penalty if best replacement is below starter threshold.
-            # Phase 10 stores skills as raw floats, so no scout conversion needed.
-            if float(best.get("pitcher_skill", 0.0)) < 0.48:
+            if talent.overall(best) < 48:
                 events.append({
                     "event_type": "penalty",
                     "team_id": team_id,
                     "player_id": best["id"],
                     "detail": (
                         f"COVERAGE PENALTY: {team_name} pitcher {name} on IL; "
-                        f"replacement {best['name']} pitcher_skill={best['pitcher_skill']:.3f} "
-                        f"(below starter threshold 0.48)"
+                        f"replacement {best['name']} grade {talent.overall(best)} "
+                        f"(below starter threshold 48)"
                     ),
                 })
         else:
@@ -168,68 +169,29 @@ def _depth_chart_events(
                 ),
             })
 
-    # -- Catcher position --
-    elif pos == "C":
-        fillin = next(
-            (p for p in healthy if p.get("position") not in ("P", "JKR") and p["id"] != injured_player["id"]),
-            None,
-        )
-        if fillin:
-            events.append({
-                "event_type": "promotion",
-                "team_id": team_id,
-                "player_id": fillin["id"],
-                "detail": (
-                    f"{team_name}: {fillin['name']} ({fillin['position']}) covering catcher "
-                    f"while {name} is on IL"
-                ),
-            })
-            events.append({
-                "event_type": "penalty",
-                "team_id": team_id,
-                "player_id": fillin["id"],
-                "detail": (
-                    f"COVERAGE PENALTY: {team_name} catcher {name} on IL; "
-                    f"non-specialist {fillin['name']} filling in (reduced game-calling quality)"
-                ),
-            })
-        else:
-            events.append({
-                "event_type": "penalty",
-                "team_id": team_id,
-                "player_id": None,
-                "detail": (
-                    f"CRITICAL SHORTAGE: {team_name} has no catcher cover after "
-                    f"{name} placed on IL"
-                ),
-            })
-
-    # -- General position (outfield / infield) --
     else:
-        # Any remaining healthy position player is the fill-in
-        candidates = [p for p in healthy if p["id"] != injured_player["id"]]
-        fillin = max(candidates, key=lambda p: float(p.get("skill", 0.0))) if candidates else None
-        if fillin:
-            events.append({
-                "event_type": "promotion",
-                "team_id": team_id,
-                "player_id": fillin["id"],
-                "detail": (
-                    f"{team_name}: {fillin['name']} ({fillin['position']}) filling lineup "
-                    f"gap at {pos} while {name} is on IL"
-                ),
-            })
+        candidates = [p for p in healthy if not p["is_pitcher"] and p["id"] != injured_player["id"]]
+        def fit(p):
+            return (pos in ratings.field_positions(p),
+                    ratings.field_values(p).get(pos, talent.evaluate(p)[2]))
+        if candidates:
+            fillin = max(candidates, key=fit)
+            events.append(dict(event_type="promotion", team_id=team_id, player_id=fillin["id"],
+                               detail=f"{team_name}: {fillin['name']} covering {pos} while {name} is on IL"))
+        if not candidates or not fit(fillin)[0]:
+            events.append(dict(event_type="penalty", team_id=team_id, player_id=None,
+                               detail=f"COVERAGE PENALTY: {team_name} has no eligible backup at {pos}"))
 
     # -- Lineup depth shortage penalty --
-    non_joker_count = len(healthy)
-    if non_joker_count < 7:
+    fielder_count = sum(not p["is_pitcher"] for p in healthy)
+    if fielder_count < 8:
         events.append({
             "event_type": "penalty",
             "team_id": team_id,
             "player_id": None,
             "detail": (
-                f"LINEUP SHORTAGE PENALTY: {team_name} has only {non_joker_count} healthy "
-                f"position players; jokers will supplement the batting lineup"
+                f"LINEUP SHORTAGE PENALTY: {team_name} has only {fielder_count} healthy "
+                f"position players for eight defensive positions"
             ),
         })
 
@@ -453,7 +415,7 @@ def get_active_players(team_id: int, game_date: str) -> list[dict]:
 
     n_pitchers = sum(1 for p in active if p.get("is_pitcher"))
     n_position = sum(1 for p in active
-                     if not p.get("is_pitcher") and not p.get("is_joker"))
+                     if not p.get("is_pitcher"))
 
     need_pitchers = max(0, TARGET_ACTIVE_PITCHERS - n_pitchers)
     need_position = max(0, TARGET_ACTIVE_POSITION - n_position)
@@ -467,31 +429,30 @@ def get_active_players(team_id: int, game_date: str) -> list[dict]:
         (team_id, game_date),
     )
 
-    if need_pitchers:
-        rp = [r for r in reserves if r.get("is_pitcher")]
-        rp.sort(key=lambda p: float(p.get("stamina") or p.get("pitcher_skill") or 0),
-                reverse=True)
-        active.extend(rp[:need_pitchers])
+    with talent.market():
+        if need_pitchers:
+            rp = [r for r in reserves if r.get("is_pitcher")]
+            rp.sort(key=talent.rank_key, reverse=True)
+            active.extend(rp[:need_pitchers])
 
-    if need_position:
-        rh = [r for r in reserves
-              if not r.get("is_pitcher") and not r.get("is_joker")]
-        # Prefer reserves that can cover the same position(s) currently
-        # short on the active roster — same-position fillers come first,
-        # then highest-skill bats fill any remaining holes.
-        injured_positions = {
-            r["position"] for r in db.fetchall(
-                "SELECT position FROM players WHERE team_id = ? "
-                "AND COALESCE(is_active, 1) = 1 AND is_pitcher = 0 "
-                "AND injured_until IS NOT NULL AND injured_until > ?",
-                (team_id, game_date),
-            )
-        }
-        def _fill_rank(p: dict) -> tuple[int, float]:
-            same_pos = 1 if p.get("position") in injured_positions else 0
-            return (same_pos, float(p.get("skill") or 0))
-        rh.sort(key=_fill_rank, reverse=True)
-        active.extend(rh[:need_position])
+        if need_position:
+            rh = [r for r in reserves
+                  if not r.get("is_pitcher")]
+            # Prefer reserves that can cover the same position(s) currently
+            # short on the active roster — same-position fillers come first,
+            # then highest-skill bats fill any remaining holes.
+            injured_positions = {
+                r["position"] for r in db.fetchall(
+                    "SELECT position FROM players WHERE team_id = ? "
+                    "AND COALESCE(is_active, 1) = 1 AND is_pitcher = 0 "
+                    "AND injured_until IS NOT NULL AND injured_until > ?",
+                    (team_id, game_date),
+                )
+            }
+            def _fill_rank(p):
+                return bool(ratings.field_positions(p) & injured_positions), talent.rank_key(p)
+            rh.sort(key=_fill_rank, reverse=True)
+            active.extend(rh[:need_position])
 
     return active
 

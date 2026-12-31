@@ -32,7 +32,8 @@ def test_optimal_unique_assignment():
 def test_sticky_close_call_and_clear_upgrade():
     regulars = starters()
     utility = player(9, "UT", 55, role_field_pos="SS")
-    rows = regulars + [utility]
+    # Hold tactical coverage constant while comparing two candidates for SS.
+    rows = regulars + [utility] + [player(i, "UT", 60, 20) for i in range(10, 13)]
     assert dict(positions.assign(rows))["SS"] == 5
     assert dict(positions.assign(rows, offseason=True))["SS"] == 9
     utility.update(skill=56, contact=56, power=56, eye=56)
@@ -85,12 +86,12 @@ def test_game_rest_injury_and_actual_catcher():
 
 @pytest.mark.parametrize("flags", [{"is_joker": 1}, {"roster_slot": "joker"},
                                     {"position": "DH"}, {"position": "J"}])
-def test_offense_only(flags):
+def test_legacy_roles_never_limit_fielding(flags):
     p = dict(player(9, "C", 95, 95, role_field_pos="SS,C"), **flags)
     values = ratings.Pool(starters(), False).grade(p)["values"]
-    assert values["overall"] == values["off"]
-    assert values["defense"] == 0
-    assert 9 not in dict(positions.assign(starters() + [p])).values()
+    assert values["overall"] > values["off"]
+    assert ratings.defensive_value(ratings.tools(p), "J") == 0
+    assert dict(positions.assign(starters() + [p]))["C"] == 9
 
 
 def test_joker_exchange_and_power_play():
@@ -100,10 +101,12 @@ def test_joker_exchange_and_power_play():
     rows.append(player(10, "LF", bat=20, glove=80))
     assert "N" not in dict(positions.assign(rows, offseason=True))
     roles = {r[-1]: r[:4] for r in positions._offseason_rows(rows, True)}
-    assert roles[1][1:3] == (1, "joker")
-    assert next(r[-2] for r in positions._offseason_rows(rows, True) if r[-1] == 1) == "power"
+    assert all(not tag[1] and tag[2] != "joker" for tag in roles.values())
     assert roles[9][0:2] == ("C", 0)
-    assert "N" in roles[10][3].split(",")
+    rows.extend([player(11, "UT", 40, 20), player(12, "UT", 40, 20)])
+    assert dict(positions.assign(rows, offseason=True, power_play=True))["N"] == 10
+    assert all("N" not in r[3].split(",") for r in positions._offseason_rows(rows, True))
+    rows[9]["arm"] = 20
     rows[-1]["arm"] = 20
     assert "N" not in dict(positions.assign(rows, offseason=True, power_play=True))
     n = SimpleNamespace(player_id="10", role_field_pos="LF,N")
@@ -146,7 +149,8 @@ def test_tactical_glove_change_uses_actual_position_and_keeps_batting_slot():
     from o27.engine import manager
     from o27.engine.state import GameState
     rows = starters() + [player(9, "P"), player(10, "UT", 35, 92, role_field_pos="C,N"),
-                         player(11, "1B", 50, is_joker=1)]
+                         player(11, "UT", 50, 20, is_joker=1), player(12, "UT", 50, 20),
+                         player(13, "UT", 50, 20)]
     rows[0].update(position="1B", role_field_pos="C")
     team = sim._db_team_to_engine(dict(name="Home", id=1), rows, "home")
     other = sim._db_team_to_engine(dict(name="Away", id=2), rows, "visitors")

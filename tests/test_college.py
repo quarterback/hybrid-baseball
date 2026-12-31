@@ -221,17 +221,15 @@ def test_generate_college_roster_has_full_shape():
                     if not p.get("is_pitcher") and not p.get("is_joker")
                     and p["position"] in cg._FIELDING_POSITIONS}
     assert starters_pos == set(cg._FIELDING_POSITIONS)
-    assert sum(1 for p in roster if p.get("is_joker")) == 3
+    assert not any(p.get("is_joker") for p in roster)
     assert sum(1 for p in roster if p.get("is_pitcher")) == 13
-    # Backups: 35 total - 8 starters - 3 jokers - 13 pitchers = 11.
-    # Counted structurally (not by name prefix) — players use the
-    # real US name pool now, so backups aren't distinguishable by
-    # name from starters. The 19 non-pitcher-non-joker fielders break
-    # into 8 unique-position starters + 11 backups.
+    card = cg.build_engine_team("Test U", roster, team_role="home", rng=rng)
+    assert len(card.jokers_available) == 3
+    assert len(card.bench) == 11
     fielders = [p for p in roster
                 if not p.get("is_pitcher") and not p.get("is_joker")
                 and p["position"] in cg._FIELDING_POSITIONS]
-    assert len(fielders) == 19
+    assert len(fielders) == 22
     # Backup_positions duplicate-deep at CF/SS/2B (3 doubles + 1 each
     # for C/3B/1B/LF/RF/extra CF/SS/2B), so backup positions have
     # ≥ 2 fielders at certain positions.

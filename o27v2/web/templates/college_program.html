@@ -131,7 +131,7 @@
           {% for p in roster %}
             <tr>
               <td><a href="{{ url_for('college_player_view', player_id=p.id) }}">{{ p.name }}</a>
-                  {% if p.is_joker %}<span class="badge text-foreground ms-1" data-variant="secondary">DH</span>{% endif %}</td>
+                  {% if p.projected_joker %}<span class="badge text-foreground ms-1" data-variant="secondary">Joker</span>{% endif %}</td>
               <td>{{ p.position or '—' }}</td>
               <td class="text-right">{{ {1:'Fr', 2:'So', 3:'Jr', 4:'Sr'}.get(p.college_year, p.college_year) }}</td>
               <td class="text-right">{% if not p.is_pitcher %}{{ p.skill }}{% else %}—{% endif %}</td>

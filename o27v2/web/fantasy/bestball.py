@@ -227,7 +227,7 @@ def _active_dir() -> dict:
     for r in db.fetchall(
         "SELECT p.*, COALESCE(t.abbrev, 'FA') AS team FROM players p "
         "LEFT JOIN teams t ON p.team_id = t.id "
-        "WHERE p.is_active = 1 AND p.is_joker = 0"
+        "WHERE p.is_active = 1"
     ):
         is_p = bool(r["is_pitcher"])
         elig = ["P"] if is_p else slate_data._eligible_positions(r)

@@ -53,6 +53,8 @@ all eligible teams have hit their per-team cap.
 """
 from __future__ import annotations
 
+from o27v2 import talent
+
 from typing import Any, Iterable
 import random
 from collections import defaultdict
@@ -677,6 +679,7 @@ def _fire_trade(cand: dict, season: int, snap: dict) -> dict:
 # Main loop
 # ---------------------------------------------------------------------------
 
+@talent.decision
 def run_post_auction_trades(*, season: int | None = None,
                             rng_seed: int = 0,
                             per_team_cap: int = PER_TEAM_CAP,

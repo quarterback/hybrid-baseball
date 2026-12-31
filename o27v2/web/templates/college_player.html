@@ -5,7 +5,7 @@
 <div class="flex justify-between items-end mb-4 flex-wrap gap-2">
   <div>
     <h1 class="mb-1">{{ player.name }}
-      {% if player.is_joker %}<span class="badge text-foreground ms-1" data-variant="secondary">DH</span>{% endif %}
+      {% if player.projected_joker %}<span class="badge text-foreground ms-1" data-variant="secondary">Joker</span>{% endif %}
     </h1>
     <div class="text-muted-foreground text-xs">
       {% if program %}<a href="{{ url_for('college_program_view', program_id=program.id) }}">{{ program.name }}</a>{% endif %}

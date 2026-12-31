@@ -60,7 +60,7 @@ def _assert_canonical_shape(team_id):
     assert s["total"] == 48, s
     assert s["active"] == 42, s
     assert s["pitchers"] == 17, s
-    assert s["jokers"] == 3, s
+    assert s["jokers"] == 0, s
     assert s["reserves"] == 6, s
     assert s["pr"] >= 1, s          # >= because the classifier may surface
     assert s["ph"] >= 2, s          # organic specialists on top of drafted ones
@@ -68,7 +68,8 @@ def _assert_canonical_shape(team_id):
 
 def test_seed_roster_shape(youth_db):
     ids = _team_ids()
-    assert len(ids) == 48
+    from o27v2 import youth
+    assert len(ids) == len(youth._NATIONAL_TEAMS) + len(youth._FRONTIER_TEAMS)
     for tid in ids:
         _assert_canonical_shape(tid)
 
@@ -87,6 +88,7 @@ def test_bench_populated_and_subs_fire(youth_db):
         home, _, _ = youth_sim._build_youth_engine_team(t1, "home", 1, rng)
         away, _, _ = youth_sim._build_youth_engine_team(t2, "visitors", 1, rng)
         # Bench must be non-empty or no positional sub can ever happen.
+        assert len(home.jokers_available) == 3
         assert home.bench, "youth home bench is empty — substitution economy is inert"
         final, _ = run_game(GameState(visitors=away, home=home),
                             ProbabilisticProvider(rng))

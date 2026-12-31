@@ -6,9 +6,7 @@ covers the *other* side of the field — a small catalogue of qualitative
 identities that hitters fall into based on their 20-95 scout grades plus
 position and handedness.
 
-The classifier is deterministic and total: every non-pitcher / non-joker
-player gets exactly one label. Pitchers and jokers return "" (they own
-their own archetype dimension elsewhere).
+Every position player gets a label. Pitchers have a separate classifier.
 
 Used in three places:
   - generation: o27v2/league.py:_make_hitter applies the label post-roll
@@ -62,15 +60,13 @@ def _g(p: dict, k: str, default: int = 50) -> int:
 def classify_position_player(p: dict) -> str:
     """Return the archetype label for a position player.
 
-    Pitchers and jokers return "" — they carry their own archetype
+    Pitchers return "" — they carry their own archetype
     dimension and must never get a hitter label written over it.
 
     Rules are evaluated in priority order; first match wins. The final
     Regular fallback guarantees totality.
     """
     if p.get("is_pitcher"):
-        return ""
-    if p.get("is_joker"):
         return ""
 
     contact     = _g(p, "contact")
@@ -263,8 +259,8 @@ ALL_ROSTER_SLOTS = (
 def classify_roster_slot(p: dict) -> str:
     """Return the deployment slot for this player.
 
-    Pitchers always land on SLOT_PITCHER. Jokers (existing flag) land on
-    SLOT_JOKER. Specialists are detected as one-tool extremes: PR
+    Pitchers always land on SLOT_PITCHER.
+    Specialists are detected as one-tool extremes: PR
     specialists are role_run AND not role_hit; PH specialists are
     role_hit with extreme power/contact AND no defensive position
     clearing its threshold.
@@ -274,8 +270,6 @@ def classify_roster_slot(p: dict) -> str:
     """
     if p.get("is_pitcher"):
         return SLOT_PITCHER
-    if p.get("is_joker"):
-        return SLOT_JOKER
 
     hit    = is_hit_capable(p)
     field  = bool(field_capable_positions(p))

@@ -160,7 +160,7 @@
           <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-muted-foreground text-xs">({{ p.country }})</span>{% endif %}</td>
           <td><span class="si-b">{{ p.team_abbrev }}</span> <span class="text-muted-foreground text-xs">{{ p.team_name }}</span></td>
           <td class="si-num">{{ p.age }}</td>
-          <td>{{ p.position }}{% if p.is_joker %} <span class="text-muted-foreground text-xs">(J)</span>{% endif %}</td>
+          <td>{{ p.position }}</td>
           <td>{{ stars(p.recruit_stars) }}</td>
         </tr>
       {% endfor %}
@@ -192,7 +192,7 @@
           <td><a href="{{ url_for('youth_player_view', player_id=p.id) }}">{{ p.name }}</a>{% if p.country %} <span class="text-muted-foreground text-xs">({{ p.country }})</span>{% endif %}</td>
           <td><span class="si-b">{{ p.team_abbrev }}</span> <span class="text-muted-foreground text-xs">{{ p.team_name }}</span></td>
           <td class="si-num">{{ p.age }}</td>
-          <td>{{ p.position }}{% if p.is_joker %} <span class="text-muted-foreground text-xs">(J)</span>{% endif %}</td>
+          <td>{{ p.position }}</td>
           <td>{{ stars(p.recruit_stars) }}</td>
           <td class="si-num">{{ p.pa }}</td>
           <td class="si-num">{{ p.ab }}</td>
