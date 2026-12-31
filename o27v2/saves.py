@@ -161,15 +161,14 @@ def _remove_db_files(save_id: str) -> None:
 
 
 def delete_save(save_id: str) -> None:
-    """Delete a save and its DB files. Refuses to delete the last remaining
-    save. If the deleted save was active, repoints to the most-recent
-    remaining save."""
+    """Delete a save and its DB files. If the deleted save was active,
+    repoints to the most-recent remaining save. Deleting the last save is
+    allowed: it leaves no active save, and the start screen takes over until
+    the player starts or loads another game."""
     reg = load_registry()
     s = _find(reg, save_id)
     if not s:
         raise KeyError(f"unknown save: {save_id}")
-    if len(reg["saves"]) <= 1:
-        raise ValueError("cannot delete the only save")
     reg["saves"] = [x for x in reg["saves"] if x["id"] != save_id]
     if reg.get("active_id") == save_id:
         remaining = sorted(reg["saves"],
@@ -177,6 +176,53 @@ def delete_save(save_id: str) -> None:
         reg["active_id"] = remaining[0]["id"] if remaining else None
     save_registry(reg)
     _remove_db_files(save_id)
+
+
+def save_summary(save_id: str) -> dict:
+    """What the start screen shows for one save: club count, the league's
+    current date, and how much of the schedule is played. Read straight from
+    the save's own file, read-only, so listing saves never touches or switches
+    the active one. Any field is None when the file is missing or unreadable."""
+    import sqlite3
+    out = {"teams": None, "date": None, "played": None, "games": None,
+           "leader": None, "size_mb": None}
+    path = db_path_for(save_id)
+    if not os.path.exists(path):
+        return out
+    try:
+        out["size_mb"] = round(os.path.getsize(path) / 1_048_576, 1)
+    except OSError:
+        pass
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2)
+    except sqlite3.Error:
+        return out
+    try:
+        def one(sql):
+            try:
+                row = conn.execute(sql).fetchone()
+                return row[0] if row else None
+            except sqlite3.Error:
+                return None
+        out["teams"] = one("SELECT COUNT(*) FROM teams")
+        out["games"] = one("SELECT COUNT(*) FROM games")
+        out["played"] = one("SELECT COUNT(*) FROM games WHERE played = 1")
+        out["date"] = (one("SELECT value FROM sim_meta WHERE key = 'sim_date'")
+                       or one("SELECT MIN(game_date) FROM games WHERE played = 0")
+                       or one("SELECT MAX(game_date) FROM games"))
+        try:
+            row = conn.execute(
+                "SELECT abbrev, name, wins, losses FROM teams "
+                "WHERE wins + losses > 0 "
+                "ORDER BY CAST(wins AS REAL) / (wins + losses) DESC, wins DESC "
+                "LIMIT 1").fetchone()
+            if row:
+                out["leader"] = f"{row[1]} ({row[2]}-{row[3]})"
+        except sqlite3.Error:
+            pass
+    finally:
+        conn.close()
+    return out
 
 
 _SAVE_FILE_RE = re.compile(r"^save_([0-9a-f]+)\.db$")

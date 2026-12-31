@@ -65,8 +65,12 @@ def test_delete_removes_files_and_repoints(env):
     saves.delete_save(b)
     assert not os.path.exists(saves.db_path_for(b))
     assert saves.get_active_id() == a
-    with pytest.raises(ValueError):
-        saves.delete_save(a)  # last remaining
+    # The last save can be deleted too (the start screen takes over): the
+    # file goes and no save is left active.
+    saves.delete_save(a)
+    assert not os.path.exists(saves.db_path_for(a))
+    assert saves.get_active_id() is None
+    assert saves.list_saves() == []
 
 
 def test_is_valid_save_db(env):

@@ -89,26 +89,17 @@ def _repo_root() -> str:
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def _bootstrap(config_id: str, log: logging.Logger) -> None:
-    """First-boot setup, mirroring the pre-server part of
-    o27v2/manage.py cmd_runserver: make sure a save slot is active, the
-    schema exists, and a league is seeded. All idempotent, so it runs on
-    every launch and does nothing after the first."""
+def _bootstrap(log: logging.Logger) -> None:
+    """Launch-time setup. The game opens on its start screen, where the
+    player continues, starts or loads a game, so nothing is created here: a
+    first launch has no saves and that is fine. When a save is already
+    loaded, bring its file up to the current schema (idempotent)."""
     from o27v2 import db, saves
-    from o27v2.league import seed_league
-    from o27v2.schedule import seed_schedule
 
-    if not os.environ.get("O27V2_DB_PATH") and not saves.load_registry()["saves"]:
-        sid = saves.new_save("Save 1", config_id, 0)
-        log.info("Created initial save slot 'Save 1' (%s)", sid)
-
-    db.init_db()
-    existing = db.fetchone("SELECT COUNT(*) as n FROM teams")
-    if not existing or existing["n"] == 0:
-        log.info("Fresh save — seeding league (%s)…", config_id)
-        seed_league(config_id=config_id)
-        seed_schedule(config_id=config_id)
-        log.info("League seeded.")
+    if os.environ.get("O27V2_DB_PATH") or saves.get_active_id():
+        db.init_db()
+    else:
+        log.info("No game loaded yet; opening on the start screen.")
 
 
 def _start_server(port: int):
@@ -175,7 +166,6 @@ def main_entry() -> int:
     parser.add_argument("--browser", action="store_true", help="use the default browser")
     parser.add_argument("--port", type=int, default=None)
     parser.add_argument("--data-dir", default=None)
-    parser.add_argument("--config", default="30teams")
     args = parser.parse_args()
 
     data_dir = args.data_dir or user_data_dir()
@@ -188,10 +178,10 @@ def main_entry() -> int:
     if root not in sys.path:
         sys.path.insert(0, root)
 
-    _bootstrap(args.config, log)
+    _bootstrap(log)
 
     port = args.port or _free_port()
-    url = f"http://127.0.0.1:{port}/"
+    url = f"http://127.0.0.1:{port}/start"
 
     server, thread = _start_server(port)
     if not _wait_until_up(url):

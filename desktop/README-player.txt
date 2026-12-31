@@ -22,9 +22,10 @@ Mac: right click (or hold Control and click) Superinnings.app and
 
   (adjust the path to wherever you put it), then open it normally.
 
-The game opens in its own window. The very first launch builds your
-league from scratch, so give it a little time. Close the window to
-quit; everything saves as you play.
+The game opens in its own window on the start screen. Pick New game,
+choose a league from the list, and press Start game. Building a league
+takes a minute or so. Next time, Continue takes you straight back in.
+Close the window to quit; everything saves as you play.
 
 WHERE YOUR SAVES LIVE
 ---------------------
@@ -32,14 +33,17 @@ WHERE YOUR SAVES LIVE
 Windows: %APPDATA%\Superinnings
 Mac:     ~/Library/Application Support/Superinnings
 
-Each league is its own save file in there, and you can run several
-leagues side by side from the Saves page in the game. Copy the folder
-to back up everything. A new version of the game picks up your old
+Each game is its own save file in there, and you can keep as many as
+you like. The start screen's Load game list is where you switch
+between them, rename one, save one out to a file to move it to another
+computer, or delete one and start over. To get back to the start
+screen while playing, click your game's name next to Super Innings at
+the top. Copy the folder to back up everything. A new version of the game picks up your old
 saves automatically. If something goes wrong, the superinnings.log
 file in that folder says what happened.
 
 HAVE FUN
 --------
 
-The dashboard that opens is your league. Sim games, watch the
+Once a game is loaded, Home is your league. Sim games, watch the
 standings, read the box scores. Everything is clicks from there.

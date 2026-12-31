@@ -6,6 +6,8 @@
   Keep multiple leagues side by side. The <strong>active</strong> league is the
   one shown everywhere else on the site. Creating a new league no longer wipes
   the others — switch between them here, or export one as a backup file.
+  The <a href="{{ url_for('start_screen') }}">main menu</a> does the same and
+  is where a new game starts.
 </p>
 
 <div class="si-block mb-6">
@@ -45,8 +47,7 @@
           <form method="post" action="{{ url_for('saves_delete', save_id=s.id) }}" class="inline"
                 onsubmit="return confirm('Delete “{{ s.name }}” permanently? This cannot be undone.')">
             <input type="hidden" name="confirm" value="1">
-            <button class="btn" data-variant="outline" data-size="sm" type="submit"
-                    {% if saves|length <= 1 %}disabled title="Can't delete the only league"{% endif %}>Delete</button>
+            <button class="btn" data-variant="outline" data-size="sm" type="submit">Delete</button>
           </form>
           <form id="rename-{{ s.id }}" method="post" action="{{ url_for('saves_rename', save_id=s.id) }}"
                 class="hidden mt-1">

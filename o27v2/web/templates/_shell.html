@@ -39,6 +39,10 @@
 {% set chev %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>{% endset %}
 
 {% macro more_items() %}
+  <div role="group" aria-label="Game">
+    <div role="heading">Game</div>
+    <a role="menuitem" href="{{ url_for('start_screen') }}">Main menu</a>
+  </div>
   {% for group in ('Competitions', 'League', 'History', 'Settings', 'Help') %}
   <div role="group" aria-label="{{ group }}">
     <div role="heading">{{ group }}</div>
@@ -52,6 +56,9 @@
 
 <header class="si-top">
   <a class="si-wm" href="{{ url_for('index') }}">Super Innings</a>
+  {# The loaded game's name, and the way back to the start screen (continue,
+     new game, load, delete). #}
+  <a class="si-save" href="{{ url_for('start_screen') }}" title="Main menu: start, load, save or delete a game">{{ sim.save_name or 'Main menu' }}</a>
   <nav class="si-nav" aria-label="Main">
     {% for label, endpoint in PRIMARY %}
     <a href="{{ url_for(endpoint) }}"{% if section == label %} class="on" aria-current="page"{% endif %}>{{ label }}</a>
