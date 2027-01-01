@@ -5,7 +5,10 @@ All persistence lives in o27v2/o27v2.db (relative to workspace root).
 Functions return plain dicts / lists so callers never deal with cursors.
 """
 from __future__ import annotations
+from contextlib import contextmanager
+from contextvars import ContextVar
 import os
+import tempfile
 import sqlite3
 import time
 from typing import Any
@@ -45,6 +48,32 @@ _DB_PATH = _ENV_DB_PATH or _DEFAULT_DB_PATH
 _DB_PATH_OVERRIDDEN = _ENV_DB_PATH is not None
 
 
+_staged_db = ContextVar("staged_db", default=None)
+
+
+@contextmanager
+def staged_save():
+    """Run a multi-commit offseason on a private SQLite snapshot.
+
+    Separate requests keep reading the live save. SQLite's backup API
+    includes WAL data and commits the replacement in one transaction.
+    """
+    path = _resolve_path()
+    with tempfile.TemporaryDirectory(prefix="o27-season-") as folder, get_conn() as live:
+        version = live.execute("PRAGMA data_version").fetchone()[0]
+        copy_path = os.path.join(folder, "season.db")
+        with sqlite3.connect(copy_path, factory=_ManagedConnection) as staged:
+            live.backup(staged)
+            token = _staged_db.set(copy_path)
+            try:
+                yield
+            finally:
+                _staged_db.reset(token)
+            if path != _resolve_path() or live.execute("PRAGMA data_version").fetchone()[0] != version:
+                raise RuntimeError("The active save changed during the offseason. Reload and try again.")
+            staged.backup(live)
+
+
 def _resolve_path() -> str:
     """Path of the SQLite file every connection should open.
 
@@ -53,6 +82,8 @@ def _resolve_path() -> str:
     suite relies on. With no override, resolve the active save's file; if no
     save is active yet (fresh box, pre-migration) fall back to the default.
     """
+    if _staged_db.get() is not None:
+        return _staged_db.get()
     if _DB_PATH_OVERRIDDEN or _DB_PATH != _DEFAULT_DB_PATH:
         return _DB_PATH
     try:

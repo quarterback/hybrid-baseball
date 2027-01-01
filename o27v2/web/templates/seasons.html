@@ -120,8 +120,13 @@
       <td class="si-num text-muted-foreground">{{ s.rng_seed if s.rng_seed is not none else '—' }}</td>
       <td class="si-num">{{ s.team_count or '—' }}</td>
       <td class="si-num">{{ s.games_played or 0 }}</td>
+      {% if not s.champion_abbrev and s.title_count %}
+      <td><a href="{{ url_for('season_detail', season_id=s.id) }}">{{ s.title_count }} league champions</a></td>
+      <td class="si-num">—</td>
+      {% else %}
       <td><span class="si-b">{{ s.champion_abbrev or '—' }}</span> {{ s.champion_team_name or '' }}</td>
       <td class="si-num">{{ s.champion_w }}-{{ s.champion_l }}</td>
+      {% endif %}
       <td class="si-num">
         {% if s.invariant_fail and s.invariant_fail > 0 %}
           <span class="si-loss">{{ s.invariant_pass }} pass / {{ s.invariant_fail }} FAIL</span>
@@ -141,7 +146,7 @@
   </table>
   {% else %}
   <div class="p-6 text-center text-muted-foreground">
-    No archived seasons yet. Use <strong>⟲ New Season</strong> on the dashboard to archive the current state, or run a <strong>Multi-Season Test</strong> to populate history.
+    No archived seasons yet. Choose <strong>Advance to Next Season</strong> when the season ends to save its results here.
   </div>
   {% endif %}
 </div>

@@ -259,3 +259,45 @@ def apply_promotion_relegation(
         "summary":       summary,
         "dry_run":       dry_run,
     }
+
+
+def previous_moves(config: dict) -> dict | None:
+    """Recover a manual draw, including saves from before we recorded it."""
+    import json
+    from collections import Counter
+    from o27v2 import db
+
+    saved = db.fetchone("SELECT value FROM sim_meta WHERE key='season_promotions'")
+    if saved:
+        return json.loads(saved["value"])
+
+    # On the 56-team ladder, four meetings identify the original tier.
+    # Even after four clubs move, at least ten of the fourteen still agree.
+    if config.get("id") != "56teams_tiered":
+        return None
+    teams = {t["id"]: t for t in db.fetchall("SELECT id,name,abbrev,league FROM teams")}
+    peers = defaultdict(list)
+    for row in db.fetchall("""
+            SELECT MIN(home_team_id,away_team_id) a, MAX(home_team_id,away_team_id) b
+            FROM games WHERE COALESCE(is_playoff,0)=0 GROUP BY a,b HAVING COUNT(*)=4"""):
+        peers[row["a"]].append(row["b"])
+        peers[row["b"]].append(row["a"])
+    tiers = config["tier_order"]
+    moves = []
+    for tid, team in teams.items():
+        if len(peers[tid]) != 13:
+            return None
+        counts = Counter(teams[t]["league"] for t in [tid, *peers[tid]])
+        original, n = counts.most_common(1)[0]
+        current = team["league"]
+        if n < 10 or original not in tiers or current not in tiers:
+            return None
+        if original != current:
+            moves.append({"team_id": tid, "name": team["name"], "abbrev": team["abbrev"],
+                          "from": original, "to": current,
+                          "reason": "promotion" if tiers.index(original) > tiers.index(current)
+                          else "relegation"})
+    if moves:
+        return {"tier_order": tiers, "moves": moves, "playoff_logs": {},
+                "summary": [], "dry_run": False}
+    return None
