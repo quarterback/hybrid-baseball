@@ -58,9 +58,9 @@ def backfill_junk_names(*, rng_seed: int = 0) -> dict:
 
     Returns counts + a small sample of (old, new) pairs for the UI.
     """
-    from o27v2.league import make_name_picker
+    from o27v2.league import make_name_picker, league_gender
     rng = random.Random((rng_seed or 0) ^ 0xBACFFE17)
-    picker = make_name_picker(rng, gender="mixed",
+    picker = make_name_picker(rng, gender=league_gender("mixed"),
                               region_weights={"us": 1.0})
 
     sample_pro: list[dict] = []

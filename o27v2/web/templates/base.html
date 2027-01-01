@@ -119,6 +119,96 @@
   </div>
 </div>
 <script>window.SI_ART = {{ sim_art | tojson }}; window.SI_ART_BASE = {{ url_for('static', filename='si/start/') | tojson }};</script>
+<script>
+// The waiting screen. Whenever the game is put to work (a form is sent, or a
+// button asks the server to do something), and it has not answered in a
+// moment, the whole window shows a ballpark picture and says what is
+// happening, until the answer is on screen. Before this only the Sim buttons
+// had it: building a league or running the auction left the old page sitting
+// there with no sign of life. The Sim buttons keep their own dated bar; this
+// stays out of their way (window.__siSim).
+(function () {
+  var stage = document.getElementById('sim-stage');
+  if (!stage) return;
+  var title = document.getElementById('sim-stage-title'), sub = document.getElementById('sim-stage-sub');
+  var layers = [document.getElementById('sim-stage-a'), document.getElementById('sim-stage-b')];
+  var art = (window.SI_ART || []).slice().sort(function () { return Math.random() - 0.5; });
+  var LABELS = [
+    [/\/new-league|\/universe/, 'Building the league'],
+    [/\/api\/auction\/run/, 'Running the auction'],
+    [/\/api\/auction\/full-cycle/, 'Running the off-season'],
+    [/\/api\/roster\/cut/, 'Cutting rosters down'],
+    [/\/api\/trades\/reconcile/, 'Working through the trades'],
+    [/\/api\/names\/backfill/, 'Naming players'],
+    [/\/api\/season\/reset|reseed/, 'Rebuilding the league'],
+    [/\/api\/season\/advance|\/playoffs/, 'Moving the season on'],
+    [/\/api\/sim\//, 'Simulating'],
+    [/\/saves\//, 'Opening the game'],
+    [/\/college/, 'Working on the college game'],
+    [/draft/, 'Running the draft']
+  ];
+  function labelFor(url) {
+    for (var i = 0; i < LABELS.length; i++) if (LABELS[i][0].test(url || '')) return LABELS[i][1];
+    return 'Working';
+  }
+  var timer = null, swap = null, shown = false, at = 0, front = 0, last = '', lastHidden = 0, pending = 0;
+  function picture() {
+    if (!art.length) return;
+    var url = window.SI_ART_BASE + art[at++ % art.length] + '.webp', img = new Image();
+    img.onload = function () {
+      front = 1 - front;
+      layers[front].style.backgroundImage = 'url("' + url + '")';
+      layers[front].classList.add('on'); layers[1 - front].classList.remove('on');
+    };
+    img.src = url;
+  }
+  function showNow(label) {
+    if (window.__siSim || shown) return;
+    shown = true; last = label || 'Working';
+    title.textContent = last; sub.textContent = 'One moment.';
+    stage.classList.add('wait'); stage.hidden = false;
+    picture(); swap = setInterval(picture, 7000);
+  }
+  function show(label, delay) {
+    if (window.__siSim || shown || timer) return;
+    timer = setTimeout(function () { timer = null; showNow(label); }, delay);
+  }
+  function hide() {
+    clearTimeout(timer); timer = null;
+    if (!shown) return;
+    clearInterval(swap); shown = false; lastHidden = Date.now();
+    stage.hidden = true; stage.classList.remove('wait');
+  }
+  // A form that is sent. The page it leads to replaces this one.
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (e.defaultPrevented || !f || (f.getAttribute('method') || '').toLowerCase() !== 'post') return;
+    if (f.hasAttribute('data-no-wait')) return;
+    show(f.getAttribute('data-wait') || labelFor(f.getAttribute('action') || ''), 350);
+  });
+  // A button that asks the server for something and waits for the answer.
+  var realFetch = window.fetch;
+  window.fetch = function (input, init) {
+    var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+    var url = typeof input === 'string' ? input : ((input && input.url) || '');
+    if (method === 'GET' || window.__siSim || /sportsbook|\/fantasy\/|\/transfer/.test(url)) return realFetch.apply(this, arguments);
+    pending++; show(labelFor(url), 700);
+    function done() {
+      pending = Math.max(0, pending - 1);
+      if (!pending) setTimeout(function () { if (!pending) hide(); }, 300);
+    }
+    return realFetch.apply(this, arguments).then(function (r) { done(); return r; }, function (err) { done(); throw err; });
+  };
+  // Most of those buttons load the page again once the answer is in. Keep the
+  // screen up across that, so the old page does not flash back.
+  window.addEventListener('beforeunload', function () {
+    if (!shown && !window.__siSim && Date.now() - lastHidden < 1500) showNow(last);
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) hide(); });
+  // A way out, in case a form answers with a file and the page never changes.
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && shown) hide(); });
+})();
+</script>
 <script>window.O27_RATES = {{ currency_rates | tojson }};</script>
 <script>
 /* -- Money toggle — per-value currency display. Click the small pill
@@ -256,6 +346,7 @@
     lastSwap = Date.now();
   }
   function stageStart(kind) {
+    window.__siSim = true;
     if (!stage || !art.length) return;
     new Image().src = artUrl(artAt);
     stageTimer = setTimeout(function () {
@@ -273,6 +364,7 @@
     if (Date.now() - lastSwap > 6000) nextPicture();
   }
   function stageStop() {
+    window.__siSim = false;
     clearTimeout(stageTimer);
     if (stage) stage.hidden = true;
   }

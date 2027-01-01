@@ -9887,7 +9887,14 @@ def new_league_get():
                            park_options=_universe_park_options())
 
 
-def _create_and_seed_save(save_name, meta_cfg_id, rng_seed, *, config_id, config):
+def _form_gender():
+    """Men, women or mixed, as asked for on a new game form. None when the
+    form did not say."""
+    g = (request.form.get("gender") or "").strip().lower()
+    return g if g in ("male", "female", "mixed") else None
+
+
+def _create_and_seed_save(save_name, meta_cfg_id, rng_seed, *, config_id, config, gender=None):
     """Register a new save and seed its league + schedule, rolling back on any
     failure.
 
@@ -9910,6 +9917,11 @@ def _create_and_seed_save(save_name, meta_cfg_id, rng_seed, *, config_id, config
     new_id = _saves.new_save(save_name, meta_cfg_id, rng_seed)
     try:
         db.init_db()
+        # Before seeding, so the seeder names every player to match. A
+        # ready-made setup is loaded by id and knows nothing of the form,
+        # which is how a league asked for with women's names came out male.
+        from o27v2.league import set_league_gender
+        set_league_gender(gender)
         seed_league(rng_seed=rng_seed, config_id=config_id, config=config)
         seed_schedule(rng_seed=rng_seed, config_id=config_id, config=config)
         set_active_league_meta(rng_seed, meta_cfg_id)
@@ -10009,7 +10021,7 @@ def new_league_post():
     ok, err = _create_and_seed_save(
         league_name, meta_cfg_id, rng_seed,
         config_id=(meta_cfg_id if custom_cfg is None else "custom"),
-        config=custom_cfg,
+        config=custom_cfg, gender=_form_gender(),
     )
     if not ok:
         flash(f"Could not create the league: {err}", "error")
@@ -10058,9 +10070,13 @@ def new_league_post():
                 if report.get("ok") is False:
                     flash(f"Pre-season auction skipped: {report.get('reason', 'unknown')}", "warning")
                 else:
-                    sold = sum(1 for r in (report.get("results") or []) if r.get("winner_team_id"))
+                    # The report carries n_sold and the lot log. This line used
+                    # to read a "results" key that was never there, so it said
+                    # "0 players sold across 0 lots" after every auction.
+                    sold = int(report.get("n_sold") or 0)
+                    lots = len(report.get("log") or [])
                     flash(f"Pre-season auction complete: {sold} players sold across "
-                          f"{len(report.get('results') or [])} lots.", "info")
+                          f"{lots} lots.", "info")
             except Exception as e:
                 app.logger.exception("pre-season auction failed: %s", e)
                 flash(f"Pre-season auction failed: {e}", "error")
@@ -10811,6 +10827,8 @@ def start_new_game():
         new_id = _saves.new_save(name, config_id, rng_seed)
         try:
             db.init_db()
+            from o27v2.league import set_league_gender
+            set_league_gender(_form_gender())
             started, msg = start_history(history, base_seed=rng_seed,
                                          config_id=config_id, detail="lite")
         except Exception as e:
@@ -10828,7 +10846,7 @@ def start_new_game():
         return redirect(url_for("seasons_index"))
 
     ok, err = _create_and_seed_save(name, config_id, rng_seed,
-                                    config_id=config_id, config=None)
+                                    config_id=config_id, config=None, gender=_form_gender())
     if not ok:
         flash(f"Could not start the game: {err}", "error")
         return back
@@ -11336,8 +11354,13 @@ def api_season_reset():
 
     # Now drop + reseed for the new season, and record the new meta so the
     # *next* archive will be attributed correctly.
+    # The wipe takes the save's player gender with it; put it back so a
+    # rebuilt league keeps the names it was started with.
+    from o27v2.league import league_gender as _lg, set_league_gender as _slg
+    _kept_gender = _lg(default=None)
     db.drop_all()
     db.init_db()
+    _slg(_kept_gender)
     seed_league(rng_seed=new_rng_seed, config_id=new_config_id)
     seed_schedule(config_id=new_config_id, rng_seed=new_rng_seed)
     set_active_league_meta(new_rng_seed, new_config_id)
@@ -11394,8 +11417,13 @@ def api_reseed_with_style():
         style_label = "current working tuning"
 
     # 2. Rebuild the DB (this drops sim_meta — the style is now gone from disk).
+    # The wipe takes the save's player gender with it; put it back so a
+    # rebuilt league keeps the names it was started with.
+    from o27v2.league import league_gender as _lg, set_league_gender as _slg
+    _kept_gender = _lg(default=None)
     db.drop_all()
     db.init_db()
+    _slg(_kept_gender)
 
     # 3. Re-store + force-apply the style before any player is generated.
     engine_config.save_overrides(bundle)
