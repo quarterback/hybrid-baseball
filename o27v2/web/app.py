@@ -18,6 +18,7 @@ Routes:
 """
 from __future__ import annotations
 import functools
+import json
 import math
 import os
 import sys
@@ -374,11 +375,14 @@ def inject_sim_state():
         save_name = active["name"] if active else None
     except Exception:
         save_name = None
+    from o27v2.playoffs import can_advance_season
+    complete = is_season_complete()
     return {"sim": {
+        "can_advance": complete and can_advance_season(),
         "current_date":   get_current_sim_date(),
         "all_star_date":  get_all_star_date(),
         "last_date":      get_last_scheduled_date(),
-        "season_complete": is_season_complete(),
+        "season_complete": complete,
         "save_name":      save_name,
     }}
 
@@ -9925,6 +9929,9 @@ def _create_and_seed_save(save_name, meta_cfg_id, rng_seed, *, config_id, config
         seed_league(rng_seed=rng_seed, config_id=config_id, config=config)
         seed_schedule(rng_seed=rng_seed, config_id=config_id, config=config)
         set_active_league_meta(rng_seed, meta_cfg_id)
+        if config is not None:
+            db.execute("INSERT OR REPLACE INTO sim_meta (key,value) VALUES ('schedule_config',?)",
+                       (json.dumps(config),))
         return True, None
     except Exception as e:
         app.logger.exception("league seed failed for save %s: %s", new_id, e)
@@ -11067,6 +11074,26 @@ def api_history_presim_status():
     return jsonify(history_status())
 
 
+def _next_schedule_config(cfg, cfg_id):
+    first = db.fetchone("SELECT MIN(game_date) AS start, COUNT(*) AS n FROM games "
+                        "WHERE COALESCE(is_playoff, 0) = 0")
+    start = _dt.date.fromisoformat(first["start"])
+    if cfg is None:
+        saved = db.fetchone("SELECT value FROM sim_meta WHERE key = 'schedule_config'")
+        if saved:
+            cfg = json.loads(saved["value"])
+        elif cfg_id == "custom":
+            # Older custom saves kept the calendar and game count only.
+            count = db.fetchone("SELECT COUNT(*) AS n FROM teams")["n"]
+            end = db.fetchone("SELECT MAX(game_date) AS d FROM games WHERE is_playoff=0")
+            cfg = dict(games_per_team=first["n"] * 2 // count,
+                       season_days=(_dt.date.fromisoformat(end["d"]) - start).days + 1,
+                       season_start_month=start.month, season_start_day=start.day)
+        else:
+            raise ValueError("The saved league configuration is missing.")
+    return dict(cfg, season_year=start.year + 1)
+
+
 @app.route("/api/season/promote-relegate", methods=["POST"])
 def api_season_promote_relegate():
     """Run the tiered-config promotion/relegation pass.
@@ -11095,9 +11122,21 @@ def api_season_promote_relegate():
     rng_seed = int(data.get("rng_seed") or 0)
 
     try:
-        report = promotion.apply_promotion_relegation(
-            cfg, rng_seed=rng_seed, dry_run=dry_run,
-        )
+        if dry_run:
+            report = promotion.previous_moves(cfg) or promotion.apply_promotion_relegation(
+                cfg, rng_seed=rng_seed, dry_run=True)
+        else:
+            from o27v2.playoffs import can_advance_season
+            from o27v2.sim import _SIM_LOCK
+            with _SIM_LOCK:
+                if not can_advance_season():
+                    return jsonify(ok=False, error="Finish the season first."), 400
+                report = promotion.previous_moves(cfg)
+                if report is None:
+                    with db.staged_save():
+                        report = promotion.apply_promotion_relegation(cfg, rng_seed=rng_seed)
+                        db.execute("INSERT INTO sim_meta (key,value) VALUES ('season_promotions',?)",
+                                   (json.dumps(report),))
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
     return jsonify({"ok": True, "report": report})
@@ -11162,25 +11201,29 @@ def api_season_advance():
     show "your org climbed from 64 to 71 after the championship run")
     and per-team development counts.
     """
-    from o27v2.season_archive import (multi_season_status,
-                                       archive_current_season,
-                                       set_active_league_meta)
+    from o27v2.sim import _SIM_LOCK
+    from o27v2.season_archive import multi_season_status, history_status
+    from o27v2.playoffs import can_advance_season, champion
+
+    with _SIM_LOCK:
+        if multi_season_status().get("running") or history_status().get("running"):
+            return jsonify(ok=False, error="A season simulation is running."), 409
+        if not can_advance_season():
+            return jsonify(ok=False, error="Finish the season and all required finals first."), 400
+        data = request.get_json(silent=True) or {}
+        try:
+            with db.staged_save():
+                response = _advance_completed_season(champion(), data.get("rng_seed"))
+            return response
+        except Exception as exc:
+            app.logger.exception("Offseason failed")
+            return jsonify(ok=False, error=f"Season unchanged. {exc}"), 500
+
+
+def _advance_completed_season(ch, rng_seed):
+    from o27v2.season_archive import archive_current_season, set_active_league_meta
     from o27v2.development import run_offseason
     from o27v2.schedule import seed_schedule
-    from o27v2.playoffs import champion as _champion, playoffs_initiated
-
-    status = multi_season_status()
-    if status.get("running"):
-        return jsonify({"ok": False, "error": "multi-season runner is active"}), 409
-
-    # Allow advance only after playoffs have crowned a champion.
-    ch = _champion()
-    if ch is None:
-        return jsonify({"ok": False,
-                        "error": "no champion yet — finish the playoffs first"}), 400
-
-    data = request.get_json(silent=True) or {}
-    rng_seed = data.get("rng_seed")
 
     # Read the current season number off sim_meta; bump it.
     cur_row = db.fetchone(
@@ -11188,13 +11231,21 @@ def api_season_advance():
     season_no = int((cur_row or {}).get("value") or 1)
     next_season = season_no + 1
 
-    # Optionally archive the just-completed season.
-    archived_id = None
-    try:
-        archived_id = archive_current_season(run_invariants=False)
-    except Exception:
-        pass
+    from o27v2 import promotion
+    cfg_active = _active_config()
+    tiered = cfg_active and cfg_active.get("schedule_mode") == "tiered"
+    pr_report = promotion.previous_moves(cfg_active) if tiered else None
 
+    # A manual draw already put teams in next year's tiers. Archive this
+    # year's standings and titles under the tiers they actually played in.
+    if pr_report:
+        db.executemany("UPDATE teams SET league=?,division=? WHERE id=?",
+                       [(m["from"], m["from"], m["team_id"]) for m in pr_report["moves"]])
+    archived_id = archive_current_season(run_invariants=False)
+    if archived_id is None:
+        raise RuntimeError("Could not archive the completed season.")
+
+    db.execute("DELETE FROM transactions")  # keep the upcoming auction's signings
     # Run the off-season development + org-strength roll.
     summary = run_offseason(season=season_no, rng_seed=rng_seed or season_no * 17, realign=False)
 
@@ -11239,63 +11290,38 @@ def api_season_advance():
     # run while the just-completed season's W-L is still there.
     # Auction (also tiered-only) runs immediately AFTER promotion/relegation
     # so the auction pool is sized against the final tier slots.
-    pr_report = None
     auction_report = None
-    cfg_active = _active_config()
-    if cfg_active and cfg_active.get("schedule_mode") == "tiered":
-        from o27v2 import promotion
-        try:
+    if tiered:
+        if pr_report:
+            db.executemany("UPDATE teams SET league=?,division=? WHERE id=?",
+                           [(m["to"], m["to"], m["team_id"]) for m in pr_report["moves"]])
+        else:
             pr_report = promotion.apply_promotion_relegation(
-                cfg_active, rng_seed=(rng_seed or season_no * 17),
-                dry_run=False,
-            )
-        except Exception:
-            pr_report = None
+                cfg_active, rng_seed=rng_seed or season_no * 17)
         if (cfg_active.get("auction") or {}).get("enabled", True):
             from o27v2 import auction as _auction
-            try:
-                auction_report = _auction.apply_auction(
-                    cfg_active,
-                    rng_seed=(rng_seed or season_no * 17),
-                    season=season_no,
-                )
-            except Exception:
-                auction_report = None
+            auction_report = _auction.apply_auction(
+                cfg_active, rng_seed=(rng_seed or season_no * 17), season=next_season,
+            )
 
     # Solve once, with the final rosters after graduation and the auction.
     from o27v2.positions import realign_rosters
     summary["position_moves"] = realign_rosters()
 
-    # Reset W-L and wipe per-game tables; the league + roster stay.
+    # Changing the seed lets seed_schedule clear every game child table
+    # before deleting games. Playoff series are parents of games, so go last.
+    from o27v2.season_archive import get_active_league_meta
+    last_seed, cfg_id = get_active_league_meta()
+    new_seed = (last_seed if last_seed is not None else 42) + 1
+    cfg = _next_schedule_config(cfg_active, cfg_id)
+    if not seed_schedule(rng_seed=new_seed, config_id=cfg_id, config=cfg):
+        raise RuntimeError("The new schedule is empty.")
     db.execute("UPDATE teams SET wins = 0, losses = 0")
-    db.execute("DELETE FROM game_pa_log")
-    db.execute("DELETE FROM game_pitcher_stats")
-    db.execute("DELETE FROM game_batter_stats")
-    db.execute("DELETE FROM team_phase_outs")
-    db.execute("DELETE FROM games")
-    db.execute("DELETE FROM playoff_series")
-    db.execute("DELETE FROM season_awards")
-    db.execute("DELETE FROM transactions")
-    db.execute("DELETE FROM sim_meta WHERE key IN ('sim_date', 'last_match_day')")
-
-    # Bump season counter.
-    db.execute(
-        "INSERT OR REPLACE INTO sim_meta (key, value) VALUES ('season_number', ?)",
-        (str(next_season),),
-    )
-
-    # Re-seed the schedule for the new year. Re-use whatever config was
-    # last used; bump season_year forward so the calendar lands in a
-    # new year.
-    cfg_row = db.fetchone("SELECT value FROM sim_meta WHERE key = 'league_config'")
-    cfg_id  = (cfg_row or {}).get("value") or "30teams"
-    seed_row = db.fetchone("SELECT value FROM sim_meta WHERE key = 'league_seed'")
-    last_seed = int((seed_row or {}).get("value") or 42)
-    new_seed = last_seed + 1   # rotate per season so weather / sim differ
-
-    # Bump the season year on the config (only matters when a custom cfg
-    # was supplied; presets rebuild from disk and roll their own year).
-    seed_schedule(rng_seed=new_seed, config_id=cfg_id)
+    for table in ("playoff_series", "season_awards", "award_ballots"):
+        db.execute(f"DELETE FROM {table}")
+    db.execute("DELETE FROM sim_meta WHERE key IN ('last_match_day', 'season_promotions')")
+    db.execute("INSERT OR REPLACE INTO sim_meta (key, value) VALUES ('season_number', ?)",
+               (str(next_season),))
     set_active_league_meta(new_seed, cfg_id)
 
     return jsonify({
@@ -11446,7 +11472,9 @@ def api_reseed_with_style():
 def seasons_index():
     from o27v2.season_archive import compute_live_season
     rows = db.fetchall(
-        "SELECT * FROM seasons ORDER BY season_number DESC"
+        """SELECT s.*, (SELECT COUNT(*) FROM season_team_honors h
+                         WHERE h.season_id=s.id AND h.league_champion=1) AS title_count
+           FROM seasons s ORDER BY season_number DESC"""
     )
     live = compute_live_season()
     return _serve("seasons.html", seasons=rows, live=live,
@@ -11508,16 +11536,20 @@ def season_detail(season_id: int):
         "k":    _top(pit_by_cat, "k"),
     }
 
-    # Per-league champions (soccer model): for configs that run no
-    # postseason, each league's table winner is its champion. Computed
-    # from the standings snapshot — top team per league by win pct.
-    # Left empty for bracket configs, where the single playoff champion
-    # (season.champion_*) is the meaningful headline.
-    league_champions: list[dict] = []
+    # Prefer saved winners. A preset can have per-save playoff overrides.
+    league_champions = []
+    if not season["champion_abbrev"]:
+        league_champions = db.fetchall(
+            """SELECT s.* FROM season_team_honors h
+               JOIN season_standings s ON h.season_id=s.season_id AND h.team_abbrev=s.team_abbrev
+               WHERE h.season_id=? AND h.league_champion=1 ORDER BY h.league""",
+            (season_id,),
+        )
+    # Older table-winner saves have no league honors.
     try:
         from o27v2.league import get_config
         cfg = get_config(season["config_id"]) if season["config_id"] else {}
-        if (cfg.get("postseason") or "").lower() == "none":
+        if not league_champions and (cfg.get("postseason") or "").lower() == "none":
             best: dict[str, dict] = {}
             for r in standings:
                 lg = r["league"] or "—"
@@ -11532,8 +11564,8 @@ def season_detail(season_id: int):
                         "_pct": pct,
                     }
             league_champions = [best[k] for k in sorted(best)]
-    except Exception:
-        league_champions = []
+    except ValueError:
+        pass  # Custom leagues have no preset file.
 
     # Phase E AAR: archived transactions + auction ledger. Both queries
     # return [] for legacy seasons that pre-date the snapshot wiring,

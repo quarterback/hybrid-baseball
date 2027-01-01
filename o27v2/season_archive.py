@@ -428,6 +428,8 @@ def _snapshot_auction_results(season_id: int) -> None:
     Player position + winner abbrev denormalised so the row survives
     roster wipes.
     """
+    if not db.fetchone("SELECT 1 FROM sqlite_master WHERE type='table' AND name='auction_results'"):
+        return  # A save that has never held an auction has no ledger yet.
     rows = db.fetchall(
         """SELECT ar.lot_order, ar.player_id, p.name AS player_name,
                   p.position AS player_position, ar.player_overall,
@@ -439,6 +441,8 @@ def _snapshot_auction_results(season_id: int) -> None:
              LEFT JOIN players p  ON p.id  = ar.player_id
              LEFT JOIN teams   tm ON tm.id = ar.winner_team_id
              LEFT JOIN teams   tt ON tt.id = ar.traded_to_team_id
+            WHERE ar.season = COALESCE(
+                (SELECT CAST(value AS INTEGER) FROM sim_meta WHERE key='season_number'), 1)
             ORDER BY ar.lot_order"""
     )
     if not rows:
@@ -677,6 +681,7 @@ def _snapshot_team_honors(season_id: int, season_number: int,
     champ_id = None
     try:
         from o27v2 import playoffs as _po
+        pennant_ids.update(tc["winner_team_id"] for tc in _po.table_winner_champions())
         won = _po.champion()
         if won and won.get("winner_team_id"):
             champ_id = won["winner_team_id"]
@@ -809,19 +814,13 @@ def archive_current_season(
     )
     team_count = len(teams)
 
-    # Champion: the postseason winner when a bracket was played (World Series
-    # winner, or the lone league's champion). Fall back to the best
-    # regular-season team only for the soccer model (postseason disabled) or
-    # when no champion has been crowned yet — the table winner is the title.
-    champ = teams[0] if teams else None
-    try:
-        from o27v2 import playoffs as _po
-        won = _po.champion()
-        if won and won.get("winner_team_id"):
-            by_id = {t["id"]: t for t in teams}
-            champ = by_id.get(won["winner_team_id"], champ)
-    except Exception:
-        pass
+    # The archive has one overall title slot. Independent league winners
+    # belong in team honors, never promote one by comparing their records.
+    from o27v2 import playoffs as _po
+    won = _po.champion()
+    champ = next((t for t in teams if won and t["id"] == won["winner_team_id"]), None)
+    if champ is None and len(_po.table_winner_champions()) == 1:
+        champ = teams[0] if teams else None
 
     last = db.fetchone("SELECT MAX(season_number) AS n FROM seasons")
     season_number = ((last and last["n"]) or 0) + 1

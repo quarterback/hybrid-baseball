@@ -492,6 +492,25 @@ def postseason_disabled() -> bool:
     return (cfg.get("postseason") or "").lower() == "none"
 
 
+def can_advance_season() -> bool:
+    """A finished season can have multiple champions or no bracket at all."""
+    if not db.fetchone("SELECT 1 FROM games WHERE COALESCE(is_playoff, 0) = 0 LIMIT 1"):
+        return False
+    if db.fetchone("SELECT 1 FROM games WHERE played = 0 LIMIT 1") or playoffs_active():
+        return False
+    if postseason_disabled():
+        return bool(table_winner_champions())
+
+    # Count only leagues that can field a bracket. One finished league must
+    # never unlock a save still waiting for another final or the World Series.
+    expected = {row["league"] for row in db.fetchall(
+        "SELECT league FROM teams GROUP BY league HAVING COUNT(*) >= 2")}
+    winners = {row["league"] for row in league_champions()}
+    if not expected or winners != expected:
+        return False
+    return not playoff_settings()["world_series"] or champion() is not None
+
+
 def table_winner_champions() -> list[dict]:
     """Soccer model: each league's regular-season table winner is its champion.
 
@@ -510,7 +529,7 @@ def table_winner_champions() -> list[dict]:
         pct = w / max(1, w + l)
         cur = best.get(lg)
         if cur is None or pct > cur["_pct"] or (pct == cur["_pct"] and w > cur["wins"]):
-            best[lg] = {"league": lg, "name": t["name"], "abbrev": t["abbrev"],
+            best[lg] = {"league": lg, "winner_team_id": t["id"], "name": t["name"], "abbrev": t["abbrev"],
                         "wins": w, "losses": l, "_pct": pct}
     return [best[k] for k in sorted(best)]
 

@@ -84,6 +84,28 @@
   {% endif %}
     <a class="btn" data-variant="outline" href="/fantasy/">CapSpace</a>
     <span class="si-date" id="sim-date-badge" data-date="{{ sim.current_date or '' }}">{% if sim.season_complete %}Season complete{% else %}{{ sim.current_date | longdate }}{% endif %}</span>
+    {% if sim.can_advance %}
+    <button class="btn" data-variant="primary" type="button" id="advance-season-btn">Advance to Next Season</button>
+    <script>
+      document.getElementById('advance-season-btn').addEventListener('click', async function () {
+        if (!confirm('Archive this season and start the next? Players will age and develop. The game will process any promotion, relegation and offseason auction, then create a new schedule.')) return;
+        this.disabled = true;
+        this.textContent = 'Starting next season…';
+        try {
+          const response = await fetch('{{ url_for("api_season_advance") }}', {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'
+          });
+          const result = await response.json();
+          if (!result.ok) throw new Error(result.error || 'Could not advance the season.');
+          window.location.assign('{{ url_for("index") }}');
+        } catch (error) {
+          alert(error.message);
+          this.disabled = false;
+          this.textContent = 'Advance to Next Season';
+        }
+      });
+    </script>
+    {% else %}
     <div class="button-group" id="sim-controls">
       <button type="button" class="btn" data-variant="primary" data-sim="today"{% if sim.season_complete %} disabled{% endif %}>Sim day</button>
       <div class="dropdown-menu" id="sim-menu">
@@ -98,6 +120,7 @@
         </div>
       </div>
     </div>
+    {% endif %}
   </div>
 </header>
 
