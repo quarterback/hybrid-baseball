@@ -3045,6 +3045,33 @@ def compute_org_strength(players: list[dict]) -> int:
     return max(20, min(95, round(grade)))
 
 
+_GENDERS = ("male", "female", "mixed")
+
+
+def league_gender(default: str | None = "male") -> str | None:
+    """Whose first names this save's players carry: male, female or mixed.
+    Kept with the save, so players made later (youth, renamed players)
+    match the league they join. `default` for a save from before this was
+    recorded."""
+    try:
+        from o27v2 import db as _db
+        row = _db.fetchone("SELECT value FROM sim_meta WHERE key = 'league_gender'")
+    except Exception:
+        return default
+    g = str((row or {}).get("value") or "").strip().lower()
+    return g if g in _GENDERS else default
+
+
+def set_league_gender(gender: str | None) -> None:
+    """Record the save's player gender. Called by a new game form before
+    the league is seeded, and by the seeder with what it settled on."""
+    g = str(gender or "").strip().lower()
+    if g not in _GENDERS:
+        return
+    from o27v2 import db as _db
+    _db.execute("INSERT OR REPLACE INTO sim_meta (key, value) VALUES ('league_gender', ?)", (g,))
+
+
 def seed_league(rng_seed: int = 42, config_id: str = "30teams",
                 config: dict | None = None) -> None:
     """
@@ -3078,6 +3105,12 @@ def seed_league(rng_seed: int = 42, config_id: str = "30teams",
         pass
 
     config  = config if config is not None else get_config(config_id)
+    # What the new game form asked for wins over the setup's own gender.
+    # Every ready-made setup says male, or says nothing.
+    asked = league_gender(default=None)
+    if asked and asked != config.get("gender"):
+        config = {**config, "gender": asked}
+    set_league_gender(config.get("gender", "male"))
     level   = config.get("level", "MLB")
     n_teams = config["team_count"]
     # Optional mechanical style diversity: {league_name: profile_key}. When

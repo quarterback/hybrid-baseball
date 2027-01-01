@@ -381,7 +381,10 @@ body.st .btn[data-variant=outline]:hover,body.st .btn[data-variant=ghost]:hover{
 .si-stage-text span{display:block;min-height:26px;margin-top:8px;font:400 20px/26px var(--si-menu-font);color:rgba(255,255,255,.86)}
 .si-stage-text i{display:block;margin-top:20px;width:min(520px,100%);height:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
 .si-stage-text u{display:block;height:100%;width:0;background:var(--si-mauve);transition:width .4s ease}
-@media (prefers-reduced-motion:reduce){.si-stage-pic,.si-stage-text u{transition:none}}
+/* Waiting with no known end: the bar slides instead of filling. */
+.si-stage.wait .si-stage-text u{width:38%;transition:none;animation:si-wait 1.6s ease-in-out infinite}
+@keyframes si-wait{0%{transform:translateX(-100%)}100%{transform:translateX(265%)}}
+@media (prefers-reduced-motion:reduce){.si-stage-pic,.si-stage-text u{transition:none}.si-stage.wait .si-stage-text u{animation:none;width:100%;opacity:.5}}
 @media (max-width:860px){.si-stage-text{left:20px;right:20px;bottom:28px}.si-stage-text b{font-size:30px;line-height:36px}}
 
 .si-player-heading{gap:12px 32px;align-items:center}

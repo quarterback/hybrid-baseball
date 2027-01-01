@@ -613,11 +613,15 @@ def _name_picker_for_region(rng: random.Random, region_id: str,
     from o27v2.league import (make_name_picker, make_country_pinned_picker,
                               get_name_regions)
     regions = get_name_regions()
+    # Youth players join this league, so they carry its first names. This
+    # used to say male outright.
+    from o27v2.league import league_gender
+    gender = league_gender("male")
     if region_id not in regions:
-        return make_name_picker(rng, gender="male", region_weights={"us": 1.0})
+        return make_name_picker(rng, gender=gender, region_weights={"us": 1.0})
     if country_code:
-        return make_country_pinned_picker(rng, region_id, country_code, "male")
-    return make_name_picker(rng, gender="male",
+        return make_country_pinned_picker(rng, region_id, country_code, gender)
+    return make_name_picker(rng, gender=gender,
                             region_weights={region_id: 1.0})
 
 

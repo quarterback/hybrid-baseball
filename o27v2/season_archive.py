@@ -1012,8 +1012,11 @@ def _run_multi_season_thread(
                 games_simmed_current=0,
             )
 
+            from o27v2.league import league_gender, set_league_gender
+            kept_gender = league_gender(default=None)   # the wipe below takes it
             db.drop_all()
             db.init_db()
+            set_league_gender(kept_gender)
             seed_league(rng_seed=seed, config_id=config_id)
             seed_schedule(config_id=config_id, rng_seed=seed)
             set_active_league_meta(seed, config_id)
@@ -1258,8 +1261,13 @@ def _run_history_thread(
     try:
         # Seed the league ONCE — no per-season drop_all.
         _history_state_update(current_phase="seeding", current_season_index=0)
+        # The wipe takes the save's player gender with it; put it back so a
+        # rebuilt league keeps the names it was started with.
+        from o27v2.league import league_gender as _lg, set_league_gender as _slg
+        _kept_gender = _lg(default=None)
         db.drop_all()
         db.init_db()
+        _slg(_kept_gender)
         seed_league(rng_seed=base_seed, config_id=config_id)
         set_active_league_meta(base_seed, config_id)
 

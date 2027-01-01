@@ -51,7 +51,7 @@
       <button type="button" class="btn" data-variant="outline"        data-mode="custom">Build your own</button>
     </div>
 
-    <form method="POST" action="{{ url_for('new_league_post') }}" id="new-league-form">
+    <form method="POST" action="{{ url_for('new_league_post') }}" id="new-league-form" data-wait="Building the league">
       <input type="hidden" name="mode" id="mode-input" value="preset">
 
       <div class="flex flex-wrap items-end gap-6 mb-4">
