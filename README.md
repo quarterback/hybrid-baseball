@@ -1,5 +1,13 @@
 # O27
 
+## Download Superinnings
+
+**[Mac (Apple silicon) · ZIP](https://github.com/quarterback/hybrid-baseball/releases/download/desktop-latest/Superinnings-mac-apple-silicon.zip)** · **[Windows · ZIP](https://github.com/quarterback/hybrid-baseball/releases/download/desktop-latest/Superinnings-windows.zip)**
+
+Unzip the download. On Mac, open `Superinnings.app`. On Windows, open the `Superinnings` folder and run `Superinnings.exe`. Keep the folder together so the game can find its files.
+
+The game runs offline. [Desktop instructions and save locations](DESKTOP.md) · [Latest release](https://github.com/quarterback/hybrid-baseball/releases/tag/desktop-latest)
+
 A baseball variant compressed into one continuous 27-out half-inning per side. Cricket's T20 ethos applied to baseball — the same total outs, restructured into a single arc that changes the strategic shape of the sport. Unlike my last attempt at a fake computer sport, [Viperball](https://github.com/quarterback/viperball), this one has been in my head for a long time. I've surely tweeted about it before, presupposing you could "Cricket Baseball" but shortening the game somehow. I debated between a 5-inning game and ending it there, but tests with that early on made it clear that would just be "short, more random, even more boring baseball." When I considered 27 outs / 1 innings, it felt like "ohhh... now this is a marathon and a sprint all at once."
 
 It's not written in the rules anywhere, but assume every pitcher in this sport either throws sidearm or is a submariner.
