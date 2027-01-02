@@ -98,13 +98,16 @@
             </select>
           </div>
           <div class="st-pair">
-            <div class="st-field">
+            <div class="st-field st-narrow">
               <label class="label" for="st-hist">Seasons of history</label>
               <input class="input" id="st-hist" name="history" type="number" min="0" max="20" value="0">
             </div>
             <div class="st-field">
               <label class="label" for="st-seed">Seed</label>
-              <input class="input" id="st-seed" name="rng_seed" type="number" min="0" value="42">
+              <div class="st-seed">
+                <input class="input" id="st-seed" name="rng_seed" type="number" min="0" value="{{ next_seed }}">
+                <button type="button" class="btn" data-variant="outline" data-size="sm" id="st-seed-new">Random</button>
+              </div>
             </div>
           </div>
           <p class="st-hint">History plays that many seasons first, so the league opens with past champions and records. The same setup and seed always build the same league.</p>
@@ -270,6 +273,10 @@
       var f = document.querySelector('#' + b.getAttribute('data-pick') + ' form[action*="activate"]');
       if (f) f.submit();
     });
+  });
+  var seed = document.getElementById('st-seed'), seedNew = document.getElementById('st-seed-new');
+  if (seed && seedNew) seedNew.addEventListener('click', function () {
+    seed.value = Math.floor(Math.random() * 1000000);
   });
   var nf = document.getElementById('st-new-form');
   if (nf) nf.addEventListener('submit', function () {

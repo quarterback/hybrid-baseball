@@ -336,6 +336,14 @@ body.st.st-open .st-shade{background:linear-gradient(90deg,rgba(12,16,11,.90) 0,
 .st-file p{margin:0;color:rgba(255,255,255,.72);font-size:14px}
 .st-file .btn{align-self:flex-start}
 body.st .input{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.22);color:#fff}
+/* The select sits on the same dark glass as the inputs. Left on the page
+   ground it showed the panel's white type on white: a blank box. */
+body.st select.select{width:100%;background-color:rgba(0,0,0,.35);border-color:rgba(255,255,255,.22);color:#fff;color-scheme:dark}
+body.st select.select option{background:#1b2118;color:#fff}
+.st-seed{display:flex;gap:6px}
+.st-seed .input{flex:1 1 0;min-width:0}
+.st-seed .btn{flex:0 0 auto;height:32px}
+.st-pair>.st-field.st-narrow{flex:0 0 112px}
 body.st .btn[data-variant=outline],body.st .btn[data-variant=ghost]{background:transparent;border-color:rgba(255,255,255,.28);color:#fff}
 body.st .btn[data-variant=outline]:hover,body.st .btn[data-variant=ghost]:hover{background:rgba(255,255,255,.12)}
 /* While a league is being built: a second picture and one line of type. */
@@ -357,6 +365,8 @@ body.st .btn[data-variant=outline]:hover,body.st .btn[data-variant=ghost]:hover{
   .st-item b{font-size:24px;line-height:30px}
   .st-item.first b{font-size:30px;line-height:36px}
   .st-side{flex-basis:290px}
+  .st-pair{flex-direction:column}
+  .st-pair>.st-field.st-narrow{flex:0 0 auto}
 }
 @media (max-width:860px){
   .st-wrap{flex-direction:column;height:auto;min-height:100vh;padding:24px 16px}
