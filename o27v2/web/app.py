@@ -10761,6 +10761,14 @@ def _setup_rows() -> list[dict]:
     return out
 
 
+def _fresh_seed() -> int:
+    """A seed for a new game nobody has typed one for. Every new game used to
+    open on 42, so two games from the same setup were the same league unless
+    the player thought to change it."""
+    import random as _random
+    return _random.SystemRandom().randrange(1_000_000)
+
+
 @app.route("/start")
 def start_screen():
     """The first thing the game shows: continue the last game, start a new
@@ -10792,6 +10800,7 @@ def start_screen():
     return render_template(
         "start.html", saves=rows, current=current, setups=_setup_rows(),
         art=art, panel=panel, next_name=f"Save {len(rows) + 1}",
+        next_seed=_fresh_seed(),
         saves_folder=_saves.saves_dir(),
         busy_art=_BUSY_ART,
         legacy_league=(current is None and not _no_active_save()),
@@ -10814,7 +10823,7 @@ def start_new_game():
         flash("Pick a league setup from the list.", "error")
         return back
     try:
-        rng_seed = int(request.form.get("rng_seed") or 42)
+        rng_seed = int(request.form.get("rng_seed") or _fresh_seed())
         history = max(0, min(20, int(request.form.get("history") or 0)))
     except ValueError:
         flash("The seed and the seasons of history have to be whole numbers.", "error")
